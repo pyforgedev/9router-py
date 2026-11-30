@@ -105,7 +105,3 @@ graphify-out/*
 start-dev-silent.cjs
 debug.log
 .scratch/
-
-# Fork planning docs are tracked (upstream ignores docs/* wholesale)
-!docs/plans/
-!docs/plans/**

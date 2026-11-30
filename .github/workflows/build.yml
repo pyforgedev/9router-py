@@ -76,21 +76,31 @@ jobs:
       - name: Wait for health
         run: |
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:20128/api/health | grep -q '"ok":true'; then
+            if docker exec smoke node -e 'fetch("http://127.0.0.1:20128/api/health").then(r=>r.text()).then(t=>process.exit(t.includes("\"ok\":true")?0:1)).catch(()=>process.exit(1))' 2>/dev/null; then
               echo "healthy after ${i}s"; exit 0
             fi
             sleep 1
           done
           echo "health check timed out"; docker logs smoke | tail -50; exit 1
 
+      # Requests must originate inside the container: /v1/* from outside is
+      # 401 unless a key is presented, and /api/* is deny-by-default.
       - name: Assert model lanes
         run: |
-          set -euo pipefail
-          n=$(curl -fsS http://127.0.0.1:20128/v1/models | jq '.data | length')
-          echo "/v1/models: $n entries"
-          test "$n" -gt 0
-          curl -fsS http://127.0.0.1:20128/api/models | jq -e '. | length > 0' > /dev/null
-          echo "api/models ok"
+          docker exec smoke node -e '
+            const get = async (p) => {
+              const r = await fetch("http://127.0.0.1:20128" + p);
+              if (!r.ok) throw new Error(p + " -> " + r.status);
+              return r.json();
+            };
+            (async () => {
+              for (const lane of ["/v1/models", "/v1/models/tts", "/v1/models/embedding"]) {
+                const j = await get(lane);
+                if (!Array.isArray(j.data) || j.data.length === 0) throw new Error(lane + " empty");
+                console.log(lane, j.data.length, "entries");
+              }
+            })().catch((e) => { console.error(e.message); process.exit(1); });
+          '
 
       - name: Logs
         if: always()

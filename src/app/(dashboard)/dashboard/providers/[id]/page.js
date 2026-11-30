@@ -152,6 +152,12 @@ export default function ProviderDetailPage() {
     triggerApiKeyConnection();
   };
 
+  // Provider custom lama (dibuat sebelum field modelId ada) tidak menyimpan model
+  // id di node-nya. Pakai default model dari koneksi yang sudah ada supaya field
+  // "default model" pada form Add API Key tetap terisi otomatis.
+  const modelIdFromConnections =
+    connections.find((c) => c && c.defaultModel)?.defaultModel || "";
+
   const providerInfo = providerNode
     ? {
         id: providerNode.id,
@@ -1934,7 +1940,7 @@ export default function ProviderDetailPage() {
         providerName={providerInfo.name}
         isCompatible={isCompatible}
         isAnthropic={isAnthropicCompatible}
-        defaultModel={providerNode?.modelId || ""}
+        defaultModel={providerNode?.modelId || modelIdFromConnections}
         authType={providerInfo?.authType}
         authHint={providerInfo?.authHint}
         website={providerInfo?.website}

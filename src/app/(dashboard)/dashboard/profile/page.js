@@ -9,6 +9,7 @@ import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG } from "@/shared/constants/config";
 import { LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
 import { LOCALE_FLAGS } from "@/shared/constants/locales";
+import { useBrandStore } from "@/store/brandStore";
 
 function getLocaleFromCookie() {
   if (typeof document === "undefined") return "en";
@@ -80,6 +81,53 @@ export default function ProfilePage() {
   const [proxyStatus, setProxyStatus] = useState({ type: "", message: "" });
   const [proxyLoading, setProxyLoading] = useState(false);
   const [proxyTestLoading, setProxyTestLoading] = useState(false);
+
+  // Branding (nama aplikasi, logo sidebar, favicon) — disimpan di blob settings.
+  const brandStoreLoad = useBrandStore((s) => s.load);
+  const [brandForm, setBrandForm] = useState({
+    appName: "",
+    logoUrl: "",
+    faviconUrl: "",
+  });
+  const [brandStatus, setBrandStatus] = useState({ type: "", message: "" });
+  const [brandLoading, setBrandLoading] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((data) => {
+        setBrandForm({
+          appName: data?.appName || "",
+          logoUrl: data?.logoUrl || "",
+          faviconUrl: data?.faviconUrl || "",
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  const saveBrand = async () => {
+    setBrandLoading(true);
+    setBrandStatus({ type: "", message: "" });
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appName: brandForm.appName.trim(),
+          logoUrl: brandForm.logoUrl.trim(),
+          faviconUrl: brandForm.faviconUrl.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to save branding");
+      setBrandStatus({ type: "success", message: "Branding saved" });
+      await brandStoreLoad(true);
+    } catch (err) {
+      setBrandStatus({ type: "error", message: err.message || "Failed to save" });
+    } finally {
+      setBrandLoading(false);
+    }
+  };
 
   const [isRemoteHost, setIsRemoteHost] = useState(false);
   useEffect(() => {
@@ -838,6 +886,56 @@ export default function ProfilePage() {
                 {dbStatus.message}
               </p>
             )}
+          </div>
+        </Card>
+
+        {/* Branding */}
+        <Card>
+          <div className="flex items-center gap-3 mb-4">
+            <div className="size-10 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[20px]">brand_awareness</span>
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-semibold">Branding</h3>
+              <p className="text-xs sm:text-sm text-text-muted">
+                Nama tampilan, logo sidebar dan favicon. Kosongkan untuk memakai bawaan.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3">
+            <Input
+              label="App name"
+              value={brandForm.appName}
+              onChange={(e) => setBrandForm({ ...brandForm, appName: e.target.value })}
+              placeholder={APP_CONFIG.name}
+            />
+            <Input
+              label="Sidebar logo URL"
+              value={brandForm.logoUrl}
+              onChange={(e) => setBrandForm({ ...brandForm, logoUrl: e.target.value })}
+              placeholder="https://example.com/logo.png"
+            />
+            <Input
+              label="Favicon URL"
+              value={brandForm.faviconUrl}
+              onChange={(e) => setBrandForm({ ...brandForm, faviconUrl: e.target.value })}
+              placeholder="https://example.com/favicon.png"
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button onClick={saveBrand} disabled={brandLoading} size="sm">
+                {brandLoading ? "Saving..." : "Save branding"}
+              </Button>
+              {brandStatus.message && (
+                <span
+                  className={cn(
+                    "text-sm",
+                    brandStatus.type === "error" ? "text-red-500" : "text-green-500",
+                  )}
+                >
+                  {brandStatus.message}
+                </span>
+              )}
+            </div>
           </div>
         </Card>
 

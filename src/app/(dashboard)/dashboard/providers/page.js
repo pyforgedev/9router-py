@@ -608,28 +608,22 @@ export default function ProvidersPage() {
             <button
               type="button"
               onClick={() => setShowAddCompatibleModal(true)}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 text-sm font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] sm:w-auto"
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-2.5 text-sm font-medium leading-snug text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] sm:w-auto"
             >
-              <ProviderIcon
-                src="/providers/oai-cc.png"
-                alt=""
-                size={16}
-                className="size-4 object-contain"
-              />
-              Add OpenAI Compatible
+              <span className="material-symbols-outlined shrink-0 text-[18px] text-text-muted">
+                add
+              </span>
+              <span className="text-center">OpenAI Compatible</span>
             </button>
             <button
               type="button"
               onClick={() => setShowAddAnthropicCompatibleModal(true)}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 text-sm font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] sm:w-auto"
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-2.5 text-sm font-medium leading-snug text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] sm:w-auto"
             >
-              <ProviderIcon
-                src="/providers/anthropic-m.png"
-                alt=""
-                size={16}
-                className="size-4 object-contain"
-              />
-              Add Anthropic Compatible
+              <span className="material-symbols-outlined shrink-0 text-[18px] text-text-muted">
+                add
+              </span>
+              <span className="text-center">Anthropic Compatible</span>
             </button>
           </div>
         </div>

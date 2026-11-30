@@ -19,7 +19,7 @@ function getEffectiveStatus(conn) {
   return conn.testStatus === "unavailable" && !isCooldown ? "active" : conn.testStatus;
 }
 
-function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) {
+function MediaProviderCard({ provider, kind, connections, isCustom, onToggle, laneDisabled }) {
   const providerInfo = AI_PROVIDERS[provider.id];
   const isNoAuth = !!providerInfo?.noAuth;
 
@@ -28,16 +28,18 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
   const error = providerConns.filter((c) => { const s = getEffectiveStatus(c); return s === "error" || s === "expired" || s === "unavailable"; }).length;
   const total = providerConns.length;
   const allDisabled = total > 0 && providerConns.every((c) => c.isActive === false);
+  // Dimatikan untuk lane ini saja (bukan akunnya). Akun tetap bisa dipakai lane lain.
+  const off = allDisabled || !!laneDisabled;
 
   const handleToggleClick = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (onToggle) onToggle(provider.id, allDisabled);
+    if (onToggle) onToggle(provider.id, !laneDisabled);
   };
 
   const renderStatus = () => {
     if (isNoAuth) return <Badge variant="success" size="sm">Ready</Badge>;
-    if (allDisabled) return <Badge variant="default" size="sm">Disabled</Badge>;
+    if (off) return <Badge variant="default" size="sm">{allDisabled ? "Disabled" : "Disabled here"}</Badge>;
     if (total === 0) return <span className="text-xs text-text-muted">No connections</span>;
     return (
       <>
@@ -52,7 +54,7 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
     <Link href={`/dashboard/media-providers/${kind}/${provider.id}`} className="group">
       <Card
         padding="xs"
-        className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}
+        className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${off ? "opacity-50" : ""}`}
       >
         <div className="flex min-w-0 items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -84,9 +86,9 @@ function MediaProviderCard({ provider, kind, connections, isCustom, onToggle }) 
             >
               <Toggle
                 size="sm"
-                checked={!allDisabled}
+                checked={!off}
                 onChange={() => {}}
-                title={allDisabled ? "Enable provider" : "Disable provider"}
+                title={off ? "Enable for this lane" : "Disable for this lane only"}
               />
             </div>
           )}
@@ -144,6 +146,15 @@ export default function MediaProviderKindPage() {
   const [customNodes, setCustomNodes] = useState([]);
   const [combos, setCombos] = useState([]);
   const [showAddCustomEmbedding, setShowAddCustomEmbedding] = useState(false);
+  const [kindDisabled, setKindDisabled] = useState([]);
+
+  useEffect(() => {
+    if (!kind) return;
+    fetch(`/api/providers/kind-disabled?kind=${encodeURIComponent(kind)}`, { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => setKindDisabled(Array.isArray(data.ids) ? data.ids : []))
+      .catch(() => {});
+  }, [kind]);
 
   // webSearch/webFetch listing pages are merged into /web
   useEffect(() => {
@@ -191,20 +202,24 @@ export default function MediaProviderKindPage() {
 
   const allProviders = [...providers, ...customProviders];
 
-  const handleToggleProvider = async (providerId, newActive) => {
-    const providerConns = connections.filter((c) => c.provider === providerId);
-    setConnections((prev) =>
-      prev.map((c) => (c.provider === providerId ? { ...c, isActive: newActive } : c))
+  // Toggle di halaman ini hanya mematikan provider untuk lane ini; status akun
+  // (on/off global) tetap diatur dari halaman Providers.
+  const handleToggleProvider = async (providerId, nextDisabled) => {
+    const disabled = !!nextDisabled;
+    setKindDisabled((prev) =>
+      disabled ? [...new Set([...prev, providerId])] : prev.filter((id) => id !== providerId)
     );
-    await Promise.allSettled(
-      providerConns.map((c) =>
-        fetch(`/api/providers/${c.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ isActive: newActive }),
-        })
-      )
-    );
+    try {
+      const res = await fetch("/api/providers/kind-disabled", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, providerId, disabled }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.ids)) setKindDisabled(data.ids);
+    } catch (e) {
+      console.log("toggle lane provider error:", e);
+    }
   };
 
   const handleCreateCombo = async () => {
@@ -258,6 +273,7 @@ export default function MediaProviderKindPage() {
               provider={provider}
               kind={kind}
               connections={connections}
+              laneDisabled={kindDisabled.includes(provider.id)}
               onToggle={handleToggleProvider}
             />
           ))}
@@ -268,6 +284,7 @@ export default function MediaProviderKindPage() {
               kind={kind}
               connections={connections}
               isCustom
+              laneDisabled={kindDisabled.includes(provider.id)}
               onToggle={handleToggleProvider}
             />
           ))}

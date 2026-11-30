@@ -6,6 +6,9 @@ import openrouterRegistry from "../../open-sse/providers/registry/openrouter.js"
 import { TTS_MODELS_CONFIG } from "../../open-sse/config/ttsModels.js";
 import { __test__ as versionTest } from "../../src/app/api/version/route.js";
 import { qualifyEmbeddingModel } from "../../open-sse/utils/embeddingModel.js";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 
 const { parseVersion, compareVersions } = versionTest;
 
@@ -96,5 +99,35 @@ describe("fork patch: update channels", () => {
   it("rejects anything that is not a version", () => {
     expect(parseVersion("latest")).toBeNull();
     expect(compareVersions("nope", "0.5.123")).toBe(0);
+  });
+});
+
+// Lane gate: provider bisa dimatikan untuk satu lane media saja. Setiap handler
+// media harus meneruskan kind-nya, kalau tidak gate di auth.js tidak pernah kena.
+describe("fork patch: per-lane provider disable", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+  const read = (rel) => readFileSync(join(root, rel), "utf8");
+
+  it("auth gate reads kindDisabledProviders for the request kind", () => {
+    const auth = read("src/sse/services/auth.js");
+    expect(auth).toContain("settings.kindDisabledProviders");
+    expect(auth).toContain("laneDisabled.includes(providerId)");
+  });
+
+  it.each([
+    ["src/sse/handlers/embeddings.js", "embedding"],
+    ["src/sse/handlers/imageGeneration.js", "image"],
+    ["src/sse/handlers/tts.js", "tts"],
+    ["src/sse/handlers/stt.js", "stt"],
+    ["src/sse/handlers/search.js", "webSearch"],
+    ["src/sse/handlers/fetch.js", "webFetch"],
+    ["src/sse/handlers/videoGeneration.js", "video"],
+    ["src/sse/handlers/systemone.js", "systemone"],
+  ])("%s passes kind %s to the credential lookup", (file, kind) => {
+    expect(read(file)).toContain(`kind: "${kind}"`);
+  });
+
+  it("keeps the chat lane ungated", () => {
+    expect(read("src/sse/handlers/chat.js")).not.toContain('kind: "chat"');
   });
 });

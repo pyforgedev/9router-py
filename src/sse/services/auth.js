@@ -43,6 +43,17 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
     // Resolve alias to provider ID (e.g., "kc" -> "kilocode")
     const providerId = resolveProviderId(provider);
 
+    // Lane gate: provider boleh aktif untuk chat tapi dimatikan untuk satu lane
+    // media (mis. openrouter hanya untuk tts). Ditulis dari halaman media-providers.
+    if (options.kind) {
+      const settings = await getSettings();
+      const laneDisabled = (settings.kindDisabledProviders || {})[options.kind] || [];
+      if (laneDisabled.includes(providerId)) {
+        log.info("AUTH", `${provider} | disabled for lane ${options.kind}`);
+        return null;
+      }
+    }
+
     // Inject a virtual connection for no-auth free providers (with optional proxy pool from settings)
     if (FREE_PROVIDERS[providerId]?.noAuth) {
       const settings = await getSettings();

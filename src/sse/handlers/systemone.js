@@ -110,7 +110,7 @@ export async function handleSystemone(request) {
   let lastStatus = null;
 
   while (true) {
-    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model);
+    const credentials = await getProviderCredentials(provider, excludeConnectionIds, model, { kind: "systemone" });
 
     // All accounts unavailable
     if (!credentials || credentials.allRateLimited) {

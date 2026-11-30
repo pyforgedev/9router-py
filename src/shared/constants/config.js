@@ -2,22 +2,24 @@ import pkg from "../../../package.json" with { type: "json" };
 
 // App configuration
 export const APP_CONFIG = {
-  name: "9Router Proxy",
+  name: "9Router PyForge",
   description: "AI Infrastructure Management",
   version: pkg.version,
 };
 
 // GitHub configuration
 export const GITHUB_CONFIG = {
-  changelogUrl: "https://raw.githubusercontent.com/decolua/9router/refs/heads/master/CHANGELOG.md",
-  donateUrl: "https://9router.com/api/donate",
+  changelogUrl: "https://raw.githubusercontent.com/pyforgedev/9router-py/master/CHANGELOG.md",
+  donateUrl: "",
 };
 
-// Updater configuration
+// Updater configuration — this build ships as a container image, so the only
+// "update" is a pull on the host. The npm/bun install path of the parent
+// project does not apply and is intentionally not offered.
 export const UPDATER_CONFIG = {
   npmPackageName: "9router",
-  installCmd: "npm i -g 9router",
-  installCmdLatest: "npm i -g 9router@latest --prefer-online",
+  installCmd: "docker compose pull && docker compose up -d",
+  installCmdLatest: "docker compose pull && docker compose up -d",
   shutdownCountdownSec: 3,
   exitDelayMs: 500,
   statusPort: 20129,

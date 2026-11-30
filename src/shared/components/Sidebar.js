@@ -58,12 +58,14 @@ export default function Sidebar({ onClose }) {
     });
   }, []);
 
-  // Lazy check for new npm version in background after initial render
+  // Lazy check for fork builds + upstream releases after initial render.
+  // Always store the payload: the sidebar shows the build id even when no
+  // update is pending.
   useEffect(() => {
     const timer = setTimeout(() => {
       fetch("/api/version")
         .then(res => res.json())
-        .then(data => { if (data.hasUpdate) setUpdateInfo(data); })
+        .then(data => setUpdateInfo(data))
         .catch(() => {});
     }, 2500);
     return () => clearTimeout(timer);
@@ -128,32 +130,39 @@ export default function Sidebar({ onClose }) {
               <h1 className="text-lg font-semibold tracking-tight text-text-main">
                 {APP_CONFIG.name}
               </h1>
-              <span className="text-xs text-text-muted">v{APP_CONFIG.version}</span>
+              <span className="text-xs text-text-muted">
+                v{APP_CONFIG.version}
+                {updateInfo?.build && updateInfo.build !== APP_CONFIG.version
+                  ? ` · build ${String(updateInfo.build).replace(/^\d+\.\d+\.\d+-/, "")}`
+                  : ""}
+              </span>
             </div>
           </Link>
-          {updateInfo && (
+          {updateInfo?.fork?.hasUpdate && (
             <div className="flex flex-col gap-1.5 rounded p-1 -m-1">
               <span className="text-xs font-semibold text-green-600 dark:text-amber-500">
-                ↑ New version available: v{updateInfo.latestVersion}
+                ↑ New fork build available: {updateInfo.fork.latest}
               </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setShowUpdateModal(true)}
-                  className="px-2 py-1 rounded bg-green-600 hover:bg-green-700 dark:bg-amber-500 dark:hover:bg-amber-600 text-white text-[11px] font-semibold transition-colors cursor-pointer"
-                >
-                  Update now
-                </button>
-                <button
-                  onClick={() => copy(INSTALL_CMD)}
-                  title="Copy install command"
-                  className="flex-1 text-left hover:opacity-80 transition-opacity cursor-pointer min-w-0"
-                >
-                  <code className="block text-[10px] text-green-600/80 dark:text-amber-400/70 font-mono truncate">
-                    {copied ? "✓ copied!" : INSTALL_CMD}
-                  </code>
-                </button>
-              </div>
+              <button
+                onClick={() => copy(INSTALL_CMD)}
+                title="Copy deploy command"
+                className="text-left hover:opacity-80 transition-opacity cursor-pointer min-w-0"
+              >
+                <code className="block text-[10px] text-green-600/80 dark:text-amber-400/70 font-mono truncate">
+                  {copied ? "✓ copied!" : INSTALL_CMD}
+                </code>
+              </button>
             </div>
+          )}
+          {updateInfo?.upstream?.hasUpdate && (
+            <a
+              href="https://github.com/pyforgedev/9router-py/compare/upstream-master...master"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] text-text-muted hover:text-text-main transition-colors"
+            >
+              Upstream v{updateInfo.upstream.latest} tersedia — belum di-merge
+            </a>
           )}
         </div>
 

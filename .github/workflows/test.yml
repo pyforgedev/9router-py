@@ -2,7 +2,7 @@ name: test
 
 on:
   push:
-    branches: [py]
+    branches: [master]
     paths:
       - "open-sse/**"
       - "src/**"

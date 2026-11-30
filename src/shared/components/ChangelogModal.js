@@ -15,16 +15,33 @@ export default function ChangelogModal({ isOpen, onClose }) {
     if (!isOpen || html) return;
     setLoading(true);
     setError("");
-    Promise.all([
-      fetch(GITHUB_CONFIG.changelogUrl).then((res) => {
+    const fetchText = (url) =>
+      fetch(url).then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.text();
-      }),
+      });
+
+    // Changelog fork wajib tampil; catatan upstream pelengkap di bawahnya, dan
+    // kegagalan mengambil upstream tidak boleh menggagalkan dialog.
+    Promise.all([
+      fetchText(GITHUB_CONFIG.changelogUrl),
+      GITHUB_CONFIG.upstreamChangelogUrl
+        ? fetchText(GITHUB_CONFIG.upstreamChangelogUrl).catch(() => "")
+        : Promise.resolve(""),
       import("marked"),
     ])
-      .then(([md, { marked }]) => {
+      .then(([forkMd, upstreamMd, { marked }]) => {
         marked.setOptions({ gfm: true, breaks: true });
-        setHtml(marked.parse(md));
+        const upstream = upstreamMd
+          ? `${marked.parse(upstreamMd)}`
+          : "";
+        setHtml(
+          marked.parse(forkMd) +
+            (upstream
+              ? '<hr class="changelog-sep" /><p class="changelog-upstream-title">Catatan upstream</p>' +
+                upstream
+              : ""),
+        );
       })
       .catch((err) => setError(err.message || "Failed to load"))
       .finally(() => setLoading(false));

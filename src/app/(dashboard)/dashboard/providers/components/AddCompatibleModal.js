@@ -34,6 +34,17 @@ const API_TYPE_OPTIONS = [
   { value: "responses", label: "Responses API" },
 ];
 
+// Saran prefix dari nama: huruf kecil, non-alfanumerik jadi "-", maksimal 24
+// karakter. Dipakai sampai user mengubah field prefix sendiri.
+function suggestPrefix(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 24);
+}
+
 function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
   const config = VARIANT_CONFIG[variant];
   const initialFormData = () => ({
@@ -49,6 +60,19 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
   const [checkModelId, setCheckModelId] = useState("");
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const [prefixTouched, setPrefixTouched] = useState(false);
+
+  // Form dikosongkan setiap kali dialog dibuka, supaya percobaan yang dibatalkan
+  // tidak terbawa ke percobaan berikutnya.
+  useEffect(() => {
+    if (!isOpen) return;
+    setFormData(initialFormData());
+    setPrefixTouched(false);
+    setCheckKey("");
+    setCheckModelId("");
+    setValidationResult(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   // openai: reset baseUrl when apiType changes; anthropic: reset checks when opened
   useEffect(() => {
@@ -142,16 +166,26 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
         <Input
           label="Name"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          onChange={(e) => {
+            const name = e.target.value;
+            setFormData((prev) => ({
+              ...prev,
+              name,
+              ...(prefixTouched ? {} : { prefix: suggestPrefix(name) }),
+            }));
+          }}
           placeholder={config.namePlaceholder}
           hint="Required. A friendly label for this node."
         />
         <Input
           label="Prefix"
           value={formData.prefix}
-          onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
+          onChange={(e) => {
+            setPrefixTouched(true);
+            setFormData({ ...formData, prefix: e.target.value });
+          }}
           placeholder={config.prefixPlaceholder}
-          hint="Required. Used as the provider prefix for model IDs."
+          hint="Required. Disarankan otomatis dari nama; ubah bila perlu dipakai sebagai prefix model ID."
         />
         {config.hasApiType && (
           <Select

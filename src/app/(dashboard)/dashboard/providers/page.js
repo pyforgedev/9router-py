@@ -130,14 +130,15 @@ export default function ProvidersPage() {
     loadPrefs();
   }, [loadPrefs]);
 
-  // Hidden cards disappear unless "show hidden" is on; pinned cards float to the
-  // top of their section without disturbing the existing order otherwise.
+  // Hidden cards disappear unless "show hidden" is on. Pinned cards are lifted
+  // out of their section entirely and rendered once in the "Pinned Providers"
+  // block at the top, so a provider never shows up twice.
   const applyPrefs = (items, getId) => {
     const pinned = new Set(pinnedIds);
     const hidden = new Set(hiddenIds);
-    return items
-      .filter((item) => showHidden || !hidden.has(getId(item)))
-      .sort((a, b) => (pinned.has(getId(b)) ? 1 : 0) - (pinned.has(getId(a)) ? 1 : 0));
+    return items.filter(
+      (item) => !pinned.has(getId(item)) && (showHidden || !hidden.has(getId(item))),
+    );
   };
 
   const applyEntryPrefs = (entries) => applyPrefs(entries, ([key]) => key);
@@ -411,6 +412,128 @@ export default function ProvidersPage() {
       return (a.name || "").localeCompare(b.name || "");
     }));
 
+  // One card builder per provider source, so the pinned block renders exactly
+  // the same card as the section it was lifted from.
+  const renderProviderCard = (kind, item) => {
+    if (kind === "custom") {
+      return (
+        <ApiKeyProviderCard
+          key={item.id}
+          providerId={item.id}
+          provider={item}
+          stats={getProviderStats(item.id, "apikey")}
+          authType="compatible"
+          onToggle={(active) => handleToggleProvider(item.id, "apikey", active)}
+        />
+      );
+    }
+    const [key, info] = item;
+    if (kind === "oauth") {
+      const authTypes = dualAuthTypes(info, key);
+      return (
+        <ProviderCard
+          key={key}
+          providerId={key}
+          provider={info}
+          stats={getProviderStats(key, authTypes)}
+          authType="oauth"
+          onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+        />
+      );
+    }
+    if (kind === "free") {
+      const authTypes = dualAuthTypes(info, key);
+      return (
+        <ProviderCard
+          key={key}
+          providerId={key}
+          provider={info}
+          stats={getProviderStats(key, authTypes)}
+          authType="free"
+          onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+        />
+      );
+    }
+    if (kind === "freeTier") {
+      const authTypes = dualAuthTypes(info, key);
+      return (
+        <ApiKeyProviderCard
+          key={key}
+          providerId={key}
+          provider={info}
+          stats={getProviderStats(key, authTypes)}
+          authType={Array.isArray(authTypes) ? (authTypes[0] ?? "apikey") : authTypes}
+          onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+        />
+      );
+    }
+    if (kind === "apikey") {
+      return (
+        <ApiKeyProviderCard
+          key={key}
+          providerId={key}
+          provider={info}
+          stats={getProviderStats(key, "apikey")}
+          authType="apikey"
+          onToggle={(active) => handleToggleProvider(key, "apikey", active)}
+        />
+      );
+    }
+    return (
+      <ApiKeyProviderCard
+        key={key}
+        providerId={key}
+        provider={info}
+        stats={getProviderStats(key, "cookie")}
+        authType="cookie"
+        onToggle={(active) => handleToggleProvider(key, "cookie", active)}
+      />
+    );
+  };
+
+  // id -> sumbernya, dari daftar mentah (belum kena filter pin/hide) supaya kartu
+  // yang di-pin tetap bisa dirender walau section asalnya menyaringnya keluar.
+  // Provider custom diambil dari providerNodes mentah: compatibleProviders sudah
+  // difilter applyPrefs, jadi kartu yang di-pin tidak ada di sana dan akan hilang
+  // dari daftar kalau registry dibangun dari hasil filter.
+  const customNodesRaw = providerNodes
+    .filter(
+      (node) =>
+        node.type === "openai-compatible" || node.type === "anthropic-compatible",
+    )
+    .map((node) =>
+      node.type === "openai-compatible"
+        ? {
+            id: node.id,
+            name: node.name || "OpenAI Compatible",
+            color: "#10A37F",
+            textIcon: "OC",
+            apiType: node.apiType,
+          }
+        : {
+            id: node.id,
+            name: node.name || "Anthropic Compatible",
+            color: "#D97757",
+            textIcon: "AC",
+          },
+    );
+
+  const sourceById = new Map([
+    ...customNodesRaw.map((info) => [info.id, { kind: "custom", item: info }]),
+    ...Object.entries(OAUTH_PROVIDERS).map((e) => [e[0], { kind: "oauth", item: e }]),
+    ...Object.entries(FREE_PROVIDERS).map((e) => [e[0], { kind: "free", item: e }]),
+    ...Object.entries(FREE_TIER_PROVIDERS).map((e) => [e[0], { kind: "freeTier", item: e }]),
+    ...Object.entries(APIKEY_PROVIDERS).map((e) => [e[0], { kind: "apikey", item: e }]),
+    ...Object.entries(WEB_COOKIE_PROVIDERS).map((e) => [e[0], { kind: "webCookie", item: e }]),
+  ]);
+  // Urutan mengikuti urutan user mem-pin, bukan urutan section.
+  const pinnedCards = pinnedIds
+    .map((id) => {
+      const source = sourceById.get(id);
+      return source ? renderProviderCard(source.kind, source.item) : null;
+    })
+    .filter(Boolean);
+
   if (loading) {
     return (
       <div className="flex flex-col gap-8">
@@ -482,50 +605,72 @@ export default function ProvidersPage() {
             Custom Providers (OpenAI/Anthropic Compatible){" "}
           </h2>
           <div className="grid grid-cols-1 gap-2 sm:flex sm:w-auto">
-            <Button
-              size="sm"
-              icon="add"
-              onClick={() => setShowAddAnthropicCompatibleModal(true)}
-              className="w-full sm:w-auto"
-            >
-              Add Anthropic Compatible
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              icon="add"
+            <button
+              type="button"
               onClick={() => setShowAddCompatibleModal(true)}
-              className="w-full !bg-white !text-black hover:!bg-gray-100 sm:w-auto"
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 text-sm font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] sm:w-auto"
             >
+              <ProviderIcon
+                src="/providers/oai-cc.png"
+                alt=""
+                size={16}
+                className="size-4 object-contain"
+              />
               Add OpenAI Compatible
-            </Button>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAddAnthropicCompatibleModal(true)}
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-3 text-sm font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] sm:w-auto"
+            >
+              <ProviderIcon
+                src="/providers/anthropic-m.png"
+                alt=""
+                size={16}
+                className="size-4 object-contain"
+              />
+              Add Anthropic Compatible
+            </button>
           </div>
         </div>
         {compatibleProviders.length === 0 &&
         anthropicCompatibleProviders.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-2 border border-dashed border-border rounded-xl text-text-muted text-sm">
-            <span className="material-symbols-outlined text-[18px]">extension</span>
-            <span>No custom providers — use buttons above to add OpenAI/Anthropic compatible endpoints</span>
+            <span className="material-symbols-outlined text-[18px]">
+              {customNodesRaw.length > 0 ? "push_pin" : "extension"}
+            </span>
+            <span>
+              {customNodesRaw.length > 0
+                ? "All custom providers are pinned in the Pinned Providers block above"
+                : "No custom providers — use buttons above to add OpenAI/Anthropic compatible endpoints"}
+            </span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-            {[...compatibleProviders, ...anthropicCompatibleProviders].map(
-              (info) => (
-                <ApiKeyProviderCard
-                  key={info.id}
-                  providerId={info.id}
-                  provider={info}
-                  stats={getProviderStats(info.id, "apikey")}
-                  authType="compatible"
-                  onToggle={(active) =>
-                    handleToggleProvider(info.id, "apikey", active)
-                  }
-                />
-              ),
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+            {[...compatibleProviders, ...anthropicCompatibleProviders].map((info) =>
+              renderProviderCard("custom", info),
             )}
           </div>
         )}
       </div>
+
+      {/* Pinned Providers — dipindahkan dari section asalnya, jadi tidak dobel */}
+      {pinnedCards.length > 0 && (
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
+              Pinned Providers
+            </h2>
+            <span className="flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+              <span className="material-symbols-outlined text-[13px]">push_pin</span>
+              {pinnedCards.length}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+            {pinnedCards}
+          </div>
+        </div>
+      )}
 
       {/* OAuth Providers */}
       {oauthEntries.length > 0 && (
@@ -556,20 +701,8 @@ export default function ProvidersPage() {
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {oauthEntries.map(([key, info]) => {
-            const authTypes = dualAuthTypes(info, key);
-            return (
-              <ProviderCard
-                key={key}
-                providerId={key}
-                provider={info}
-                stats={getProviderStats(key, authTypes)}
-                authType="oauth"
-                onToggle={(active) => handleToggleProvider(key, authTypes, active)}
-              />
-            );
-          })}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          {oauthEntries.map((entry) => renderProviderCard("oauth", entry))}
         </div>
       </div>
       )}
@@ -600,37 +733,10 @@ export default function ProvidersPage() {
             {testingMode === "free" ? "Testing..." : "Test All"}
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {freeEntries.map(([key, info]) => {
-            // Dual-auth (e.g. kiro): count/toggle oauth + apikey/api_key so the
-            // card total matches the provider detail page.
-            const freeAuthTypes = dualAuthTypes(info, key);
-            return (
-              <ProviderCard
-                key={key}
-                providerId={key}
-                provider={info}
-                stats={getProviderStats(key, freeAuthTypes)}
-                authType="free"
-                onToggle={(active) =>
-                  handleToggleProvider(key, freeAuthTypes, active)
-                }
-              />
-            );
-          })}
-          {freeTierEntries.map(([key, info]) => {
-            const freeAuthTypes = dualAuthTypes(info, key);
-            return (
-              <ApiKeyProviderCard
-                key={key}
-                providerId={key}
-                provider={info}
-                stats={getProviderStats(key, freeAuthTypes)}
-                authType={Array.isArray(freeAuthTypes) ? (freeAuthTypes[0] ?? "apikey") : freeAuthTypes}
-                onToggle={(active) => handleToggleProvider(key, freeAuthTypes, active)}
-              />
-            );
-          })}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          {/* Dual-auth (e.g. kiro) dihitung lewat dualAuthTypes di dalam pembangun. */}
+          {freeEntries.map((entry) => renderProviderCard("free", entry))}
+          {freeTierEntries.map((entry) => renderProviderCard("freeTier", entry))}
         </div>
       </div>
       )}
@@ -661,27 +767,9 @@ export default function ProvidersPage() {
             {testingMode === "apikey" ? "Testing..." : "Test All"}
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {visibleApikeyEntries.map(([key, info]) => (
-            <ApiKeyProviderCard
-              key={key}
-              providerId={key}
-              provider={info}
-              stats={getProviderStats(key, "apikey")}
-              authType="apikey"
-              onToggle={(active) => handleToggleProvider(key, "apikey", active)}
-            />
-          ))}
-          {webCookieEntries.map(([key, info]) => (
-            <ApiKeyProviderCard
-              key={key}
-              providerId={key}
-              provider={info}
-              stats={getProviderStats(key, "cookie")}
-              authType="cookie"
-              onToggle={(active) => handleToggleProvider(key, "cookie", active)}
-            />
-          ))}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          {visibleApikeyEntries.map((entry) => renderProviderCard("apikey", entry))}
+          {webCookieEntries.map((entry) => renderProviderCard("webCookie", entry))}
         </div>
         {!isApikeySearching && !showAllApikey && hiddenApikeyCount > 0 && (
           <button
@@ -749,90 +837,85 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
   const { connected, error, errorCode, errorTime, allDisabled } = stats;
   const isNoAuth = !!provider.noAuth;
 
-  const dotColors = {
-    free: "bg-green-500",
-    oauth: "bg-blue-500",
-    apikey: "bg-amber-500",
-    compatible: "bg-orange-500",
-  };
-  const dotLabels = {
-    free: "Free",
-    oauth: "OAuth",
-    apikey: "API Key",
-    compatible: "Compatible",
-  };
-
   return (
     <Link href={`/dashboard/providers/${providerId}`} className="group relative min-w-0">
       <Card
-        padding="xs"
-        className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}
+        padding="sm"
+        hover
+        className={`h-full cursor-pointer ${allDisabled ? "opacity-55" : ""}`}
       >
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div
-              className="size-8 shrink-0 rounded-lg flex items-center justify-center"
-              style={{
-                backgroundColor: `${provider.color?.length > 7 ? provider.color : provider.color + "15"}`,
-              }}
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-border-subtle"
+            style={{
+              backgroundColor: `${provider.color?.length > 7 ? provider.color : provider.color + "15"}`,
+            }}
+          >
+            <ProviderIcon
+              src={`/providers/${provider.id}.png`}
+              alt={provider.name}
+              size={24}
+              className="max-h-6 max-w-6 object-contain"
+              fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
+              fallbackColor={provider.color}
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3
+              className="truncate text-sm font-medium leading-5"
+              title={provider.name?.trim()}
             >
-              <ProviderIcon
-                src={`/providers/${provider.id}.png`}
-                alt={provider.name}
-                size={30}
-                className="object-contain rounded-lg max-w-[32px] max-h-[32px]"
-                fallbackText={
-                  provider.textIcon || provider.id.slice(0, 2).toUpperCase()
-                }
-                fallbackColor={provider.color}
+              {provider.name?.trim()}
+            </h3>
+            <div className="mt-1 flex min-h-[18px] min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 overflow-hidden">
+              {allDisabled ? (
+                <Badge variant="default" size="sm">
+                  <span className="flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[12px]">
+                      pause_circle
+                    </span>
+                    Disabled
+                  </span>
+                </Badge>
+              ) : isNoAuth ? (
+                <Badge variant="success" size="sm" dot>
+                  Ready
+                </Badge>
+              ) : (
+                <>
+                  {getStatusDisplay(connected, error, errorCode)}
+                  {errorTime && (
+                    <span className="text-[11px] text-text-muted">{errorTime}</span>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <ProviderPrefsControls providerId={providerId} />
+            {/* Slot toggle selalu ada supaya kolom kanan lurus di semua kartu. */}
+            <div
+              className={stats.total > 0 ? "flex items-center" : "invisible flex items-center"}
+              aria-hidden={stats.total > 0 ? undefined : "true"}
+              onClick={
+                stats.total > 0
+                  ? (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onToggle(!allDisabled ? false : true);
+                    }
+                  : undefined
+              }
+            >
+              <Toggle
+                size="sm"
+                checked={!allDisabled}
+                onChange={() => {}}
+                title={allDisabled ? "Enable provider" : "Disable provider"}
               />
             </div>
-            <div className="min-w-0">
-              <h3 className="truncate font-semibold">{provider.name}</h3>
-              <div className="flex min-w-0 items-center gap-1.5 text-xs flex-wrap">
-                {allDisabled ? (
-                  <Badge variant="default" size="sm">
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[12px]">
-                        pause_circle
-                      </span>
-                      Disabled
-                    </span>
-                  </Badge>
-                ) : isNoAuth ? (
-                  <Badge variant="success" size="sm" dot>Ready</Badge>
-                ) : (
-                  <>
-                    {getStatusDisplay(connected, error, errorCode)}
-                    {errorTime && (
-                      <span className="text-text-muted">{errorTime}</span>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {stats.total > 0 && (
-              <div
-                className="opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onToggle(!allDisabled ? false : true);
-                }}
-              >
-                <Toggle
-                  size="sm"
-                  checked={!allDisabled}
-                  onChange={() => {}}
-                  title={allDisabled ? "Enable provider" : "Disable provider"}
-                />
-              </div>
-            )}
           </div>
         </div>
-        <ProviderPrefsControls providerId={providerId} className="absolute right-1.5 top-1.5 z-10" />
       </Card>
     </Link>
   );
@@ -869,19 +952,6 @@ function ApiKeyProviderCard({
     ANTHROPIC_COMPATIBLE_PREFIX,
   );
 
-  const dotColors = {
-    free: "bg-green-500",
-    oauth: "bg-blue-500",
-    apikey: "bg-amber-500",
-    compatible: "bg-orange-500",
-  };
-  const dotLabels = {
-    free: "Free",
-    oauth: "OAuth",
-    apikey: "API Key",
-    compatible: "Compatible",
-  };
-
   const getIconPath = () => {
     if (isCompatible && provider.apiType)
       return provider.apiType === "responses"
@@ -894,84 +964,88 @@ function ApiKeyProviderCard({
   return (
     <Link href={`/dashboard/providers/${providerId}`} className="group relative min-w-0">
       <Card
-        padding="xs"
-        className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}
+        padding="sm"
+        hover
+        className={`h-full cursor-pointer ${allDisabled ? "opacity-55" : ""}`}
       >
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div
-              className="size-8 shrink-0 rounded-lg flex items-center justify-center"
-              style={{
-                backgroundColor: `${provider.color?.length > 7 ? provider.color : provider.color + "15"}`,
-              }}
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-border-subtle"
+            style={{
+              backgroundColor: `${provider.color?.length > 7 ? provider.color : provider.color + "15"}`,
+            }}
+          >
+            <ProviderIcon
+              src={getIconPath()}
+              alt={provider.name}
+              size={24}
+              className="max-h-6 max-w-6 object-contain"
+              fallbackText={provider.textIcon || provider.id.slice(0, 2).toUpperCase()}
+              fallbackColor={provider.color}
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3
+              className="truncate text-sm font-medium leading-5"
+              title={provider.name?.trim()}
             >
-              <ProviderIcon
-                src={getIconPath()}
-                alt={provider.name}
-                size={30}
-                className="object-contain rounded-lg max-w-[30px] max-h-[30px]"
-                fallbackText={
-                  provider.textIcon || provider.id.slice(0, 2).toUpperCase()
-                }
-                fallbackColor={provider.color}
+              {provider.name?.trim()}
+            </h3>
+            <div className="mt-1 flex min-h-[18px] min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 overflow-hidden">
+              {allDisabled ? (
+                <Badge variant="default" size="sm">
+                  <span className="flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[12px]">
+                      pause_circle
+                    </span>
+                    Disabled
+                  </span>
+                </Badge>
+              ) : (
+                <>
+                  {getStatusDisplay(connected, error, errorCode)}
+                  {isCompatible && (
+                    <Badge variant="default" size="sm">
+                      {provider.apiType === "responses" ? "Responses" : "Chat"}
+                    </Badge>
+                  )}
+                  {isAnthropicCompatible && (
+                    <Badge variant="default" size="sm">
+                      Messages
+                    </Badge>
+                  )}
+                  {errorTime && (
+                    <span className="text-[11px] text-text-muted">{errorTime}</span>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2.5">
+            <ProviderPrefsControls providerId={providerId} />
+            {/* Slot toggle selalu ada supaya kolom kanan lurus di semua kartu. */}
+            <div
+              className={stats.total > 0 ? "flex items-center" : "invisible flex items-center"}
+              aria-hidden={stats.total > 0 ? undefined : "true"}
+              onClick={
+                stats.total > 0
+                  ? (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onToggle(!allDisabled ? false : true);
+                    }
+                  : undefined
+              }
+            >
+              <Toggle
+                size="sm"
+                checked={!allDisabled}
+                onChange={() => {}}
+                title={allDisabled ? "Enable provider" : "Disable provider"}
               />
             </div>
-            <div className="min-w-0">
-              <h3 className="truncate font-semibold">{provider.name}</h3>
-              <div className="flex min-w-0 items-center gap-1.5 text-xs flex-wrap">
-                {allDisabled ? (
-                  <Badge variant="default" size="sm">
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[12px]">
-                        pause_circle
-                      </span>
-                      Disabled
-                    </span>
-                  </Badge>
-                ) : (
-                  <>
-                    {getStatusDisplay(connected, error, errorCode)}
-                    {isCompatible && (
-                      <Badge variant="default" size="sm">
-                        {provider.apiType === "responses"
-                          ? "Responses"
-                          : "Chat"}
-                      </Badge>
-                    )}
-                    {isAnthropicCompatible && (
-                      <Badge variant="default" size="sm">
-                        Messages
-                      </Badge>
-                    )}
-                    {errorTime && (
-                      <span className="text-text-muted">{errorTime}</span>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {stats.total > 0 && (
-              <div
-                className="opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onToggle(!allDisabled ? false : true);
-                }}
-              >
-                <Toggle
-                  size="sm"
-                  checked={!allDisabled}
-                  onChange={() => {}}
-                  title={allDisabled ? "Enable provider" : "Disable provider"}
-                />
-              </div>
-            )}
           </div>
         </div>
-        <ProviderPrefsControls providerId={providerId} className="absolute right-1.5 top-1.5 z-10" />
       </Card>
     </Link>
   );

@@ -9,7 +9,11 @@ export const APP_CONFIG = {
 
 // GitHub configuration
 export const GITHUB_CONFIG = {
-  changelogUrl: "https://raw.githubusercontent.com/pyforgedev/9router-py/master/CHANGELOG.md",
+  // Cetakan changelog fork lebih dulu, lalu catatan upstream di bawahnya.
+  changelogUrl:
+    "https://raw.githubusercontent.com/pyforgedev/9router-py/master/FORK-CHANGELOG.md",
+  upstreamChangelogUrl:
+    "https://raw.githubusercontent.com/pyforgedev/9router-py/master/CHANGELOG.md",
   donateUrl: "",
 };
 

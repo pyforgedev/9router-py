@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: '9Router PyForge - AI Infrastructure Management',
-    short_name: '9Router PF',
+    name: '9Router.py - AI Infrastructure Management',
+    short_name: '9Router.py',
     description: 'One endpoint for all your AI providers. Manage keys, monitor usage, and scale effortlessly.',
     start_url: '/',
     display: 'standalone',

@@ -74,6 +74,9 @@ function AddCompatibleModal({ variant, isOpen, onClose, onCreated }) {
           ...(config.hasApiType ? { apiType: formData.apiType } : {}),
           baseUrl: formData.baseUrl,
           type: config.type,
+          // Kept on the node so adding an account later can prefill its
+          // "default model" field instead of asking for it again.
+          ...(checkModelId.trim() ? { modelId: checkModelId.trim() } : {}),
         }),
       });
       const data = await res.json();

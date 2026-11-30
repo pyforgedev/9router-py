@@ -23,7 +23,9 @@ import Link from "next/link";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
+import { useProviderPrefsStore } from "@/store/providerPrefsStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
+import ProviderPrefsControls from "@/shared/components/ProviderPrefsControls";
 import AddCompatibleModal from "./components/AddCompatibleModal";
 import { STATUS_FILTER_OPTIONS, matchesStatusFilter } from "./utils";
 
@@ -107,6 +109,13 @@ export default function ProvidersPage() {
   const [testingMode, setTestingMode] = useState(null);
   const [testResults, setTestResults] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
+  // Pinned / hidden provider cards live in a zustand store backed by
+  // GET/PUT /api/providers/prefs, so they survive a refresh.
+  const pinnedIds = useProviderPrefsStore((s) => s.pinned);
+  const hiddenIds = useProviderPrefsStore((s) => s.hidden);
+  const showHidden = useProviderPrefsStore((s) => s.showHidden);
+  const setShowHidden = useProviderPrefsStore((s) => s.setShowHidden);
+  const loadPrefs = useProviderPrefsStore((s) => s.load);
   const notify = useNotificationStore();
   const searchQuery = useHeaderSearchStore((s) => s.query);
   const registerSearch = useHeaderSearchStore((s) => s.register);
@@ -116,6 +125,24 @@ export default function ProvidersPage() {
     registerSearch("Search providers...");
     return () => unregisterSearch();
   }, [registerSearch, unregisterSearch]);
+
+  useEffect(() => {
+    loadPrefs();
+  }, [loadPrefs]);
+
+  // Hidden cards disappear unless "show hidden" is on; pinned cards float to the
+  // top of their section without disturbing the existing order otherwise.
+  const applyPrefs = (items, getId) => {
+    const pinned = new Set(pinnedIds);
+    const hidden = new Set(hiddenIds);
+    return items
+      .filter((item) => showHidden || !hidden.has(getId(item)))
+      .sort((a, b) => (pinned.has(getId(b)) ? 1 : 0) - (pinned.has(getId(a)) ? 1 : 0));
+  };
+
+  const applyEntryPrefs = (entries) => applyPrefs(entries, ([key]) => key);
+  const applyProviderPrefs = (items) => applyPrefs(items, (item) => item.id);
+  const hiddenCount = hiddenIds.length;
 
   const matchSearch = (name) => {
     if (!searchQuery.trim()) return true;
@@ -263,7 +290,7 @@ export default function ProvidersPage() {
     }
   };
 
-  const compatibleProviders = providerNodes
+  const compatibleProviders = applyProviderPrefs(providerNodes
     .filter((node) => node.type === "openai-compatible")
     .map((node) => ({
       id: node.id,
@@ -274,9 +301,9 @@ export default function ProvidersPage() {
     }))
     .filter(
       (p) => matchSearch(p.name) && matchStatus(getProviderStats(p.id, "apikey")),
-    );
+    ));
 
-  const anthropicCompatibleProviders = providerNodes
+  const anthropicCompatibleProviders = applyProviderPrefs(providerNodes
     .filter((node) => node.type === "anthropic-compatible")
     .map((node) => ({
       id: node.id,
@@ -286,7 +313,7 @@ export default function ProvidersPage() {
     }))
     .filter(
       (p) => matchSearch(p.name) && matchStatus(getProviderStats(p.id, "apikey")),
-    );
+    ));
 
   // Dual-auth providers (oauth + apikey) store API keys as authType "apikey"
   // (and sometimes "api_key"). Card stats must count both so totals match detail.
@@ -306,7 +333,7 @@ export default function ProvidersPage() {
     return ["oauth", "apikey", "api_key"];
   };
 
-  const oauthEntries = sortByPriority(
+  const oauthEntries = applyEntryPrefs(sortByPriority(
     Object.entries(OAUTH_PROVIDERS).filter(
       ([key, info]) =>
         !info.hidden &&
@@ -314,19 +341,19 @@ export default function ProvidersPage() {
         matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
     ),
     "oauth",
-  );
-  const freeEntries = Object.entries(FREE_PROVIDERS)
+  ));
+  const freeEntries = applyEntryPrefs(Object.entries(FREE_PROVIDERS)
     .filter(
       ([key, info]) =>
         !info.hidden &&
         matchSearch(info.name) &&
         matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
     )
-    .sort(([, a], [, b]) => (b.noAuth ? 1 : 0) - (a.noAuth ? 1 : 0));
+    .sort(([, a], [, b]) => (b.noAuth ? 1 : 0) - (a.noAuth ? 1 : 0)));
   // Free Tier cards may be oauth-only (e.g. kimchi) or dual-auth, so count via
   // dualAuthTypes per provider instead of a fixed "apikey" — otherwise oauth
   // connections are invisible here (mismatch with the detail page).
-  const freeTierEntries = Object.entries(FREE_TIER_PROVIDERS)
+  const freeTierEntries = applyEntryPrefs(Object.entries(FREE_TIER_PROVIDERS)
     .filter(
       ([key, info]) =>
         !info.hidden &&
@@ -344,9 +371,9 @@ export default function ProvidersPage() {
       const cb = getProviderStats(kb, dualAuthTypes(b, kb)).connected > 0 ? 0 : 1;
       if (ca !== cb) return ca - cb;
       return (a.name || "").localeCompare(b.name || "");
-    });
+    }));
   // API Key: connected providers first, then alphabetical by name
-  const apikeyEntries = Object.entries(APIKEY_PROVIDERS)
+  const apikeyEntries = applyEntryPrefs(Object.entries(APIKEY_PROVIDERS)
     .filter(
       ([key, info]) =>
         !info.hidden &&
@@ -359,7 +386,7 @@ export default function ProvidersPage() {
       const cb = getProviderStats(kb, "apikey").total > 0 ? 0 : 1;
       if (ca !== cb) return ca - cb;
       return (a.name || "").localeCompare(b.name || "");
-    });
+    }));
   const isApikeySearching = !!searchQuery.trim() || statusFilter !== "all";
   const visibleApikeyEntries =
     isApikeySearching || showAllApikey
@@ -369,7 +396,7 @@ export default function ProvidersPage() {
 
   // Web Cookie: providers authenticated by a pasted browser/session cookie
   // (connections are stored with authType "cookie" — see POST /api/providers).
-  const webCookieEntries = Object.entries(WEB_COOKIE_PROVIDERS)
+  const webCookieEntries = applyEntryPrefs(Object.entries(WEB_COOKIE_PROVIDERS)
     .filter(
       ([key, info]) =>
         !info.hidden &&
@@ -382,7 +409,7 @@ export default function ProvidersPage() {
       const cb = getProviderStats(kb, "cookie").total > 0 ? 0 : 1;
       if (ca !== cb) return ca - cb;
       return (a.name || "").localeCompare(b.name || "");
-    });
+    }));
 
   if (loading) {
     return (
@@ -404,7 +431,25 @@ export default function ProvidersPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
-      <div className="flex items-center justify-end">
+      <div className="flex items-center justify-end gap-2">
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowHidden(!showHidden)}
+            aria-pressed={showHidden}
+            title={showHidden ? "Hide the hidden providers again" : "Show hidden providers"}
+            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2 text-xs transition-colors ${
+              showHidden
+                ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                : "border-black/10 bg-black/[0.02] text-text-muted hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">
+              {showHidden ? "visibility" : "visibility_off"}
+            </span>
+            {showHidden ? "Showing hidden" : `Show hidden (${hiddenCount})`}
+          </button>
+        )}
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -718,7 +763,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
   };
 
   return (
-    <Link href={`/dashboard/providers/${providerId}`} className="group min-w-0">
+    <Link href={`/dashboard/providers/${providerId}`} className="group relative min-w-0">
       <Card
         padding="xs"
         className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}
@@ -787,6 +832,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
             )}
           </div>
         </div>
+        <ProviderPrefsControls providerId={providerId} className="absolute right-1.5 top-1.5 z-10" />
       </Card>
     </Link>
   );
@@ -846,7 +892,7 @@ function ApiKeyProviderCard({
   };
 
   return (
-    <Link href={`/dashboard/providers/${providerId}`} className="group min-w-0">
+    <Link href={`/dashboard/providers/${providerId}`} className="group relative min-w-0">
       <Card
         padding="xs"
         className={`h-full hover:bg-black/[0.01] dark:hover:bg-white/[0.01] transition-colors cursor-pointer ${allDisabled ? "opacity-50" : ""}`}
@@ -925,6 +971,7 @@ function ApiKeyProviderCard({
             )}
           </div>
         </div>
+        <ProviderPrefsControls providerId={providerId} className="absolute right-1.5 top-1.5 z-10" />
       </Card>
     </Link>
   );

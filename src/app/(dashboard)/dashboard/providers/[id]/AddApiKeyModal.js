@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Badge, Input, Modal, Select } from "@/shared/components";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
@@ -8,7 +8,7 @@ import { planBulkAdd } from "@/shared/utils/bulkAdd";
 
 const BULK_PLACEHOLDER = `name1|sk-key1\nname2|sk-key2\nsk-key-only-auto-named`;
 
-export default function AddApiKeyModal({ isOpen, provider, providerName, isCompatible, isAnthropic, authType, authHint, website, proxyPools, error, existingNames, onSave, onBulkDone, onClose }) {
+export default function AddApiKeyModal({ isOpen, provider, providerName, isCompatible, isAnthropic, authType, authHint, website, proxyPools, error, existingNames, defaultModel, onSave, onBulkDone, onClose }) {
   const NONE_PROXY_POOL_VALUE = "__none__";
   const isOllamaLocal = provider === "ollama-local";
   const isCookie = authType === "cookie";
@@ -33,11 +33,18 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
   const [formData, setFormData] = useState({
     name: "",
     apiKey: "",
-    defaultModel: "",
+    defaultModel: defaultModel || "",
     priority: 1,
     proxyPoolId: NONE_PROXY_POOL_VALUE,
     ollamaHostUrl: "",
   });
+
+  // A custom provider stores the model id it was created with; prefill the
+  // field on every open so adding another key is just name + key + Add.
+  useEffect(() => {
+    if (!isOpen || !defaultModel) return;
+    setFormData((prev) => ({ ...prev, defaultModel }));
+  }, [isOpen, defaultModel]);
   const [azureData, setAzureData] = useState({
     azureEndpoint: "",
     apiVersion: "2024-10-01-preview",
@@ -529,6 +536,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
 
 AddApiKeyModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
+  defaultModel: PropTypes.string,
   provider: PropTypes.string,
   providerName: PropTypes.string,
   isCompatible: PropTypes.bool,

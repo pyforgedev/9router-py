@@ -62,6 +62,9 @@ export async function createProviderNode(data) {
     prefix: data.prefix,
     apiType: data.apiType,
     baseUrl: data.baseUrl,
+    // Model id entered when the custom provider was created; used to prefill
+    // the "default model" field when adding an account later.
+    ...(data.modelId ? { modelId: data.modelId } : {}),
     createdAt: now,
     updatedAt: now,
   };

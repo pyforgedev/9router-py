@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    tags: ["v*-pyforge.*"]
+    tags: ["v*-py.*"]
   workflow_dispatch:
 
 permissions:

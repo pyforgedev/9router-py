@@ -10,12 +10,12 @@ import { getProviderAlias } from "@/shared/constants/providers";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 // ── ModelRow ───────────────────────────────────────────────────
-export function ModelRow({ model, fullModel, copied, onCopy, testStatus, isCustom, isFree, onDeleteAlias, onTest, isTesting }) {
+export function ModelRow({ model, fullModel, copied, onCopy, testStatus, isCustom, isFree, onDeleteAlias, onTest, isTesting, isDisabled, onToggleDisabled }) {
   const borderColor = testStatus === "ok" ? "border-green-500/40" : testStatus === "error" ? "border-red-500/40" : "border-border";
   const iconColor = testStatus === "ok" ? "#22c55e" : testStatus === "error" ? "#ef4444" : undefined;
 
   return (
-    <div className={`group px-3 py-2 rounded-lg border ${borderColor} hover:bg-sidebar/50`}>
+    <div className={`group px-3 py-2 rounded-lg border ${borderColor} hover:bg-sidebar/50 ${isDisabled ? "opacity-55" : ""}`}>
       <div className="flex items-center gap-2">
         <span className="material-symbols-outlined text-base" style={iconColor ? { color: iconColor } : undefined}>
           {testStatus === "ok" ? "check_circle" : testStatus === "error" ? "cancel" : "smart_toy"}
@@ -45,6 +45,24 @@ export function ModelRow({ model, fullModel, copied, onCopy, testStatus, isCusto
           </span>
         </div>
         {isFree && <span className="text-[10px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded">FREE</span>}
+        {onToggleDisabled && (
+          <div className="relative group/btn">
+            <button
+              onClick={onToggleDisabled}
+              className={`p-0.5 hover:bg-sidebar rounded transition-opacity ${isDisabled ? "text-amber-500 opacity-100" : "text-text-muted hover:text-text-main opacity-0 group-hover:opacity-100"}`}
+              title={isDisabled ? "Enable model" : "Disable model"}
+              aria-label={isDisabled ? "Enable model" : "Disable model"}
+              aria-pressed={!!isDisabled}
+            >
+              <span className="material-symbols-outlined text-sm">
+                {isDisabled ? "visibility" : "visibility_off"}
+              </span>
+            </button>
+            <span className="pointer-events-none absolute mt-1 top-5 left-1/2 -translate-x-1/2 text-[10px] text-text-muted whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity">
+              {isDisabled ? "Enable" : "Disable"}
+            </span>
+          </div>
+        )}
         {isCustom && (
           <button onClick={onDeleteAlias} className="p-0.5 hover:bg-red-500/10 rounded text-text-muted hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity ml-auto" title="Remove custom model">
             <span className="material-symbols-outlined text-sm">close</span>
@@ -56,6 +74,8 @@ export function ModelRow({ model, fullModel, copied, onCopy, testStatus, isCusto
 }
 
 ModelRow.propTypes = {
+  isDisabled: PropTypes.bool,
+  onToggleDisabled: PropTypes.func,
   model: PropTypes.shape({ id: PropTypes.string.isRequired }).isRequired,
   fullModel: PropTypes.string.isRequired,
   copied: PropTypes.string,
@@ -114,6 +134,7 @@ export default function ModelsCard({ providerId, kindFilter, providerAliasOverri
   const { copied, copy } = useCopyToClipboard();
   const [modelAliases, setModelAliases] = useState({});
   const [customModels, setCustomModels] = useState([]);
+  const [disabledModels, setDisabledModels] = useState([]);
   const [modelTestResults, setModelTestResults] = useState({});
   const [testingModelId, setTestingModelId] = useState(null);
   const [testError, setTestError] = useState("");
@@ -124,14 +145,17 @@ export default function ModelsCard({ providerId, kindFilter, providerAliasOverri
 
   const fetchData = useCallback(async () => {
     try {
-      const [aliasRes, customRes] = await Promise.all([
+      const [aliasRes, customRes, disabledRes] = await Promise.all([
         fetch("/api/models/alias"),
         fetch("/api/models/custom", { cache: "no-store" }),
+        fetch(`/api/models/disabled?providerAlias=${encodeURIComponent(providerAlias)}`, { cache: "no-store" }),
       ]);
       const aliasData = await aliasRes.json();
       const customData = await customRes.json();
       if (aliasRes.ok) setModelAliases(aliasData.aliases || {});
       if (customRes.ok) setCustomModels(customData.models || []);
+      const disabledData = await disabledRes.json().catch(() => ({}));
+      if (disabledRes.ok) setDisabledModels(disabledData.ids || disabledData.disabled || []);
     } catch (e) { console.log("ModelsCard fetch error:", e); }
   }, []);
 
@@ -168,6 +192,29 @@ export default function ModelsCard({ providerId, kindFilter, providerAliasOverri
         window.dispatchEvent(new CustomEvent("customModelChanged"));
       }
     } catch (e) { console.log("add custom model error:", e); }
+  };
+
+  const handleToggleDisabled = async (modelId) => {
+    const isOff = disabledModels.includes(modelId);
+    try {
+      const res = isOff
+        ? await fetch(
+            `/api/models/disabled?providerAlias=${encodeURIComponent(providerAlias)}&id=${encodeURIComponent(modelId)}`,
+            { method: "DELETE" },
+          )
+        : await fetch("/api/models/disabled", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ providerAlias, ids: [modelId] }),
+          });
+      if (!res.ok) return;
+      setDisabledModels((prev) =>
+        isOff ? prev.filter((id) => id !== modelId) : [...prev, modelId],
+      );
+      window.dispatchEvent(new CustomEvent("customModelChanged"));
+    } catch (e) {
+      console.log("toggle model disabled error:", e);
+    }
   };
 
   const handleDeleteCustomModel = async (modelId) => {
@@ -243,6 +290,8 @@ export default function ModelsCard({ providerId, kindFilter, providerAliasOverri
                 onTest={() => handleTestModel(model.id)}
                 isTesting={testingModelId === model.id}
                 isFree={model.isFree}
+                isDisabled={disabledModels.includes(model.id)}
+                onToggleDisabled={() => handleToggleDisabled(model.id)}
               />
             );
           })}

@@ -105,6 +105,37 @@ export default function ProfilePage() {
       .catch(() => {});
   }, []);
 
+  const MAX_BRAND_BYTES = 512 * 1024;
+
+  const uploadBrandAsset = async (target, file) => {
+    if (!file) return;
+    if (file.size > MAX_BRAND_BYTES) {
+      setBrandStatus({
+        type: "error",
+        message: `File too large (${Math.round(file.size / 1024)} KB). Max 512 KB.`,
+      });
+      return;
+    }
+    const body = new FormData();
+    body.append("file", file);
+    body.append("target", target);
+    try {
+      const res = await fetch("/api/branding/upload", { method: "POST", body });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+      setBrandForm((prev) => ({
+        ...prev,
+        [target === "logo" ? "logoUrl" : "faviconUrl"]: data.url,
+      }));
+      setBrandStatus({
+        type: "success",
+        message: "File uploaded — klik Save branding untuk menerapkan",
+      });
+    } catch (err) {
+      setBrandStatus({ type: "error", message: err.message || "Upload failed" });
+    }
+  };
+
   const saveBrand = async () => {
     setBrandLoading(true);
     setBrandStatus({ type: "", message: "" });
@@ -909,18 +940,60 @@ export default function ProfilePage() {
               onChange={(e) => setBrandForm({ ...brandForm, appName: e.target.value })}
               placeholder={APP_CONFIG.name}
             />
-            <Input
-              label="Sidebar logo URL"
-              value={brandForm.logoUrl}
-              onChange={(e) => setBrandForm({ ...brandForm, logoUrl: e.target.value })}
-              placeholder="https://example.com/logo.png"
-            />
-            <Input
-              label="Favicon URL"
-              value={brandForm.faviconUrl}
-              onChange={(e) => setBrandForm({ ...brandForm, faviconUrl: e.target.value })}
-              placeholder="https://example.com/favicon.png"
-            />
+            <div className="flex flex-col gap-2">
+              <Input
+                label="Sidebar logo (URL atau upload)"
+                value={brandForm.logoUrl}
+                onChange={(e) => setBrandForm({ ...brandForm, logoUrl: e.target.value })}
+                placeholder="https://example.com/logo.png"
+              />
+              <div className="flex items-center gap-3">
+                <label className="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06]">
+                  Upload logo
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon"
+                    className="hidden"
+                    onChange={(e) => uploadBrandAsset("logo", e.target.files?.[0])}
+                  />
+                </label>
+                <span className="text-[11px] text-text-muted">PNG/JPG/WebP/SVG/ICO, maks 512 KB</span>
+                {brandForm.logoUrl && (
+                  <img
+                    src={brandForm.logoUrl}
+                    alt=""
+                    className="size-8 rounded-md border border-border-subtle object-contain"
+                  />
+                )}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Input
+                label="Favicon (URL atau upload)"
+                value={brandForm.faviconUrl}
+                onChange={(e) => setBrandForm({ ...brandForm, faviconUrl: e.target.value })}
+                placeholder="https://example.com/favicon.png"
+              />
+              <div className="flex items-center gap-3">
+                <label className="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06]">
+                  Upload favicon
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon"
+                    className="hidden"
+                    onChange={(e) => uploadBrandAsset("favicon", e.target.files?.[0])}
+                  />
+                </label>
+                <span className="text-[11px] text-text-muted">PNG/SVG/ICO, maks 512 KB</span>
+                {brandForm.faviconUrl && (
+                  <img
+                    src={brandForm.faviconUrl}
+                    alt=""
+                    className="size-6 rounded border border-border-subtle object-contain"
+                  />
+                )}
+              </div>
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <Button onClick={saveBrand} disabled={brandLoading} size="sm">
                 {brandLoading ? "Saving..." : "Save branding"}

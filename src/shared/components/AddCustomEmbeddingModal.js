@@ -6,6 +6,16 @@ import { Modal, Input, Button, Badge } from "@/shared/components";
 
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 
+// Saran prefix dari nama provider: huruf kecil, non-alfanumerik jadi "-".
+function suggestPrefix(value) {
+  return String(value || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 24);
+}
+
 // Dual-mode modal: edit when `node` provided, add otherwise
 export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, onSaved, node }) {
   const isEdit = !!node;
@@ -19,6 +29,7 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
   const [checkModelId, setCheckModelId] = useState("");
   const [validating, setValidating] = useState(false);
   const [validationResult, setValidationResult] = useState(null);
+  const [prefixTouched, setPrefixTouched] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -31,8 +42,10 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
         prefix: node.prefix || "",
         baseUrl: node.baseUrl || DEFAULT_BASE_URL,
       });
+      setPrefixTouched(true);
     } else {
       setFormData({ name: "", prefix: "", baseUrl: DEFAULT_BASE_URL });
+      setPrefixTouched(false);
     }
   }, [isOpen, isEdit, node]);
 
@@ -113,14 +126,24 @@ export default function AddCustomEmbeddingModal({ isOpen, onClose, onCreated, on
         <Input
           label="Name"
           value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          onChange={(e) => {
+            const name = e.target.value;
+            setFormData((prev) => ({
+              ...prev,
+              name,
+              ...(prefixTouched ? {} : { prefix: suggestPrefix(name) }),
+            }));
+          }}
           placeholder="Voyage AI"
           hint="Required. A friendly label for this embedding provider."
         />
         <Input
           label="Prefix"
           value={formData.prefix}
-          onChange={(e) => setFormData({ ...formData, prefix: e.target.value })}
+          onChange={(e) => {
+            setPrefixTouched(true);
+            setFormData({ ...formData, prefix: e.target.value });
+          }}
           placeholder="voyage"
           hint="Required. Used as the provider prefix for model IDs (e.g. voyage/voyage-3)."
         />

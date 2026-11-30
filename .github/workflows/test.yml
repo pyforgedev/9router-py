@@ -1,0 +1,39 @@
+name: test
+
+on:
+  push:
+    branches: [pyforge]
+    paths:
+      - "open-sse/**"
+      - "src/**"
+      - "tests/**"
+      - ".github/workflows/test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    # Non-blocking for now: upstream ships 476 test files and an unknown share
+    # needs network/provider access. Flip to false once the hermetic subset is known.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # tests import ../../open-sse/** which pulls uuid, so the root install is required
+      - name: Install root deps
+        run: npm install --no-audit --no-fund
+
+      - name: Install test deps
+        working-directory: tests
+        run: npm install --no-audit --no-fund
+
+      - name: Unit tests
+        working-directory: tests
+        run: npx vitest run tests/unit --reporter=dot

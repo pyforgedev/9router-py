@@ -1,0 +1,101 @@
+name: build
+
+on:
+  push:
+    tags: ["v*-pyforge.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Resolve version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            v="0.0.0-dev.${GITHUB_SHA::7}"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "building $v"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  smoke:
+    needs: image
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Boot image
+        run: |
+          docker run -d --name smoke -p 20128:20128 \
+            "$IMAGE:${{ needs.image.outputs.version }}"
+
+      - name: Wait for health
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:20128/api/health | grep -q '"ok":true'; then
+              echo "healthy after ${i}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "health check timed out"; docker logs smoke | tail -50; exit 1
+
+      - name: Assert model lanes
+        run: |
+          set -euo pipefail
+          n=$(curl -fsS http://127.0.0.1:20128/v1/models | jq '.data | length')
+          echo "/v1/models: $n entries"
+          test "$n" -gt 0
+          curl -fsS http://127.0.0.1:20128/api/models | jq -e '. | length > 0' > /dev/null
+          echo "api/models ok"
+
+      - name: Logs
+        if: always()
+        run: docker logs smoke | tail -80
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f smoke

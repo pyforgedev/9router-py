@@ -60,7 +60,10 @@ PUBLIC.md
 Thanks.md
 PUBLIC.en.md
 PR/*
-package-lock.json
+# Fork tracks both lockfiles: `npm ci` in the image build and in CI needs them
+# for reproducible installs.
+!package-lock.json
+!tests/package-lock.json
 
 
 #Ignore vscode AI rules
@@ -102,3 +105,7 @@ graphify-out/*
 start-dev-silent.cjs
 debug.log
 .scratch/
+
+# Fork planning docs are tracked (upstream ignores docs/* wholesale)
+!docs/plans/
+!docs/plans/**

@@ -1,7 +1,8 @@
 {
   "name": "9router-app",
   "version": "0.5.123",
-  "description": "9Router web dashboard",
+  "description": "9Router PyForge — AI gateway dashboard (fork of decolua/9router)",
+  "license": "MIT",
   "private": true,
   "engines": {
     "node": ">=20.18.1"

@@ -60,6 +60,15 @@ describe("fork patch: OpenRouter TTS lane", () => {
     expect(ids).toContain("fish-audio/s2.1-pro-free:free");
     expect(ids).toContain("heygen/heygen-voice-1-turbo:free");
   });
+
+  it("advertises the free models on /v1/models/tts", () => {
+    // The lane list is built from the registry, not from ttsModels.js — both
+    // have to carry the ids or the model is selectable but unroutable (or the
+    // reverse).
+    const ttsIds = openrouterRegistry.models.filter((m) => m.kind === "tts").map((m) => m.id);
+    expect(ttsIds).toContain("fish-audio/s2.1-pro-free:free");
+    expect(ttsIds).toContain("heygen/heygen-voice-1-turbo:free");
+  });
 });
 
 describe("fork patch: update channels", () => {

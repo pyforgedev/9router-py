@@ -33,4 +33,4 @@ jobs:
 
       - name: Unit tests
         working-directory: tests
-        run: npx vitest run unit --reporter=dot
+        run: npx vitest run --config vitest.ci.config.js unit --reporter=dot

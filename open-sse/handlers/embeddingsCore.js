@@ -5,6 +5,7 @@ import { refreshWithRetry } from "../services/tokenRefresh.js";
 import { getEmbeddingAdapter } from "./embeddingProviders/index.js";
 import { PROVIDER_ID_TO_ALIAS, getModelParams } from "../config/providerModels.js";
 import { resolveInputType } from "../config/embeddingParams.js";
+import { qualifyEmbeddingModel } from "../utils/embeddingModel.js";
 
 /**
  * Resolve `input_type` for models that declare it (registry `models[].params`).
@@ -42,7 +43,7 @@ export async function handleEmbeddingsCore({
     return createErrorResult(HTTP_STATUS.BAD_REQUEST, "input must be a string or array of strings");
   }
 
-  const adapter = getEmbeddingAdapter(provider);
+const adapter = getEmbeddingAdapter(provider);
   if (!adapter) {
     return createErrorResult(
       HTTP_STATUS.BAD_REQUEST,
@@ -64,7 +65,7 @@ export async function handleEmbeddingsCore({
   try {
     url = adapter.buildUrl(model, credentials, ctx);
     headers = adapter.buildHeaders(credentials, ctx);
-    requestBody = adapter.buildBody(model, {
+    requestBody = adapter.buildBody(qualifyEmbeddingModel(provider, model), {
       input,
       encoding_format: body.encoding_format || "float",
       dimensions: body.dimensions,

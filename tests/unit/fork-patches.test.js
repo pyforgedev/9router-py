@@ -5,6 +5,7 @@ import createOpenAIEmbeddingAdapter from "../../open-sse/handlers/embeddingProvi
 import openrouterRegistry from "../../open-sse/providers/registry/openrouter.js";
 import { TTS_MODELS_CONFIG } from "../../open-sse/config/ttsModels.js";
 import { __test__ as versionTest } from "../../src/app/api/version/route.js";
+import { qualifyEmbeddingModel } from "../../open-sse/utils/embeddingModel.js";
 
 const { parseVersion, compareVersions } = versionTest;
 
@@ -68,6 +69,18 @@ describe("fork patch: OpenRouter TTS lane", () => {
     const ttsIds = openrouterRegistry.models.filter((m) => m.kind === "tts").map((m) => m.id);
     expect(ttsIds).toContain("fish-audio/s2.1-pro-free:free");
     expect(ttsIds).toContain("heygen/heygen-voice-1-turbo:free");
+  });
+});
+
+describe("fork patch: NVIDIA embeddings id", () => {
+  it("re-qualifies the stripped vendor id", () => {
+    expect(qualifyEmbeddingModel("nvidia", "nemotron-3.5-embed-8b")).toBe("nvidia/nemotron-3.5-embed-8b");
+  });
+
+  it("leaves other providers and already-qualified ids alone", () => {
+    expect(qualifyEmbeddingModel("openai", "text-embedding-3-small")).toBe("text-embedding-3-small");
+    expect(qualifyEmbeddingModel("nvidia", "nvidia/nemotron-3.5-embed-8b")).toBe("nvidia/nemotron-3.5-embed-8b");
+    expect(qualifyEmbeddingModel("nvidia", undefined)).toBeUndefined();
   });
 });
 

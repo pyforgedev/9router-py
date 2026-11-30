@@ -51,9 +51,14 @@ export default {
     baseUrl: "https://openrouter.ai/api/v1/systemone",
     headers: {"HTTP-Referer":"https://endpoint-proxy.local","X-Title":"Endpoint Proxy"},
   },
+  // TTS goes through OpenRouter's OpenAI-compatible /audio/speech endpoint.
+  // The chat-completions lane only serves the paid gpt-4o-mini-tts models.
   ttsConfig: {
-    baseUrl: "https://openrouter.ai/api/v1/chat/completions",
-    defaultModel: "openai/gpt-4o-mini-tts",
+    baseUrl: "https://openrouter.ai/api/v1/audio/speech",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openai",
+    defaultModel: "fish-audio/s2.1-pro-free:free",
     headers: {"HTTP-Referer":"https://endpoint-proxy.local","X-Title":"Endpoint Proxy"},
   },
   embeddingConfig: {

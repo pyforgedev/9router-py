@@ -725,6 +725,11 @@ export const PATTERN_CAPABILITIES = [
   { pattern: "*muse*spark*",    caps: { vision: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 131072 } },
   // ── Others ───────────────────────────────────────────────────────
   { pattern: "*hunyuan*",       caps: { reasoning: true, thinkingFormat: "hunyuan", contextWindow: 262144, maxOutput: 262144 } },
+  // Tencent hy4-flash variants (incl. the `oc/*` free lane) publish 1M/64k
+  // upstream but fall through to DEFAULT_CAPABILITIES. Scope to the exact
+  // family: a bare `hy4*` also matches hy4-preview and would override its
+  // own exact entry.
+  { pattern: "hy4-flash*",      caps: { contextWindow: 1048576, maxOutput: 65536 } },
   { pattern: "hy3*",            caps: { reasoning: true, thinkingFormat: "hunyuan", contextWindow: 262144, maxOutput: 262144 } },
   { pattern: "*step-*",         caps: { reasoning: true, thinkingFormat: "step", contextWindow: 128000 } },
   { pattern: "*nemotron*",      caps: { reasoning: true, contextWindow: 128000 } },

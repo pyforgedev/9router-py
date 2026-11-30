@@ -69,6 +69,10 @@ export async function handleEmbeddingsCore({
       encoding_format: body.encoding_format || "float",
       dimensions: body.dimensions,
       ...(inputType ? { input_type: inputType } : {}),
+      // Caller-supplied knobs some embedding APIs accept (truncate, modality);
+      // absent values stay absent so other providers see an unchanged payload.
+      ...(body.truncate != null ? { truncate: body.truncate } : {}),
+      ...(body.modality != null ? { modality: body.modality } : {}),
     });
   } catch (error) {
     log?.debug?.("EMBEDDINGS", `Request build failed: ${error.message}`);

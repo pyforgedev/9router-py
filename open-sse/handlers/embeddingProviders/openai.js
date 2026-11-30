@@ -17,7 +17,7 @@ export default function createOpenAIEmbeddingAdapter(providerId) {
     buildHeaders: (creds) => {
       return { "Content-Type": "application/json", ...bearerAuth(creds), ...(cfg.headers || {}) };
     },
-    buildBody: (model, { input, encoding_format, dimensions, input_type }) => {
+    buildBody: (model, { input, encoding_format, dimensions, input_type, truncate, modality }) => {
       const body = { model, input };
       if (encoding_format) body.encoding_format = encoding_format;
       if (dimensions != null && dimensions !== "") {
@@ -27,6 +27,10 @@ export default function createOpenAIEmbeddingAdapter(providerId) {
       // Only sent when the model declares it (NVIDIA's asymmetric models require
       // it); every other provider's payload stays byte-identical.
       if (input_type) body.input_type = input_type;
+      // Forwarded verbatim when the caller sends them; providers that do not
+      // know the field ignore it.
+      if (truncate != null) body.truncate = truncate;
+      if (modality != null) body.modality = modality;
       return body;
     },
     normalize: (responseBody) => responseBody,

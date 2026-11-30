@@ -117,16 +117,14 @@ export const TTS_MODELS_CONFIG = {
   },
   openrouter: {
     models: [
-      { id: "openai/gpt-4o-mini-tts", name: "GPT-4o Mini TTS", type: "tts" },
-      { id: "openai/tts-1-hd",        name: "TTS-1 HD",        type: "tts" },
-      { id: "openai/tts-1",           name: "TTS-1",           type: "tts" },
+      { id: "fish-audio/s2.1-pro-free:free",       name: "Fish Audio S2.1 Pro (Free)", type: "tts" },
+      { id: "heygen/heygen-voice-1-turbo:free",    name: "HeyGen Voice 1 Turbo (Free)", type: "tts" },
     ],
     voices: {
-      "openai/gpt-4o-mini-tts": VOICES_FULL,
-      "openai/tts-1":           VOICES_STANDARD,
-      "openai/tts-1-hd":        VOICES_STANDARD,
+      "fish-audio/s2.1-pro-free:free":    [],
+      "heygen/heygen-voice-1-turbo:free": [],
     },
-    allVoices: VOICES_FULL,
+    allVoices: [],
   },
   elevenlabs: {
     // GA models only (ids per https://elevenlabs.io/docs/overview/models). Deprecated

@@ -29,7 +29,8 @@ describe("combo trace", () => {
     const [entry] = getComboTrace("trace-order");
     expect(entry.servedBy).toBe("p/b");
     expect(entry.attempts).toEqual([
-      { model: "p/a", ms: expect.any(Number), outcome: "error" },
+      // The 429 also demoted p/a inside this combo, which the trace records.
+      { model: "p/a", ms: expect.any(Number), outcome: "error", memberDemoted: true },
       { model: "p/b", ms: expect.any(Number), outcome: "ok" },
     ]);
   });

@@ -113,6 +113,7 @@ export default function CombosPage() {
   // comboName -> [{ at, servedBy, totalMs, attempts }], newest first. In-memory on the
   // server, so it is empty right after a restart.
   const [comboTraces, setComboTraces] = useState({});
+  const [comboHealth, setComboHealth] = useState({});
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingCombo, setEditingCombo] = useState(null);
@@ -311,6 +312,7 @@ export default function CombosPage() {
       if (combosRes.ok) {
         setCombos((combosData.combos || []).filter(c => !c.kind || c.kind === "llm"));
         setComboTraces(combosData.traces || {});
+        setComboHealth(combosData.memberHealth || {});
       }
       if (providersRes.ok) {
         setActiveProviders((providersData.connections || []).filter((c) => c.isActive !== false));
@@ -700,6 +702,7 @@ export default function CombosPage() {
                   onToggleSelect={() => toggleSelect(combo.id)}
                   latencyEntry={latency[combo.name]}
                   trace={comboTraces[combo.name]?.[0] || null}
+                  memberHealth={comboHealth[combo.name] || null}
                   isTesting={testingNames.includes(combo.name)}
                   onTest={() => runComboTest(combo.name)}
                 />
@@ -836,7 +839,7 @@ function StrategyGuide() {
   );
 }
 
-function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect, latencyEntry = null, trace = null, isTesting = false, onTest }) {
+function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect, latencyEntry = null, trace = null, memberHealth = null, isTesting = false, onTest }) {
   const [showJudgeSelect, setShowJudgeSelect] = useState(false);
   const [showRouterSelect, setShowRouterSelect] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -955,6 +958,15 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                       <code className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-border/60 bg-black/[0.03] px-2 py-1 font-mono text-[11px] text-text-main dark:bg-white/[0.045]">
                         <span className="text-[10px] font-semibold text-text-muted">{index + 1}</span>
                         <span className="max-w-[230px] truncate sm:max-w-[280px]">{model}</span>
+                        {memberHealth?.[model] && (
+                          <span
+                            className="material-symbols-outlined leading-none text-amber-500"
+                            style={{ fontSize: 12 }}
+                            title={`Demoted to the back of this combo${memberHealth[model].demotedAt ? ` at ${new Date(memberHealth[model].demotedAt).toLocaleString()}` : ""} · ${memberHealth[model].hits} failure(s)`}
+                          >
+                            south
+                          </span>
+                        )}
                         <CapacityBadges
                           size={12}
                           caps={

@@ -6,6 +6,9 @@ import { handleComboChat } from "../../open-sse/services/combo.js";
 const db = vi.hoisted(() => ({
   getProviderConnections: vi.fn(),
   updateProviderConnection: vi.fn(),
+  // markAccountUnavailable reads the auto-disable kill switch and the per-provider
+  // recovery window from settings.
+  getSettings: vi.fn(async () => ({})),
 }));
 vi.mock("@/lib/localDb", () => db);
 vi.mock("@/lib/network/connectionProxy", () => ({

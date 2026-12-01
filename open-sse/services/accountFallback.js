@@ -26,6 +26,17 @@ export function getQuotaCooldown(backoffLevel = 0) {
  * validation 400 means the credential is healthy but this member cannot serve
  * this request, so combo rotation must still try the next member.
  */
+// `severity` is an escalation marker, not a label: it only appears when the error
+// asks for more than the usual cooldown (demote / disable). Absence means cooldown,
+// which keeps every pre-existing caller and exact-shape test unchanged.
+function withSeverity(result, rule) {
+  if (rule.severity && rule.severity !== "cooldown") {
+    result.severity = rule.severity;
+    if (rule.disableReason) result.disableReason = rule.disableReason;
+  }
+  return result;
+}
+
 export function checkFallbackError(status, errorText, backoffLevel = 0, provider = null) {
   const lowerError = errorText
     ? (typeof errorText === "string" ? errorText : JSON.stringify(errorText)).toLowerCase()
@@ -37,22 +48,22 @@ export function checkFallbackError(status, errorText, backoffLevel = 0, provider
     if (rule.text && lowerError && lowerError.includes(rule.text)) {
       if (rule.backoff) {
         const newLevel = Math.min(backoffLevel + 1, BACKOFF_CONFIG.maxLevel);
-        return { shouldFallback: true, cooldownMs: getQuotaCooldown(newLevel), newBackoffLevel: newLevel };
+        return withSeverity({ shouldFallback: true, cooldownMs: getQuotaCooldown(newLevel), newBackoffLevel: newLevel }, rule);
       }
-      return {
+      return withSeverity({
         shouldFallback: true,
         cooldownMs: rule.cooldownMs,
         modelScoped: Boolean(rule.modelScoped),
-      };
+      }, rule);
     }
 
     // Status-based rule: match HTTP status code
     if (rule.status && rule.status === status) {
       if (rule.backoff) {
         const newLevel = Math.min(backoffLevel + 1, BACKOFF_CONFIG.maxLevel);
-        return { shouldFallback: true, cooldownMs: getQuotaCooldown(newLevel), newBackoffLevel: newLevel };
+        return withSeverity({ shouldFallback: true, cooldownMs: getQuotaCooldown(newLevel), newBackoffLevel: newLevel }, rule);
       }
-      return { shouldFallback: true, cooldownMs: rule.cooldownMs };
+      return withSeverity({ shouldFallback: true, cooldownMs: rule.cooldownMs }, rule);
     }
   }
 
@@ -71,6 +82,8 @@ export function checkFallbackError(status, errorText, backoffLevel = 0, provider
   }
 
   // Default: transient cooldown for any unmatched error
+  // Anything unmatched is treated as transient: cool the account down, never disable
+  // it. A 5xx outage must not remove a healthy credential from rotation.
   return { shouldFallback: true, cooldownMs: TRANSIENT_COOLDOWN_MS };
 }
 
@@ -237,4 +250,53 @@ export function applyErrorState(account, status, errorText) {
     lastError: { status, message: errorText, timestamp: new Date().toISOString() },
     status: "error"
   };
+}
+
+/**
+ * Demotion: the account keeps working (after the cooldown) but goes to the back of
+ * the queue until it succeeds once. `rateLimitHits` counts 429s since the last
+ * success, and it is what turns the second 429 into a disable.
+ */
+export function buildDemotionUpdate(now = Date.now(), previousHits = 0) {
+  const at = new Date(now).toISOString();
+  return { demotedAt: at, lastRateLimitAt: at, rateLimitHits: previousHits + 1 };
+}
+
+/**
+ * Auto-disable: the account stops being a candidate without touching `isActive`,
+ * which belongs to the owner. `until` is plain arithmetic — no job to bring it back.
+ */
+export function buildAutoDisableUpdate({ code = null, reason = "", days = 30, now = Date.now() } = {}) {
+  return {
+    autoDisabled: {
+      at: new Date(now).toISOString(),
+      code,
+      reason,
+      until: days > 0 ? new Date(now + days * 24 * 60 * 60 * 1000).toISOString() : null,
+    },
+  };
+}
+
+/** Is the connection currently auto-disabled (and not past its recovery time)? */
+export function isAutoDisabled(connection, now = Date.now()) {
+  const state = connection?.autoDisabled;
+  if (!state) return false;
+  if (!state.until) return true;
+  return new Date(state.until).getTime() > now;
+}
+
+/**
+ * Stable sort: accounts that were demoted keep their relative order but sink below
+ * every account that was not. Half the point of demotion is that it survives the
+ * 2-minute cooldown expiring, so this runs before the strategy picks a candidate.
+ */
+export function orderByDemotion(connections) {
+  return [...connections].sort((a, b) => {
+    const aAt = a.demotedAt ? new Date(a.demotedAt).getTime() : null;
+    const bAt = b.demotedAt ? new Date(b.demotedAt).getTime() : null;
+    if (aAt === null && bAt === null) return 0;
+    if (aAt === null) return -1;
+    if (bAt === null) return 1;
+    return aAt - bAt;
+  });
 }

@@ -24,9 +24,11 @@ export default function Badge({
   dot = false,
   icon,
   className,
+  title,
 }) {
   return (
     <span
+      title={title}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full font-semibold",
         variants[variant],

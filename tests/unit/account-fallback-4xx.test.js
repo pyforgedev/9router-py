@@ -29,18 +29,19 @@ describe("checkFallbackError — request-scoped vs account-scoped failures", () 
     expect(checkFallbackError(422, "quota exceeded").shouldFallback).toBe(true);
   });
 
+  // Credit exhaustion used to be read as a transient rate limit: back off 2s, try
+  // again, repeat. Waiting does not refill a balance, so it is now classified as a
+  // dead credential — the account stops being a candidate until it is enabled or its
+  // recovery window passes.
   it.each([
     "You have insufficient credits to make this request. Please purchase more credits to continue using the service.",
     "INSUFFICIENT CREDITS",
     "Insufficient credit balance",
     "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.",
     "CREDIT BALANCE IS TOO LOW",
-  ])("falls back with backoff for a 400 credit error: %s", (message) => {
+  ])("disables the account for a 400 credit error: %s", (message) => {
     expect(checkFallbackError(400, message)).toEqual({
-      shouldFallback: true, cooldownMs: 2000, newBackoffLevel: 1,
-    });
-    expect(checkFallbackError(400, message, 1)).toEqual({
-      shouldFallback: true, cooldownMs: 4000, newBackoffLevel: 2,
+      shouldFallback: true, cooldownMs: 120000, modelScoped: false, severity: "disable", disableReason: "billing",
     });
   });
 

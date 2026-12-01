@@ -68,20 +68,39 @@ export const ERROR_RULES = [
   { text: "no credentials",           cooldownMs: COOLDOWN.long },
   { text: "request not allowed",      cooldownMs: COOLDOWN.short },
   { text: "improperly formed request", cooldownMs: COOLDOWN.long },
-  { text: "rate limit",               backoff: true },
-  { text: "too many requests",        backoff: true },
-  { text: "quota exceeded",           backoff: true },
-  { text: "insufficient credit",      backoff: true },
-  { text: "credit balance is too low", backoff: true },
-  { text: "capacity",                 backoff: true },
-  { text: "overloaded",               backoff: true },
+
+  // --- Dead credential: the key will not start working again on its own ---
+  // Text rules sit above the status rules so a 403 carrying "quota" or "suspended"
+  // is read for what it says instead of falling into the generic 403 cooldown.
+  { text: "insufficient_quota",       cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "quota" },
+  { text: "quota exceeded",           cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "quota" },
+  { text: "insufficient credit",      cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "billing" },
+  { text: "credit balance is too low", cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "billing" },
+  { text: "payment required",         cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "billing" },
+  { text: "invalid api key",          cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "key revoked" },
+  { text: "incorrect api key",        cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "key revoked" },
+  { text: "api key revoked",          cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "key revoked" },
+  { text: "key revoked",              cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "key revoked" },
+  { text: "account has been disabled", cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "blocked" },
+  { text: "account is disabled",      cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "blocked" },
+  { text: "account suspended",        cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "blocked" },
+  { text: "account banned",           cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "blocked" },
+  { text: "account deactivated",      cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "blocked" },
+
+  // --- Rate limits: the account is alive, its quota for now is not ---
+  // demote: move the account to the back for good; a second 429 after it has been
+  // rotated back up is proof the quota is gone, and that is where disable happens.
+  { text: "rate limit",               backoff: true, severity: "demote" },
+  { text: "too many requests",        backoff: true, severity: "demote" },
+  { text: "capacity",                 backoff: true, severity: "demote" },
+  { text: "overloaded",               backoff: true, severity: "demote" },
 
   // --- Status-based rules (fallback when text doesn't match) ---
-  { status: 401, cooldownMs: COOLDOWN.long },
-  { status: 402, cooldownMs: COOLDOWN.long },
+  { status: 401, cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "key revoked" },
+  { status: 402, cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "billing" },
   { status: 403, cooldownMs: COOLDOWN.long },
   { status: 404, cooldownMs: COOLDOWN.long },
-  { status: 429, backoff: true },
+  { status: 429, backoff: true, severity: "demote" },
 ];
 
 // Backward compat: COOLDOWN_MS object (used by index.js re-export)

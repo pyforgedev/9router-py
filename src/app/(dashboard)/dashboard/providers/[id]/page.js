@@ -78,6 +78,7 @@ export default function ProviderDetailPage() {
   const [bulkProxyPoolId, setBulkProxyPoolId] = useState("__none__");
   const [bulkUpdatingProxy, setBulkUpdatingProxy] = useState(false);
   const [providerStrategy, setProviderStrategy] = useState(null);
+  const [providerAutoRecovery, setProviderAutoRecovery] = useState("30");
   const [providerStickyLimit, setProviderStickyLimit] = useState("");
   const [thinkingMode, setThinkingMode] = useState("auto");
   const [autoPing, setAutoPing] = useState({ enabled: false, connections: {}, schedules: {} });
@@ -343,6 +344,8 @@ export default function ProviderDetailPage() {
       const override = (settingsData.providerStrategies || {})[providerId] || {};
       setProviderStrategy(override.fallbackStrategy || null);
       setProviderStickyLimit(override.stickyRoundRobinLimit != null ? String(override.stickyRoundRobinLimit) : "1");
+      // null = manual recovery; unset = the 30-day default.
+      setProviderAutoRecovery(override.autoRecoveryDays === null ? "manual" : String(override.autoRecoveryDays ?? 30));
       // Load per-provider thinking config
       const thinkingCfg = (settingsData.providerThinking || {})[providerId] || {};
       setThinkingMode(thinkingCfg.mode || "auto");
@@ -392,7 +395,7 @@ export default function ProviderDetailPage() {
     }
   };
 
-  const saveProviderStrategy = async (strategy, stickyLimit) => {
+  const saveProviderStrategy = async (strategy, stickyLimit, recovery = providerAutoRecovery) => {
     try {
       const settingsRes = await fetch("/api/settings", { cache: "no-store" });
       const settingsData = settingsRes.ok ? await settingsRes.json() : {};
@@ -404,13 +407,13 @@ export default function ProviderDetailPage() {
       if (strategy === "round-robin" && stickyLimit !== "") {
         override.stickyRoundRobinLimit = Number(stickyLimit) || 3;
       }
+      // Auto-recovery lives in the same override object, so it has to survive every
+      // strategy save; null means manual recovery. Written explicitly even at the
+      // 30-day default so the stored value always matches what the panel shows.
+      override.autoRecoveryDays = recovery === "manual" ? null : Number(recovery);
 
       const updated = { ...current };
-      if (Object.keys(override).length === 0) {
-        delete updated[providerId];
-      } else {
-        updated[providerId] = override;
-      }
+      updated[providerId] = override;
 
       await fetch("/api/settings", {
         method: "PATCH",
@@ -422,12 +425,30 @@ export default function ProviderDetailPage() {
     }
   };
 
+  const handleEnableConnection = async (connectionId) => {
+    const res = await fetch(`/api/providers/${connectionId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "enable" }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.connection) {
+      setConnections((prev) => prev.map((c) => (c.id === connectionId ? { ...c, ...data.connection } : c)));
+    }
+  };
+
   const handleRoundRobinToggle = (enabled) => {
     const strategy = enabled ? "round-robin" : null;
     const sticky = enabled ? (providerStickyLimit || "1") : providerStickyLimit;
     if (enabled && !providerStickyLimit) setProviderStickyLimit("1");
     setProviderStrategy(strategy);
     saveProviderStrategy(strategy, sticky);
+  };
+
+  const handleAutoRecoveryChange = (value) => {
+    setProviderAutoRecovery(value);
+    saveProviderStrategy(providerStrategy, providerStickyLimit, value);
   };
 
   const handleStickyLimitChange = (value) => {
@@ -1083,6 +1104,7 @@ export default function ProviderDetailPage() {
                 onMoveUp={() => handleSwapPriority(index, index - 1)}
                 onMoveDown={() => handleSwapPriority(index, index + 1)}
                 onToggleActive={(isActive) => handleUpdateConnectionStatus(conn.id, isActive)}
+                onEnable={() => handleEnableConnection(conn.id)}
                 autoPing={AUTO_PING_SETTINGS_KEYS[providerId] && conn.authType === "oauth" ? {
                   isActive: autoPing.connections[conn.id] === true || autoPing.schedules?.[conn.id]?.enabled === true,
                   reactiveOn: autoPing.connections[conn.id] === true,
@@ -1625,6 +1647,32 @@ export default function ProviderDetailPage() {
                     />
                   </div>
                 )}
+              </div>
+              {/* Auto-recovery: how long an auto-disabled account stays out. Manual
+                  means the owner decides; the window is read when the account is
+                  disabled, so changing it never rewrites an existing one. */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-text-muted font-medium">Auto-recovery</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={providerAutoRecovery === "manual" ? "" : providerAutoRecovery}
+                  disabled={providerAutoRecovery === "manual"}
+                  onChange={(e) => handleAutoRecoveryChange(e.target.value || "30")}
+                  placeholder="30"
+                  title="Days until an auto-disabled account is tried again (1-30)"
+                  className="w-14 px-2 py-1 text-xs border border-border rounded-md bg-background focus:outline-none focus:border-primary disabled:opacity-50"
+                />
+                <span className="text-xs text-text-muted">days</span>
+                <label className="flex items-center gap-1.5 text-xs text-text-muted">
+                  <input
+                    type="checkbox"
+                    checked={providerAutoRecovery === "manual"}
+                    onChange={(e) => handleAutoRecoveryChange(e.target.checked ? "manual" : "30")}
+                  />
+                  Manual
+                </label>
               </div>
             </div>
           </div>

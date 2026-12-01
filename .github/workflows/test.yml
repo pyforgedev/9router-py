@@ -8,6 +8,10 @@ on:
       - "src/**"
       - "tests/**"
       - ".github/workflows/test.yml"
+  # PRs run the whole suite without path filters: a required status check that
+  # never reports would block merging forever on docs-only or config-only PRs.
+  pull_request:
+    branches: [master]
   workflow_dispatch:
 
 permissions:

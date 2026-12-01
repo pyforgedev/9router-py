@@ -22,7 +22,10 @@ describe("combo credit fallback", () => {
     });
 
     expect(response).toBe(shouldContinue ? success : failure);
-    expect(handleSingleModel.mock.calls).toEqual(
+    // Third argument is the per-attempt deadline ({ signal }) the combo now hands to
+    // every member so a silent provider can be abandoned; the routing contract this
+    // test cares about is still (body, model).
+    expect(handleSingleModel.mock.calls.map(([b, m]) => [b, m])).toEqual(
       (shouldContinue ? models : models.slice(0, 1)).map((model) => [body, model])
     );
   });

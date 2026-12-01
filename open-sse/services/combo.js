@@ -8,12 +8,50 @@ import { getCapabilitiesForModel } from "../providers/capabilities.js";
 import { parseModel } from "./model.js";
 import { extractTextContent } from "../translator/formats/gemini.js";
 import { peekStreamForContent, reconstructStream, isNoRetryFinish } from "./emptyFailover.js";
+import { COMBO_FIRST_BYTE_MS, COMBO_ATTEMPT_TOTAL_MS } from "../config/runtimeConfig.js";
 import {
   getStickyComboModel,
   setStickyComboModel,
   clearStickyComboSession,
   orderModelsByChoice,
 } from "./systemoneRouter.js";
+
+// One attempt's deadline: an abort signal the single-model path forwards to its
+// provider fetch, plus a promise that rejects when the deadline fires.
+//
+// Both are needed. The abort is what actually releases the provider socket; the
+// rejecting promise is what guarantees the combo moves on even if some provider
+// path swallows the abort and never settles. `expired` is set by the timer rather
+// than read off the abort event so the loop can tell "we gave up on this member"
+// from "the provider answered 499 itself". `clear()` must run when the attempt
+// settles, otherwise a first-byte timer would fire during a healthy long stream.
+function createAttemptDeadline(ms) {
+  const controller = new AbortController();
+  let timer = null;
+  const attempt = {
+    signal: controller.signal,
+    expired: false,
+    clear: () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    },
+  };
+  attempt.deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      attempt.expired = true;
+      const err = new Error(`combo attempt deadline ${ms}ms`);
+      err.name = "ComboAttemptTimeout";
+      controller.abort(err);
+      reject(err);
+    }, ms);
+  });
+  // The loop races this promise; a losing race must not surface as an unhandled
+  // rejection once the attempt has already been superseded.
+  attempt.deadline.catch(() => {});
+  return attempt;
+}
 
 // Peek a 2xx combo response for real content. Returns null for non-SSE responses (leave
 // them untouched). For SSE, returns { outcome: "content"|"empty", finishReason, response }
@@ -27,7 +65,11 @@ async function peekComboResponse(result, log) {
     statusText: result.statusText,
     headers: result.headers,
   });
-  return { outcome: peeked.outcome, finishReason: peeked.finishReason, timedOut: peeked.timedOut, response };
+  // Byte count, not just outcome: a deadline with zero bytes means the member sent
+  // nothing at all (fail over); a deadline with bytes means it is alive and slow
+  // (commit). The peek itself cannot tell the two apart — it fails open on both.
+  const headBytes = (peeked.head || []).reduce((n, chunk) => n + (chunk?.length || 0), 0);
+  return { outcome: peeked.outcome, finishReason: peeked.finishReason, timedOut: peeked.timedOut, headBytes, response };
 }
 
 // Hard capabilities = input modalities; missing one drops request data (e.g. image
@@ -472,8 +514,36 @@ export async function handleComboChat({
     const modelStr = rotatedModels[i];
     log.info("COMBO", `Trying model ${i + 1}/${rotatedModels.length}: ${modelStr}`);
 
+    // Streaming members only need headers to prove they are alive, so they get the
+    // shorter first-byte deadline; a non-streaming member has to produce its whole
+    // body before this await resolves, so cutting it at 30s would kill healthy slow
+    // answers. Either way the deadline is cleared as soon as the attempt settles —
+    // otherwise the timer would fire mid-stream and abort a working response.
+    const attemptDeadlineMs = body?.stream === false ? COMBO_ATTEMPT_TOTAL_MS : COMBO_FIRST_BYTE_MS;
+    const attempt = createAttemptDeadline(attemptDeadlineMs);
+
     try {
-      const result = await handleSingleModel(body, modelStr);
+      // Race, not a bare await: the abort alone only helps if the provider path
+      // honours it, and a member that never settles would otherwise still hang the
+      // combo. The discarded promise is settled below so its late rejection cannot
+      // surface as unhandled.
+      const attemptPromise = Promise.resolve(handleSingleModel(body, modelStr, { signal: attempt.signal }));
+      attemptPromise.catch(() => {});
+      const result = await Promise.race([attemptPromise, attempt.deadline]);
+      attempt.clear();
+
+      // Our own deadline fired. The aborted fetch surfaces here as a 499 result (the
+      // single-model path turns AbortError into that), and the generic classifier
+      // would read 499 as a request-scoped 4xx — i.e. blame the request and hand the
+      // client "Request aborted" instead of failing over. Classify it here as the
+      // transient member fault it is: no first byte from this member.
+      if (attempt.expired) {
+        log.warn("COMBO", `Model ${modelStr} gave no response within ${attemptDeadlineMs}ms, trying next`);
+        result.body?.cancel?.().catch(() => {});
+        lastError = `no response within ${attemptDeadlineMs}ms`;
+        lastStatus = 504;
+        continue;
+      }
       
       // Success (2xx). A 2xx is necessary but NOT sufficient: Gemini aborts (e.g.
       // MALFORMED_FUNCTION_CALL) still return 200 and stream empty content, which would
@@ -524,6 +594,21 @@ export async function handleComboChat({
         }
 
         if (peeked.outcome === "content") {
+          // A deadline that fired with zero bytes received is not "slow but alive" — nothing
+          // ever arrived, so the connection is dead weight. The peek fails open on both cases
+          // (it must, it cannot tell them apart), so the distinction is made here: fail over
+          // instead of handing the client a stream that will never produce anything.
+          const isLastPeek = i === rotatedModels.length - 1;
+          if (peeked.timedOut && peeked.headBytes === 0 && !isLastPeek) {
+            log.warn("COMBO", `Model ${modelStr} sent no bytes before the peek deadline, falling back to next model`);
+            if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) {
+              clearStickyComboSession(comboName, sessionId);
+            }
+            peeked.response.body?.cancel?.().catch(() => {});
+            lastError = "no bytes before peek deadline";
+            if (!lastStatus) lastStatus = 504;
+            continue;
+          }
           log.info("COMBO", `Model ${modelStr} succeeded${peeked.timedOut ? " (peek deadline; committed)" : ""}`);
           return peeked.response;
         }
@@ -613,9 +698,16 @@ export async function handleComboChat({
       if (!lastStatus) lastStatus = result.status;
       log.warn("COMBO", `Model ${modelStr} failed, trying next`, { status: result.status });
     } catch (error) {
+      attempt.clear();
       // Catch unexpected exceptions to ensure fallback continues
       if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) {
         clearStickyComboSession(comboName, sessionId);
+      }
+      if (attempt.expired) {
+        lastError = `no response within ${attemptDeadlineMs}ms`;
+        lastStatus = 504;
+        log.warn("COMBO", `Model ${modelStr} gave no response within ${attemptDeadlineMs}ms, trying next`);
+        continue;
       }
       lastError = error.message || String(error);
       if (!lastStatus) lastStatus = 500;

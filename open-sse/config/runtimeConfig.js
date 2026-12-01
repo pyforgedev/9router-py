@@ -17,6 +17,16 @@ export const HTTP_STATUS = {
 // Re-export error config (backward compat)
 export { ERROR_TYPES, DEFAULT_ERROR_MESSAGES, BACKOFF_CONFIG, COOLDOWN_MS } from "./errorConfig.js";
 
+// Combo per-attempt deadline. A member that accepts the connection and then sends
+// nothing would otherwise hang the whole combo: the loop awaits handleSingleModel
+// with no timer, so failover never runs and the client waits until it gives up
+// itself. Streaming members are released on the first-byte deadline (headers
+// arriving means the provider is alive; the existing stream stall timeout covers
+// the rest); non-streaming members need the whole body, so they get the longer
+// total. Env: COMBO_FIRST_BYTE_MS / COMBO_ATTEMPT_TOTAL_MS.
+export const COMBO_FIRST_BYTE_MS = envMs("COMBO_FIRST_BYTE_MS", 30 * 1000);
+export const COMBO_ATTEMPT_TOTAL_MS = envMs("COMBO_ATTEMPT_TOTAL_MS", 120 * 1000);
+
 // Cache TTLs (seconds)
 export const CACHE_TTL = {
   userInfo: 300,    // 5 minutes

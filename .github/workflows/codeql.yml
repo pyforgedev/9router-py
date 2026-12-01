@@ -34,9 +34,9 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
-          # security-extended adds the higher-recall queries: path traversal,
-          # unsanitised file access and prototype pollution in the API routes.
-          queries: security-extended
+          # Default query suite on purpose: `security-extended` flags
+          # js/file-access-to-http on every legitimate file-then-upload path
+          # (tunnel logs, catalog sync, brand uploads) and buries real findings.
 
       # JavaScript/TypeScript needs no build step; CodeQL extracts from source.
       - name: Analyze

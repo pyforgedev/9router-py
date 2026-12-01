@@ -16,12 +16,12 @@ import { useProviderPrefsStore } from "@/store/providerPrefsStore";
 
 // Ikon inline dengan geometri lucide (pin, eye, eye-off) supaya bentuknya sama
 // dengan referensi tanpa menambah dependensi.
-function PinIcon({ filled }) {
+export function PinIcon({ filled, size = 14 }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="14"
-      height="14"
+      width={size}
+      height={size}
       fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth="2"

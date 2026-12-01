@@ -23,7 +23,7 @@ import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useProviderPrefsStore } from "@/store/providerPrefsStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
-import ProviderPrefsControls from "@/shared/components/ProviderPrefsControls";
+import ProviderPrefsControls, { PinIcon } from "@/shared/components/ProviderPrefsControls";
 import AddCompatibleModal from "./components/AddCompatibleModal";
 import { STATUS_FILTER_OPTIONS, matchesStatusFilter } from "./utils";
 
@@ -569,24 +569,6 @@ export default function ProvidersPage() {
           {activeProviderCount} Active
         </span>
         <div className="ml-auto flex items-center gap-2">
-        {hiddenCount > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowHidden(!showHidden)}
-            aria-pressed={showHidden}
-            title={showHidden ? "Hide the hidden providers again" : "Show hidden providers"}
-            className={`flex h-8 items-center gap-1.5 rounded-lg border px-2 text-xs transition-colors ${
-              showHidden
-                ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
-                : "border-black/10 bg-black/[0.02] text-text-muted hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
-            }`}
-          >
-            <span className="material-symbols-outlined text-[15px]">
-              {showHidden ? "visibility" : "visibility_off"}
-            </span>
-            {showHidden ? `Hide hidden (${hiddenCount})` : `Show hidden (${hiddenCount})`}
-          </button>
-        )}
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -670,8 +652,8 @@ export default function ProvidersPage() {
             <h2 className="text-lg sm:text-xl font-semibold flex items-center gap-2 leading-tight">
               Pinned Providers
             </h2>
-            <span className="flex items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
-              <span className="material-symbols-outlined text-[13px]">push_pin</span>
+            <span className="inline-flex items-center gap-1 rounded-md border border-brand-500/25 bg-brand-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-brand-600 dark:text-brand-400">
+              <PinIcon filled size={12} />
               {pinnedCards.length}
             </span>
           </div>
@@ -1018,11 +1000,7 @@ function ProviderTile({
                 title={allDisabled ? "Enable provider" : "Disable provider"}
               />
             </span>
-          ) : (
-            <span className="shrink-0 rounded-lg border border-brand-500/30 bg-brand-500/10 px-2.5 py-1 text-xs font-semibold text-brand-600 dark:text-brand-400">
-              Connect
-            </span>
-          )}
+          ) : null}
         </div>
 
         <div className="flex items-center justify-between gap-2 border-t border-border-subtle pt-3">

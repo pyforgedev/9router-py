@@ -92,3 +92,24 @@ Icon.propTypes = {
 };
 
 export { PATHS as ICON_PATHS };
+
+// Material Symbols glyph name -> lucide name, for nav entries and page headers that carry the
+// old glyph name as data.
+export const MATERIAL_TO_LUCIDE = {
+  api: "key-round",
+  dns: "server",
+  layers: "layers",
+  bar_chart: "chart-column",
+  data_usage: "gauge",
+  savings: "piggy-bank",
+  terminal: "terminal",
+  translate: "languages",
+  travel_explore: "globe",
+  chat: "message-square",
+  extension: "puzzle",
+  image: "image",
+  lan: "network",
+  hub: "hexagon",
+  settings: "settings",
+  person: "user",
+};

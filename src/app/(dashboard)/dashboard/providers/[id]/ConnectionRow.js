@@ -7,7 +7,7 @@ import PropTypes from "prop-types";
 import { Toggle, Tooltip, Icon } from "@/shared/components";
 import CooldownTimer from "./CooldownTimer";
 
-export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onEnable, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null, isSelected = false, onSelect = null }) {
+export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onEnable, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null, isSelected = false, onSelect = null, onTest = null, isTestingConnection = false }) {
   const [showProxyDropdown, setShowProxyDropdown] = useState(false);
   const [updatingProxy, setUpdatingProxy] = useState(false);
   const proxyDropdownRef = useRef(null);
@@ -338,6 +338,17 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <Icon name="play" size={15} />
           </button>
         )}
+        {onTest && (
+          <button
+            onClick={onTest}
+            disabled={isTestingConnection}
+            title={isTestingConnection ? "Testing this account..." : "Test this account"}
+            aria-label={`Test ${displayName}`}
+            className={`${ghostAction} disabled:opacity-60`}
+          >
+            <Icon name={isTestingConnection ? "loader-2" : "flask-conical"} size={15} className={isTestingConnection ? "animate-spin" : ""} />
+          </button>
+        )}
         <button onClick={onEdit} title="Edit connection" aria-label="Edit connection" className={ghostAction}>
           <Icon name="pencil" size={15} />
         </button>
@@ -394,6 +405,8 @@ ConnectionRow.propTypes = {
   }),
   isSelected: PropTypes.bool,
   onSelect: PropTypes.func,
+  onTest: PropTypes.func,
+  isTestingConnection: PropTypes.bool,
   autoPing: PropTypes.shape({
     isActive: PropTypes.bool,
     provider: PropTypes.string,

@@ -12,6 +12,17 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import useSettingsStore from "@/store/settingsStore";
 import Button from "./Button";
 import { ConfirmModal } from "./Modal";
+import Icon, { MATERIAL_TO_LUCIDE } from "./Icon";
+
+function NavIcon({ name, size = 18, className = "" }) {
+  const lucide = MATERIAL_TO_LUCIDE[name];
+  if (lucide) return <Icon name={lucide} size={size} className={className} />;
+  return (
+    <span className="material-symbols-outlined" style={{ fontSize: size }}>
+      {name}
+    </span>
+  );
+}
 
 // const VISIBLE_MEDIA_KINDS = ["embedding", "image", "imageToText", "tts", "stt", "webSearch", "webFetch", "video", "music"];
 const VISIBLE_MEDIA_KINDS = ["embedding", "image", "video", "tts", "stt", "systemone"];
@@ -136,7 +147,7 @@ export default function Sidebar({ onClose }) {
               {brandLogo ? (
                 <img src={brandLogo} alt="" className="size-9 object-contain" />
               ) : (
-                <span className="material-symbols-outlined text-white text-[20px]">hub</span>
+                <Icon name="hexagon" size={20} className="text-white" />
               )}
             </div>
             <div className="flex flex-col">
@@ -193,14 +204,11 @@ export default function Sidebar({ onClose }) {
                   : "text-text-muted hover:bg-surface-2 hover:text-text-main"
               )}
             >
-              <span
-                className={cn(
-                  "material-symbols-outlined text-[18px]",
-                  isActive(item.href) ? "fill-1" : "group-hover:text-primary transition-colors"
-                )}
-              >
-                {item.icon}
-              </span>
+              <NavIcon
+                name={item.icon}
+                size={18}
+                className={cn("transition-colors", isActive(item.href) ? "" : "group-hover:text-primary")}
+              />
               <span className="text-[13px] font-medium">{item.label}</span>
             </Link>
           ))}
@@ -221,11 +229,14 @@ export default function Sidebar({ onClose }) {
                   : "text-text-muted hover:bg-surface-2 hover:text-text-main"
               )}
             >
-              <span className="material-symbols-outlined text-[18px]">perm_media</span>
+              <Icon name="image" size={18} />
               <span className="text-[13px] font-medium flex-1 text-left">Media Providers</span>
-              <span className="material-symbols-outlined text-[14px] transition-transform" style={{ transform: mediaOpen ? "rotate(180deg)" : "rotate(0deg)" }}>
-                expand_more
-              </span>
+              <Icon
+                name="chevron-down"
+                size={14}
+                className="text-text-muted transition-transform"
+                style={{ transform: mediaOpen ? "rotate(180deg)" : "rotate(0deg)" }}
+              />
             </button>
             {mediaOpen && (
               <div className="pl-4">
@@ -241,7 +252,7 @@ export default function Sidebar({ onClose }) {
                         : "text-text-muted hover:bg-surface-2 hover:text-text-main"
                     )}
                   >
-                    <span className="material-symbols-outlined text-[16px]">{kind.icon}</span>
+                    <NavIcon name={kind.icon} size={16} />
                     <span className="text-sm">{kind.label}</span>
                   </Link>
                 ))}
@@ -256,7 +267,7 @@ export default function Sidebar({ onClose }) {
                       : "text-text-muted hover:bg-surface-2 hover:text-text-main"
                   )}
                 >
-                  <span className="material-symbols-outlined text-[16px]">{COMBINED_WEB_ITEM.icon}</span>
+                  <NavIcon name={COMBINED_WEB_ITEM.icon} size={16} />
                   <span className="text-sm">{COMBINED_WEB_ITEM.label}</span>
                 </Link>
               </div>
@@ -274,14 +285,11 @@ export default function Sidebar({ onClose }) {
                     : "text-text-muted hover:bg-surface-2 hover:text-text-main"
                 )}
               >
-                <span
-                  className={cn(
-                    "material-symbols-outlined text-[18px]",
-                    isActive(item.href) ? "fill-1" : "group-hover:text-primary transition-colors"
-                  )}
-                >
-                  {item.icon}
-                </span>
+                <NavIcon
+                  name={item.icon}
+                  size={18}
+                  className={cn("transition-colors", isActive(item.href) ? "" : "group-hover:text-primary")}
+                />
                 <span className="text-[13px] font-medium">{item.label}</span>
               </Link>
             ))}
@@ -301,14 +309,11 @@ export default function Sidebar({ onClose }) {
                       : "text-text-muted hover:bg-surface-2 hover:text-text-main"
                   )}
                 >
-                  <span
-                    className={cn(
-                      "material-symbols-outlined text-[18px]",
-                      isActive(item.href) ? "fill-1" : "group-hover:text-primary transition-colors"
-                    )}
-                  >
-                    {item.icon}
-                  </span>
+                  <NavIcon
+                    name={item.icon}
+                    size={18}
+                    className={cn("transition-colors", isActive(item.href) ? "" : "group-hover:text-primary")}
+                  />
                   <span className="text-[13px] font-medium">{item.label}</span>
                 </Link>
               ) : null;
@@ -325,14 +330,11 @@ export default function Sidebar({ onClose }) {
                   : "text-text-muted hover:bg-surface-2 hover:text-text-main"
               )}
             >
-              <span
-                className={cn(
-                  "material-symbols-outlined text-[18px]",
-                  isActive("/dashboard/profile") ? "fill-1" : "group-hover:text-primary transition-colors"
-                )}
-              >
-                settings
-              </span>
+              <NavIcon
+                name="settings"
+                size={18}
+                className={cn("transition-colors", isActive("/dashboard/profile") ? "" : "group-hover:text-primary")}
+              />
               <span className="text-[13px] font-medium">Settings</span>
             </Link>
           </div>
@@ -369,7 +371,7 @@ export default function Sidebar({ onClose }) {
           ) : (
             <div className="text-center p-8">
               <div className="flex items-center justify-center size-16 rounded-full bg-red-500/20 text-red-500 mx-auto mb-4">
-                <span className="material-symbols-outlined text-[32px]">power_off</span>
+                <Icon name="power" size={32} />
               </div>
               <h2 className="text-xl font-semibold text-white mb-2">Server Disconnected</h2>
               <p className="text-text-muted mb-6">The proxy server has been stopped.</p>
@@ -394,7 +396,7 @@ function ManualUpdatePanel({ latestVersion, installCmd, copied, onCopyAndShutdow
     <div className="w-full max-w-lg rounded-xl bg-neutral-900/95 border border-white/10 p-6 text-white">
       <div className="flex items-center gap-3 mb-4">
         <div className="flex items-center justify-center size-11 rounded-full bg-amber-500/20 text-amber-400">
-          <span className="material-symbols-outlined text-[24px]">content_copy</span>
+          <Icon name="copy" size={24} />
         </div>
         <div>
           <h2 className="text-lg font-semibold">Update 9Router{latestVersion ? ` to v${latestVersion}` : ""}</h2>

@@ -89,7 +89,6 @@ export default function ProviderDetailPage() {
   const [liveModelsError, setLiveModelsError] = useState(null);
   const [kiloFreeModels, setKiloFreeModels] = useState([]);
   const [disabledModelIds, setDisabledModelIds] = useState([]);
-  const [modelSearch, setModelSearch] = useState("");
   const [confirmState, setConfirmState] = useState(null);
   const [showAgRiskModal, setShowAgRiskModal] = useState(false);
   const [oneByOneRunning, setOneByOneRunning] = useState(false);
@@ -839,6 +838,37 @@ export default function ProviderDetailPage() {
     }
   };
 
+  // Single-row test: same endpoint the one-by-one run uses, so the result badge and the
+  // per-row state stay on one vocabulary.
+  const [testingConnectionIds, setTestingConnectionIds] = useState(() => new Set());
+
+  const handleTestConnection = async (connection) => {
+    if (testingConnectionIds.has(connection.id)) return;
+    setTestingConnectionIds((prev) => new Set(prev).add(connection.id));
+    setOneByOneResults((prev) => ({ ...prev, [connection.id]: { state: "testing", error: null } }));
+    try {
+      const res = await fetch(`/api/providers/${connection.id}/test`, { method: "POST" });
+      const data = await res.json();
+      setOneByOneResults((prev) => ({
+        ...prev,
+        [connection.id]: data.valid
+          ? { state: "success", error: null }
+          : { state: "failed", error: data.error || null },
+      }));
+    } catch (error) {
+      setOneByOneResults((prev) => ({
+        ...prev,
+        [connection.id]: { state: "failed", error: error.message || "Test failed" },
+      }));
+    } finally {
+      setTestingConnectionIds((prev) => {
+        const next = new Set(prev);
+        next.delete(connection.id);
+        return next;
+      });
+    }
+  };
+
   const handleStopOneByOneTest = () => {
     if (!oneByOneRunning) return;
     stopOneByOneRef.current = true;
@@ -1130,6 +1160,8 @@ export default function ProviderDetailPage() {
                 }}
                 onDelete={() => handleDelete(conn.id)}
                 oneByOneStatus={oneByOneResults[conn.id] || null}
+                onTest={() => handleTestConnection(conn)}
+                isTestingConnection={testingConnectionIds.has(conn.id)}
                 isSelected={isSelected(conn.id)}
                 onSelect={() => toggleSelectConnection(conn.id)}
               />
@@ -1210,6 +1242,50 @@ export default function ProviderDetailPage() {
     }
   };
 
+  const [importingCompatible, setImportingCompatible] = useState(false);
+
+  // Import every model the node's /models endpoint advertises. Lives on the models header now
+  // that the inline add/import form is gone.
+  const handleImportCompatibleModels = async () => {
+    if (importingCompatible) return;
+    const activeConnection = connections.find((conn) => conn.isActive !== false);
+    if (!activeConnection) return;
+    setImportingCompatible(true);
+    try {
+      const res = await fetch(`/api/providers/${activeConnection.id}/models`);
+      const data = await res.json();
+      if (!res.ok) {
+        setModelsTestError(data.error || "Failed to import models");
+        return;
+      }
+      const incoming = data.models || [];
+      if (incoming.length === 0) {
+        setModelsTestError("No models returned from /models.");
+        return;
+      }
+      const existing = new Set(
+        getProviderCustomModelRows({
+          customModels,
+          modelAliases,
+          providerAlias: providerStorageAlias,
+          type: "llm",
+        }).map((model) => model.id),
+      );
+      let added = 0;
+      for (const model of incoming) {
+        const modelId = model.id || model.name || model.model;
+        if (!modelId || existing.has(modelId)) continue;
+        await handleAddCustomModel(modelId, "llm", providerStorageAlias);
+        added += 1;
+      }
+      setModelsTestError(added === 0 ? "No new models were added." : "");
+    } catch (error) {
+      setModelsTestError(error.message || "Failed to import models");
+    } finally {
+      setImportingCompatible(false);
+    }
+  };
+
   const renderModelsSection = () => {
     if (isCompatible) {
       return (
@@ -1222,11 +1298,8 @@ export default function ProviderDetailPage() {
           onCopy={copy}
           onSetAlias={handleSetAlias}
           onDeleteAlias={handleDeleteAlias}
-          onAddCustomModel={(modelId) => handleAddCustomModel(modelId, "llm", providerStorageAlias)}
           onDeleteCustomModel={(modelId) => handleDeleteCustomModel(modelId, "llm", providerStorageAlias)}
           connections={connections}
-          isAnthropic={isAnthropicCompatible}
-          searchQuery={modelSearch}
         />
       );
     }
@@ -1237,11 +1310,8 @@ export default function ProviderDetailPage() {
       ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
     ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; });
     const disabledSet = new Set(disabledModelIds);
-    const query = modelSearch.trim().toLowerCase();
-    const matchesSearch = (id, name) =>
-      !query || String(id).toLowerCase().includes(query) || String(name || "").toLowerCase().includes(query);
-    const displayModels = allModels.filter((m) => !disabledSet.has(m.id) && matchesSearch(m.id, m.name));
-    const disabledDisplayModels = allModels.filter((m) => disabledSet.has(m.id) && matchesSearch(m.id, m.name));
+    const displayModels = allModels.filter((m) => !disabledSet.has(m.id));
+    const disabledDisplayModels = allModels.filter((m) => disabledSet.has(m.id));
     const customModelRows = getProviderCustomModelRows({
       customModels,
       modelAliases,
@@ -1253,7 +1323,7 @@ export default function ProviderDetailPage() {
     return (
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {/* Custom models first */}
-        {customModelRows.filter((model) => matchesSearch(model.id, model.name)).map((model) => (
+        {customModelRows.map((model) => (
           <ModelRow
             key={`${model.source}-${model.fullModel}`}
             model={{ id: model.id, name: model.name }}
@@ -1588,7 +1658,7 @@ export default function ProviderDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <h2 className="text-[15px] font-semibold tracking-tight">Connections</h2>
-              <span className="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-muted">
+              <span className="inline-flex h-5 items-center rounded-md bg-surface-2 px-2 font-mono text-xs text-text-muted">
                 {connections.length}
               </span>
             </div>
@@ -1750,19 +1820,32 @@ export default function ProviderDetailPage() {
           ) : (
             <>
               {oneByOneSummary && (
-                <div className="mb-4 rounded-lg border border-black/10 bg-black/[0.02] px-3 py-2 text-xs text-text-muted dark:border-white/10 dark:bg-white/[0.03]">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span>Total: {oneByOneSummary.total}</span>
-                    <span>Completed: {oneByOneSummary.completed}</span>
-                    <span>Passed: {oneByOneSummary.passed}</span>
-                    <span>Failed: {oneByOneSummary.failed}</span>
-                    {oneByOneSummary.stopped && (
-                      <span className="text-amber-600 dark:text-amber-400">Stopped</span>
-                    )}
-                    {oneByOneRunning && oneByOneCurrentConnectionId && (
-                      <span>Running: {connections.find((conn) => conn.id === oneByOneCurrentConnectionId)?.name || oneByOneCurrentConnectionId}</span>
-                    )}
-                  </div>
+                <div className="mb-2 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border bg-surface-2/40 px-3 py-2 text-[11px] text-text-muted">
+                  <span className="inline-flex items-baseline gap-1.5">
+                    Total
+                    <span className="font-mono text-xs text-text-main">{oneByOneSummary.total}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-1.5">
+                    Completed
+                    <span className="font-mono text-xs text-text-main">{oneByOneSummary.completed}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-1.5">
+                    Passed
+                    <span className="font-mono text-xs text-success">{oneByOneSummary.passed}</span>
+                  </span>
+                  <span className="inline-flex items-baseline gap-1.5">
+                    Failed
+                    <span className={`font-mono text-xs ${oneByOneSummary.failed > 0 ? "text-danger" : "text-text-main"}`}>{oneByOneSummary.failed}</span>
+                  </span>
+                  {oneByOneSummary.stopped && <span className="text-warning">stopped</span>}
+                  {oneByOneRunning && oneByOneCurrentConnectionId && (
+                    <span className="inline-flex min-w-0 max-w-[26ch] items-baseline gap-1.5">
+                      Running
+                      <span className="truncate font-mono text-xs text-text-main" title={connections.find((conn) => conn.id === oneByOneCurrentConnectionId)?.name || oneByOneCurrentConnectionId}>
+                        {connections.find((conn) => conn.id === oneByOneCurrentConnectionId)?.name || oneByOneCurrentConnectionId}
+                      </span>
+                    </span>
+                  )}
                 </div>
               )}
               {connections.length > 0 && (
@@ -1874,7 +1957,7 @@ export default function ProviderDetailPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2.5">
             <h2 className="text-[15px] font-semibold tracking-tight">Available Models</h2>
-            <span className="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-muted">
+            <span className="inline-flex h-5 items-center rounded-md bg-surface-2 px-2 font-mono text-xs text-text-muted">
               {activeModelCount}
             </span>
             {providerThinkingLevels && (
@@ -1933,26 +2016,29 @@ export default function ProviderDetailPage() {
             );
           })()}
           {isCompatible && (
-            <button
-              type="button"
-              onClick={() => setShowAddCustomModel(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
-            >
-              <Icon name="plus" size={14} />
-              Add Model
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {connections.some((conn) => conn.isActive !== false) && (
+                <button
+                  type="button"
+                  onClick={handleImportCompatibleModels}
+                  disabled={importingCompatible}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2 disabled:opacity-50"
+                  title="Import every model from the node's /models endpoint"
+                >
+                  <Icon name={importingCompatible ? "loader-2" : "download"} size={14} className={importingCompatible ? "animate-spin" : ""} />
+                  {importingCompatible ? "Importing" : "Import"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowAddCustomModel(true)}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
+              >
+                <Icon name="plus" size={14} />
+                Add Model
+              </button>
+            </div>
           )}
-        </div>
-
-        <div className="relative mt-4 max-w-[280px]">
-          <Icon name="search" size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-subtle" />
-          <input
-            type="text"
-            value={modelSearch}
-            onChange={(e) => setModelSearch(e.target.value)}
-            placeholder="Filter models..."
-            className="h-7 w-full rounded-lg border border-border bg-surface-2/60 pl-8 pr-3 text-xs text-text-main transition-colors placeholder:text-text-subtle focus:border-primary focus:outline-none"
-          />
         </div>
 
         {!!modelsTestError && (
@@ -2082,7 +2168,8 @@ export default function ProviderDetailPage() {
           isAnthropic={isAnthropicCompatible}
         />
       )}
-      {!isCompatible && (
+      {/* Compatible nodes register models through the same modal as built-in providers. */}
+      {(
         <AddCustomModelModal
           isOpen={showAddCustomModel}
           providerAlias={providerStorageAlias}

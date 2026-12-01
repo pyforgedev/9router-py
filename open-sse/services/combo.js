@@ -9,6 +9,7 @@ import { parseModel } from "./model.js";
 import { extractTextContent } from "../translator/formats/gemini.js";
 import { peekStreamForContent, reconstructStream, isNoRetryFinish } from "./emptyFailover.js";
 import { COMBO_FIRST_BYTE_MS, COMBO_ATTEMPT_TOTAL_MS } from "../config/runtimeConfig.js";
+import { startComboTrace, recordAttempt, finishComboTrace, withTraceHeaders } from "./comboTrace.js";
 import {
   getStickyComboModel,
   setStickyComboModel,
@@ -505,6 +506,11 @@ export async function handleComboChat({
     }
   }
   
+  // Every exit from the loop below goes through done(): it closes the trace entry and
+  // stamps the response with what the client actually got and what it cost.
+  const trace = startComboTrace();
+  const done = (response, servedBy = null) => withTraceHeaders(response, finishComboTrace(comboName, trace, servedBy));
+
   let lastError = null;
   let earliestRetryAfter = null;
   let lastStatus = null;
@@ -521,6 +527,7 @@ export async function handleComboChat({
     // otherwise the timer would fire mid-stream and abort a working response.
     const attemptDeadlineMs = body?.stream === false ? COMBO_ATTEMPT_TOTAL_MS : COMBO_FIRST_BYTE_MS;
     const attempt = createAttemptDeadline(attemptDeadlineMs);
+    const attemptStartedAt = Date.now();
 
     try {
       // Race, not a bare await: the abort alone only helps if the provider path
@@ -540,6 +547,7 @@ export async function handleComboChat({
       if (attempt.expired) {
         log.warn("COMBO", `Model ${modelStr} gave no response within ${attemptDeadlineMs}ms, trying next`);
         result.body?.cancel?.().catch(() => {});
+        recordAttempt(trace, modelStr, "timeout", attemptStartedAt);
         lastError = `no response within ${attemptDeadlineMs}ms`;
         lastStatus = 504;
         continue;
@@ -559,10 +567,10 @@ export async function handleComboChat({
           // longer be streamed. Returning `result` would hand the client a locked, unreadable
           // body. Degrade to a clean, valid (empty) SSE stream instead.
           log.warn("COMBO", `empty-peek error on ${modelStr}, returning empty SSE: ${peekErr?.message || peekErr}`);
-          return new Response("data: [DONE]\n\n", {
+          return done(new Response("data: [DONE]\n\n", {
             status: 200,
             headers: { "Content-Type": "text/event-stream" },
-          });
+          }));
         }
 
         if (!peeked) {
@@ -579,6 +587,7 @@ export async function handleComboChat({
                   if (comboStrategy === "smart" && sessionId && modelStr === activeStickyModel) {
                     clearStickyComboSession(comboName, sessionId);
                   }
+                  recordAttempt(trace, modelStr, "empty", attemptStartedAt);
                   lastError = "Zero usable content";
                   lastStatus = 200;
                   continue;
@@ -589,8 +598,9 @@ export async function handleComboChat({
             }
           }
 
+          recordAttempt(trace, modelStr, "ok", attemptStartedAt);
           log.info("COMBO", `Model ${modelStr} succeeded`);
-          return result;
+          return done(result, modelStr);
         }
 
         if (peeked.outcome === "content") {
@@ -605,12 +615,14 @@ export async function handleComboChat({
               clearStickyComboSession(comboName, sessionId);
             }
             peeked.response.body?.cancel?.().catch(() => {});
+            recordAttempt(trace, modelStr, "timeout", attemptStartedAt);
             lastError = "no bytes before peek deadline";
             if (!lastStatus) lastStatus = 504;
             continue;
           }
+          recordAttempt(trace, modelStr, "ok", attemptStartedAt);
           log.info("COMBO", `Model ${modelStr} succeeded${peeked.timedOut ? " (peek deadline; committed)" : ""}`);
-          return peeked.response;
+          return done(peeked.response, modelStr);
         }
 
         // Empty generation. Fall through to the next candidate unless this is a legitimately
@@ -619,8 +631,9 @@ export async function handleComboChat({
         const reasonLabel = peeked.finishReason || "no-content";
         const isLast = i === rotatedModels.length - 1;
         if (isNoRetryFinish(peeked.finishReason) || isLast) {
+          recordAttempt(trace, modelStr, "empty", attemptStartedAt);
           log.warn("COMBO", `Model ${modelStr} returned empty (${reasonLabel}) — ${isNoRetryFinish(peeked.finishReason) ? "no-retry class" : "last candidate"}, returning as-is`);
-          return peeked.response;
+          return done(peeked.response, modelStr);
         }
 
         log.warn("COMBO", `Model ${modelStr} returned empty (${reasonLabel}) — falling through to next candidate`);
@@ -629,6 +642,7 @@ export async function handleComboChat({
         }
         // Drain/close the discarded stream in the background so its usage logging still runs.
         peeked.response.body?.cancel?.().catch(() => {});
+        recordAttempt(trace, modelStr, "empty", attemptStartedAt);
         lastError = `empty generation (${reasonLabel})`;
         if (!lastStatus) lastStatus = 502;
         continue;
@@ -665,8 +679,9 @@ export async function handleComboChat({
       const { shouldFallback, cooldownMs, requestScoped } = checkFallbackError(result.status, errorText, 0, provider);
 
       if (!shouldFallback && !requestScoped) {
+        recordAttempt(trace, modelStr, "error", attemptStartedAt);
         log.warn("COMBO", `Model ${modelStr} failed (no fallback)`, { status: result.status });
-        return result;
+        return done(result, modelStr);
       }
 
       // A request-scoped 4xx (validation failure, unsupported parameter, context
@@ -677,6 +692,7 @@ export async function handleComboChat({
       // checkFallbackError() reports no account fallback here on purpose (a
       // request-scoped fault must not evict a healthy account from rotation).
       if (requestScoped) {
+        recordAttempt(trace, modelStr, "error", attemptStartedAt);
         log.warn("COMBO", `Model ${modelStr} rejected the request (${result.status}), trying next`, { status: result.status });
         lastError = errorText || String(result.status);
         if (!lastStatus) lastStatus = result.status;
@@ -694,6 +710,7 @@ export async function handleComboChat({
       }
 
       // Fallback to next model
+      recordAttempt(trace, modelStr, "error", attemptStartedAt);
       lastError = errorText || String(result.status);
       if (!lastStatus) lastStatus = result.status;
       log.warn("COMBO", `Model ${modelStr} failed, trying next`, { status: result.status });
@@ -704,11 +721,13 @@ export async function handleComboChat({
         clearStickyComboSession(comboName, sessionId);
       }
       if (attempt.expired) {
+        recordAttempt(trace, modelStr, "timeout", attemptStartedAt);
         lastError = `no response within ${attemptDeadlineMs}ms`;
         lastStatus = 504;
         log.warn("COMBO", `Model ${modelStr} gave no response within ${attemptDeadlineMs}ms, trying next`);
         continue;
       }
+      recordAttempt(trace, modelStr, "error", attemptStartedAt);
       lastError = error.message || String(error);
       if (!lastStatus) lastStatus = 500;
       log.warn("COMBO", `Model ${modelStr} threw error, trying next`, { error: lastError });
@@ -722,7 +741,7 @@ export async function handleComboChat({
   // This is also what the caller saw before combos advanced on these errors.
   if (requestScopedResult) {
     log.warn("COMBO", `No model served the request; returning the first request-scoped failure (${requestScopedResult.status})`);
-    return requestScopedResult;
+    return done(requestScopedResult);
   }
 
   // All models failed
@@ -736,14 +755,14 @@ export async function handleComboChat({
   if (earliestRetryAfter) {
     const retryHuman = formatRetryAfter(earliestRetryAfter);
     log.warn("COMBO", `All models failed | ${msg} (${retryHuman})`);
-    return unavailableResponse(status, msg, earliestRetryAfter, retryHuman);
+    return done(unavailableResponse(status, msg, earliestRetryAfter, retryHuman));
   }
 
   log.warn("COMBO", `All models failed | ${msg}`);
-  return new Response(
+  return done(new Response(
     JSON.stringify({ error: { message: msg } }),
     { status, headers: { "Content-Type": "application/json" } }
-  );
+  ));
 }
 
 /**

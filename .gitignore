@@ -92,7 +92,9 @@ graphify-out/*
 
 # Kiro local workspace state
 .kiro/
+# Local 9router-* scratch dirs, but keep the skill folders under skills/
 9router-*
+!skills/9router-*/
 
 # Local sensitive / temp files
 .engine-token.txt

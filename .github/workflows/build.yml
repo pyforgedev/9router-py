@@ -154,9 +154,15 @@ jobs:
             console.log("publishing", d.name + "@" + d.version);
           ' "$VERSION"
 
-      # --ignore-scripts: bundle app sudah dirakit di langkah sebelumnya, jadi
-      # prepublishOnly tidak perlu build ulang.
-      - name: Publish
-        run: npm publish --provenance --access public --tag latest --ignore-scripts
+      # Staged publish, bukan publish langsung: trust relationship ini tidak
+      # diberi izin "npm publish", jadi versi baru masuk antrean dan baru tayang
+      # setelah di-approve dengan 2FA di npmjs.com. Ini yang membuat workflow
+      # yang di-compromise tidak bisa langsung merilis versi jahat.
+      # NPM_CONFIG_IGNORE_SCRIPTS: bundle app sudah dirakit di langkah
+      # sebelumnya, jadi prepublishOnly tidak perlu build ulang.
+      - name: Stage publish
+        run: npm stage publish . --provenance --access public --tag latest
         working-directory: cli
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
 

@@ -249,6 +249,9 @@ git push origin v0.5.123-py.6
 - Tag pattern: `v<package.json version>-py.<N>`.
 - Pushing the tag runs `.github/workflows/build.yml`: arm64 image build, push to `ghcr.io/pyforgedev/9router-py:<version-without-v>` plus `:latest`, then a smoke job that starts the image and hits the health endpoint.
 - Publish the release notes once the `image` and `smoke` jobs are green.
+- The pipeline publishes the npm package **staged**: the version lands in the npm queue and goes live only
+  after approving it with 2FA at <https://www.npmjs.com/package/9router-py> → *Staged publishes*. The trusted
+  publisher is intentionally not granted `npm publish`, so a compromised workflow cannot release directly.
 - Take the next `N` from the container registry, not from `git tag` — remote tags are not always present even when the image is:
 
   ```bash

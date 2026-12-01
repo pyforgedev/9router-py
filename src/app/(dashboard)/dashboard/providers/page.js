@@ -21,7 +21,6 @@ import {
 import Link from "next/link";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
-import { useHeaderSearchStore } from "@/store/headerSearchStore";
 import { useProviderPrefsStore } from "@/store/providerPrefsStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import ProviderPrefsControls from "@/shared/components/ProviderPrefsControls";
@@ -91,14 +90,8 @@ export default function ProvidersPage() {
   const setShowHidden = useProviderPrefsStore((s) => s.setShowHidden);
   const loadPrefs = useProviderPrefsStore((s) => s.load);
   const notify = useNotificationStore();
-  const searchQuery = useHeaderSearchStore((s) => s.query);
-  const registerSearch = useHeaderSearchStore((s) => s.register);
-  const unregisterSearch = useHeaderSearchStore((s) => s.unregister);
-
-  useEffect(() => {
-    registerSearch("Search providers...");
-    return () => unregisterSearch();
-  }, [registerSearch, unregisterSearch]);
+  // Search pindah ke toolbar halaman (bukan navbar) mengikuti struktur referensi.
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     loadPrefs();
@@ -533,12 +526,25 @@ export default function ProvidersPage() {
 
   return (
     <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-green-500/25 bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] max-w-xs flex-1">
+          <span className="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-text-muted">
+            search
+          </span>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search providers..."
+            aria-label="Search providers"
+            className="h-8 w-full rounded-lg border border-border bg-surface pl-8 pr-3 text-xs text-text-main outline-none transition-colors placeholder:text-text-subtle focus:border-brand-500/60"
+          />
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-green-500/25 bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
           <span className="size-1.5 rounded-full bg-green-500" />
           {activeProviderCount} Active
         </span>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
         {hiddenCount > 0 && (
           <button
             type="button"

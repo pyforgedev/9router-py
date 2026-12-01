@@ -13,6 +13,46 @@ import { useProviderPrefsStore } from "@/store/providerPrefsStore";
  *
  * Rendered inside the card's <Link>, so every click stops the navigation.
  */
+
+// Ikon inline dengan geometri lucide (pin, eye, eye-off) supaya bentuknya sama
+// dengan referensi tanpa menambah dependensi.
+function PinIcon({ filled }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 17v5" />
+      <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+    </svg>
+  );
+}
+
+function EyeIcon({ off }) {
+  return off ? (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+      <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+      <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+      <path d="m2 2 20 20" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
 export default function ProviderPrefsControls({ providerId, className = "" }) {
   const pinned = useProviderPrefsStore((s) => s.pinned);
   const hidden = useProviderPrefsStore((s) => s.hidden);
@@ -29,11 +69,11 @@ export default function ProviderPrefsControls({ providerId, className = "" }) {
   };
 
   const buttonClass =
-    "flex size-[22px] items-center justify-center rounded-[6px] transition-colors";
+    "flex size-6 items-center justify-center rounded-md transition-colors";
 
   return (
     <div
-      className={`flex shrink-0 items-center ${
+      className={`flex shrink-0 items-center gap-0.5 ${
         isPinned || isHidden
           ? "opacity-100"
           : "opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
@@ -51,12 +91,7 @@ export default function ProviderPrefsControls({ providerId, className = "" }) {
             : "text-text-muted hover:bg-black/5 hover:text-text-main dark:hover:bg-white/10"
         }`}
       >
-        <span
-          className="material-symbols-outlined text-[15px]"
-          style={isPinned ? { fontVariationSettings: "'FILL' 1" } : undefined}
-        >
-          push_pin
-        </span>
+        <PinIcon filled={isPinned} />
       </button>
       <button
         type="button"
@@ -70,9 +105,7 @@ export default function ProviderPrefsControls({ providerId, className = "" }) {
             : "text-text-muted hover:bg-black/5 hover:text-text-main dark:hover:bg-white/10"
         }`}
       >
-        <span className="material-symbols-outlined text-[15px]">
-          {isHidden ? "visibility" : "visibility_off"}
-        </span>
+        <EyeIcon off={!isHidden} />
       </button>
     </div>
   );

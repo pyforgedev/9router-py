@@ -64,6 +64,17 @@ const STRATEGY_FILTER_OPTIONS = [
   { value: "fusion", label: "Fusion" },
 ];
 
+// Compact labels for the per-row selector: the row already sits next to the
+// combo it belongs to, so the explanatory tail of STRATEGY_OPTIONS is noise.
+const STRATEGY_COMPACT_OPTIONS = [
+  { value: "fallback", label: "Fallback" },
+  { value: "round-robin", label: "Round Robin" },
+  { value: "smart", label: "Smart" },
+  { value: "fusion", label: "Fusion" },
+];
+
+const LATENCY_KEY = "9router.comboLatency.v1";
+
 const STRATEGY_META = {
   fallback: { label: "Fallback", dot: "bg-brand-500" },
   "round-robin": { label: "Round Robin", dot: "bg-sky-500" },
@@ -112,6 +123,11 @@ export default function CombosPage() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [strategyFilter, setStrategyFilter] = useState("all");
+  // Combo latency is measured by the test endpoint and kept per browser: it is
+  // an observation about the last run, not combo configuration.
+  const [latency, setLatency] = useState({});
+  const [testingNames, setTestingNames] = useState([]);
+  const [testingAll, setTestingAll] = useState(false);
   const { copied, copy } = useCopyToClipboard();
 
   useEffect(() => {
@@ -155,6 +171,67 @@ export default function CombosPage() {
   };
 
   const clearSelection = () => setSelectedIds([]);
+
+  // Restore the last measured latencies so the badges survive a reload; the
+  // timestamp lets the row say how stale a number is.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(LATENCY_KEY);
+      if (raw) setLatency(JSON.parse(raw));
+    } catch {}
+  }, []);
+
+  const storeLatency = (name, entry) => {
+    setLatency((prev) => {
+      const next = { ...prev, [name]: entry };
+      try {
+        window.localStorage.setItem(LATENCY_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const runComboTest = async (name) => {
+    setTestingNames((prev) => (prev.includes(name) ? prev : [...prev, name]));
+    try {
+      const res = await fetch("/api/combos/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json().catch(() => ({}));
+      storeLatency(name, {
+        ms: typeof data.latencyMs === "number" ? data.latencyMs : null,
+        ok: !!data.ok,
+        at: Date.now(),
+        error: data.ok ? null : data.error || `HTTP ${res.status}`,
+      });
+    } catch (err) {
+      storeLatency(name, { ms: null, ok: false, at: Date.now(), error: err.message });
+    } finally {
+      setTestingNames((prev) => prev.filter((n) => n !== name));
+    }
+  };
+
+  // Two workers: enough to finish a list quickly, few enough that the router is
+  // not the thing being measured.
+  const runTestAll = async () => {
+    if (testingAll) return;
+    const queue = filteredCombos.map((c) => c.name);
+    if (queue.length === 0) return;
+    setTestingAll(true);
+    const worker = async () => {
+      while (queue.length > 0) {
+        const next = queue.shift();
+        await runComboTest(next);
+      }
+    };
+    try {
+      await Promise.all([worker(), worker()]);
+    } finally {
+      setTestingAll(false);
+    }
+  };
 
   const handleGeneratePresets = async (source) => {
     const label = source === "cursor" ? "Cursor Default" : "Claude Default";
@@ -436,6 +513,17 @@ export default function CombosPage() {
           </span>
         </div>
         <div className="flex w-full items-center gap-2 sm:w-auto">
+          <Button
+            variant="secondary"
+            icon="play_arrow"
+            onClick={runTestAll}
+            loading={testingAll}
+            disabled={testingAll || combos.length === 0}
+            className="whitespace-nowrap"
+            title="Run a real completion through every visible combo and time it"
+          >
+            {testingAll ? "Testing" : "Test All"}
+          </Button>
           <div className="hidden">
             <Button
               variant="secondary"
@@ -461,7 +549,7 @@ export default function CombosPage() {
         <Card>
           <div className="text-center py-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
-              <span className="material-symbols-outlined text-[32px]">layers</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 32 }}>layers</span>
             </div>
             <p className="text-text-main font-medium mb-1">No combos yet</p>
             <p className="text-sm text-text-muted mb-4">Create model combos with fallback support</p>
@@ -527,7 +615,7 @@ export default function CombosPage() {
 
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <div className="relative min-w-[200px] flex-1 sm:flex-initial">
-                <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
+                <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" style={{ fontSize: 18 }}>
                   search
                 </span>
                 <input
@@ -545,7 +633,7 @@ export default function CombosPage() {
                     aria-label="Clear search"
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted transition-colors hover:text-text-main"
                   >
-                    <span className="material-symbols-outlined text-[16px]">close</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: 16 }}>close</span>
                   </button>
                 )}
               </div>
@@ -604,6 +692,9 @@ export default function CombosPage() {
                   onSetStrategy={(patch) => handleSetComboStrategy(combo.name, patch)}
                   selected={selectedIds.includes(combo.id)}
                   onToggleSelect={() => toggleSelect(combo.id)}
+                  latencyEntry={latency[combo.name]}
+                  isTesting={testingNames.includes(combo.name)}
+                  onTest={() => runComboTest(combo.name)}
                 />
               ));
             })()}
@@ -699,7 +790,7 @@ function StrategyGuide() {
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-main">
-            <span className="material-symbols-outlined text-[15px] text-brand-500">account_tree</span>
+            <span className="material-symbols-outlined text-brand-500" style={{ fontSize: 14 }}>account_tree</span>
             Routing Strategies
           </span>
           <span className="hidden text-text-muted sm:inline">|</span>
@@ -716,7 +807,7 @@ function StrategyGuide() {
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-text-muted">
           {open ? "Hide details" : "Show details"}
-          <span className={`material-symbols-outlined text-[16px] transition-transform ${open ? "rotate-180" : ""}`}>
+          <span className={`material-symbols-outlined transition-transform ${open ? "rotate-180" : ""}`} style={{ fontSize: 16 }}>
             expand_more
           </span>
         </span>
@@ -738,7 +829,7 @@ function StrategyGuide() {
   );
 }
 
-function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect }) {
+function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect, latencyEntry = null, isTesting = false, onTest }) {
   const [showJudgeSelect, setShowJudgeSelect] = useState(false);
   const [showRouterSelect, setShowRouterSelect] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -772,8 +863,8 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               aria-label={`Select ${combo.name}`}
             />
           </label>
-          <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-brand-500/25 bg-brand-500/10 text-brand-600 dark:text-brand-400">
-            <span className="material-symbols-outlined text-[18px]">layers</span>
+          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-brand-500/25 bg-brand-500/10 text-brand-600 dark:text-brand-400">
+            <span className="material-symbols-outlined" style={{ fontSize: 16 }}>layers</span>
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -792,6 +883,38 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                 <span>
                   {combo.models.length} {combo.models.length === 1 ? "model" : "models"}
                 </span>
+                {isTesting ? (
+                  <span className="inline-flex items-center gap-1 rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-600 dark:text-emerald-400">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                    testing...
+                  </span>
+                ) : latencyEntry ? (
+                  latencyEntry.ok ? (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 ${
+                        latencyEntry.ms != null && latencyEntry.ms < 4000
+                          ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          : "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                      }`}
+                      title={`Responded in ${latencyEntry.ms}ms, measured ${new Date(latencyEntry.at).toLocaleTimeString()}`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          latencyEntry.ms != null && latencyEntry.ms < 4000 ? "bg-emerald-500" : "bg-amber-500"
+                        }`}
+                      />
+                      {latencyEntry.ms != null ? `${latencyEntry.ms}ms` : "ok"}
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-flex items-center gap-1 rounded border border-red-500/25 bg-red-500/10 px-1.5 py-0.5 text-red-600 dark:text-red-400"
+                      title={latencyEntry.error || "Last test failed"}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                      failed
+                    </span>
+                  )
+                ) : null}
               </div>
             </div>
 
@@ -805,12 +928,13 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                   {visibleModels.map((model, index) => (
                     <Fragment key={`${model}-${index}`}>
                       {index > 0 && current === "fallback" && (
-                        <span className="material-symbols-outlined text-[14px] leading-none text-text-muted/60">chevron_right</span>
+                        <span className="material-symbols-outlined leading-none text-text-muted/60" style={{ fontSize: 12 }}>chevron_right</span>
                       )}
                       <code className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-border/60 bg-black/[0.03] px-2 py-1 font-mono text-[11px] text-text-main dark:bg-white/[0.045]">
                         <span className="text-[10px] font-semibold text-text-muted">{index + 1}</span>
                         <span className="max-w-[230px] truncate sm:max-w-[280px]">{model}</span>
                         <CapacityBadges
+                          size={12}
                           caps={
                             comboByName[model]
                               ? aggregateComboCapabilities(comboByName[model], comboByName, getCaps)
@@ -851,7 +975,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                   className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
                   title="Pick the model that fuses panel answers"
                 >
-                  <span className="material-symbols-outlined text-[13px]">gavel</span>
+                  <span className="material-symbols-outlined" style={{ fontSize: 13 }}>gavel</span>
                   <span className="truncate">{judge || `Auto — ${combo.models[0] || "first model"}`}</span>
                 </button>
                 {judge && (
@@ -860,7 +984,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                     className="p-0.5 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
                     title="Reset judge to Auto"
                   >
-                    <span className="material-symbols-outlined text-[13px]">close</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: 13 }}>close</span>
                   </button>
                 )}
               </div>
@@ -877,7 +1001,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                     className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
                     title="Pick the System One model that decides model routing"
                   >
-                    <span className="material-symbols-outlined text-[13px]">psychology</span>
+                    <span className="material-symbols-outlined" style={{ fontSize: 13 }}>psychology</span>
                     <span className="truncate">{routerModel || "Auto — oc/jev-1.13-free"}</span>
                   </button>
                   {routerStatus.ready ? (
@@ -899,7 +1023,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                     className="inline-flex items-center gap-1 rounded border border-border/70 bg-black/[0.02] dark:bg-white/[0.02] px-2 py-0.5 text-[11px] text-text-main hover:border-primary/50 hover:bg-primary/5 transition-colors"
                     title="Configure routing policy and prompt cache retention"
                   >
-                    <span className="material-symbols-outlined text-[13px] text-text-muted">tune</span>
+                    <span className="material-symbols-outlined text-text-muted" style={{ fontSize: 13 }}>tune</span>
                     <span className="font-medium">{policyLabel}</span>
                   </button>
                   {routerModel && (
@@ -908,7 +1032,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                       className="p-0.5 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
                       title="Reset router to Auto"
                     >
-                      <span className="material-symbols-outlined text-[13px]">close</span>
+                      <span className="material-symbols-outlined" style={{ fontSize: 13 }}>close</span>
                     </button>
                   )}
                 </div>
@@ -922,23 +1046,47 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
             prunes. */}
         <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/50 pl-7 pt-2 md:justify-end md:border-t-0 md:pl-0 md:pt-0">
           <div className="relative inline-flex items-center">
-            <span className={`pointer-events-none absolute left-2.5 h-2 w-2 rounded-full ${strategyMeta.dot}`} />
-            <Select
-              options={STRATEGY_OPTIONS}
+            <span className={`pointer-events-none absolute left-2 h-1.5 w-1.5 rounded-full ${strategyMeta.dot}`} />
+            <select
               value={current}
               onChange={(e) => onSetStrategy({ fallbackStrategy: e.target.value })}
-              selectClassName="py-1.5 pl-6 pr-7 text-xs"
-            />
+              aria-label={`Strategy for ${combo.name}`}
+              className="cursor-pointer appearance-none rounded-lg border border-border/60 bg-surface-2 py-1 pl-5 pr-6 font-medium text-text-main transition-colors hover:border-border focus:outline-none"
+              style={{ fontSize: 11 }}
+            >
+              {STRATEGY_COMPACT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+            <span
+              className="material-symbols-outlined pointer-events-none absolute right-1.5 text-text-muted"
+              style={{ fontSize: 14 }}
+            >
+              expand_more
+            </span>
           </div>
 
           <div className="tile-actions flex items-center gap-0.5 border-l border-border/50 pl-1">
+            <button
+              onClick={(e) => { e.stopPropagation(); onTest?.(); }}
+              disabled={isTesting}
+              className={`rounded-lg p-1.5 transition-colors ${
+                isTesting
+                  ? "cursor-wait text-emerald-500"
+                  : "text-text-muted hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400"
+              }`}
+              title="Test this combo and time the response"
+              aria-label={`Test ${combo.name}`}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>speed</span>
+            </button>
             <button
               onClick={(e) => { e.stopPropagation(); onCopy(combo.name, `combo-${combo.id}`); }}
               className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-black/5 hover:text-text-main dark:hover:bg-white/5"
               title="Copy combo name"
               aria-label={`Copy ${combo.name}`}
             >
-              <span className="material-symbols-outlined text-[16px]">
+              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>
                 {copied === `combo-${combo.id}` ? "check" : "content_copy"}
               </span>
             </button>
@@ -948,7 +1096,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               title="Edit combo"
               aria-label={`Edit ${combo.name}`}
             >
-              <span className="material-symbols-outlined text-[16px]">edit</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>edit</span>
             </button>
             <button
               onClick={onDelete}
@@ -956,7 +1104,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               title="Delete combo"
               aria-label={`Delete ${combo.name}`}
             >
-              <span className="material-symbols-outlined text-[16px]">delete</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>delete</span>
             </button>
           </div>
         </div>
@@ -1070,8 +1218,8 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
       {/* Header: identity on the left, master switch on the right */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className={`flex size-9 shrink-0 items-center justify-center rounded-xl border ${iconClass}`}>
-            <span className="material-symbols-outlined text-[18px]">{cap.icon}</span>
+          <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl border ${iconClass}`}>
+            <span className="material-symbols-outlined" style={{ fontSize: 16 }}>{cap.icon}</span>
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -1114,7 +1262,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="w-5 shrink-0 font-mono text-[11px] font-semibold text-text-muted">#{index + 1}</span>
                   <span className="truncate font-mono text-xs text-text-main">{model}</span>
-                  <CapacityBadges caps={getCaps?.(model)} />
+                  <CapacityBadges size={12} caps={getCaps?.(model)} />
                   {model === DEFAULT_FALLBACK_MODEL && (
                     <span className="shrink-0 rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
                       free default
@@ -1134,7 +1282,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     title="Move up"
                     aria-label={`Move ${model} up`}
                   >
-                    <span className="material-symbols-outlined text-[16px] leading-none">arrow_upward</span>
+                    <span className="material-symbols-outlined leading-none" style={{ fontSize: 14 }}>arrow_upward</span>
                   </button>
                   <button
                     type="button"
@@ -1148,7 +1296,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     title="Move down"
                     aria-label={`Move ${model} down`}
                   >
-                    <span className="material-symbols-outlined text-[16px] leading-none">arrow_downward</span>
+                    <span className="material-symbols-outlined leading-none" style={{ fontSize: 14 }}>arrow_downward</span>
                   </button>
                   <button
                     type="button"
@@ -1162,7 +1310,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     title="Remove model"
                     aria-label={`Remove ${model}`}
                   >
-                    <span className="material-symbols-outlined text-[16px] leading-none">close</span>
+                    <span className="material-symbols-outlined leading-none" style={{ fontSize: 14 }}>close</span>
                   </button>
                 </div>
               </div>
@@ -1285,7 +1433,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
           className={`p-0.5 rounded ${isFirst ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
           title="Move up"
         >
-          <span className="material-symbols-outlined text-[12px]">arrow_upward</span>
+          <span className="material-symbols-outlined" style={{ fontSize: 12 }}>arrow_upward</span>
         </button>
         <button
           onClick={onMoveDown}
@@ -1293,7 +1441,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
           className={`p-0.5 rounded ${isLast ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
           title="Move down"
         >
-          <span className="material-symbols-outlined text-[12px]">arrow_downward</span>
+          <span className="material-symbols-outlined" style={{ fontSize: 12 }}>arrow_downward</span>
         </button>
       </div>
 
@@ -1303,7 +1451,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
         className="p-0.5 hover:bg-red-500/10 rounded text-text-muted hover:text-red-500 transition-all"
         title="Remove"
       >
-        <span className="material-symbols-outlined text-[12px]">close</span>
+        <span className="material-symbols-outlined" style={{ fontSize: 12 }}>close</span>
       </button>
     </div>
   );
@@ -1472,7 +1620,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
               onClick={() => setShowModelSelect(true)}
               className="w-full mt-2 py-2 border border-dashed border-black/10 dark:border-white/10 rounded-lg text-xs text-primary font-medium hover:text-primary hover:border-primary/50 transition-colors flex items-center justify-center gap-1"
             >
-              <span className="material-symbols-outlined text-[16px]">add</span>
+              <span className="material-symbols-outlined" style={{ fontSize: 16 }}>add</span>
               Add Model
             </button>
           </div>

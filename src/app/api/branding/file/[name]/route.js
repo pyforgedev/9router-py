@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readFile } from "node:fs/promises";
+import { readFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { DATA_DIR } from "@/lib/dataDir";
 
@@ -30,5 +30,20 @@ export async function GET(_request, { params }) {
     });
   } catch {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+}
+
+// Dipakai tombol Hapus: buang file dari disk supaya folder brand tidak menumpuk.
+export async function DELETE(_request, { params }) {
+  const { name } = await params;
+  if (!/^(logo|favicon)-[0-9]+\.(png|jpg|webp|svg|ico)$/.test(name)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  try {
+    await unlink(path.join(DATA_DIR, "brand", name));
+    return NextResponse.json({ ok: true, deleted: name });
+  } catch {
+    // Sudah hilang dianggap sukses: tujuannya memang tidak ada file lagi.
+    return NextResponse.json({ ok: true, deleted: null });
   }
 }

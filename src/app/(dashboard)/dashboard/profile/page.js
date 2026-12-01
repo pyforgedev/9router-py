@@ -123,16 +123,63 @@ export default function ProfilePage() {
       const res = await fetch("/api/branding/upload", { method: "POST", body });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Upload failed");
-      setBrandForm((prev) => ({
-        ...prev,
-        [target === "logo" ? "logoUrl" : "faviconUrl"]: data.url,
-      }));
+      const field = target === "logo" ? "logoUrl" : "faviconUrl";
+      const next = { ...brandForm, [field]: data.url };
+      setBrandForm(next);
+      // Langsung diterapkan: unggah file lalu harus klik Save terasa seperti bug.
+      const saved = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appName: next.appName.trim(),
+          logoUrl: next.logoUrl.trim(),
+          faviconUrl: next.faviconUrl.trim(),
+        }),
+      });
+      if (!saved.ok) throw new Error("Uploaded, but saving branding failed");
+      await brandStoreLoad(true);
       setBrandStatus({
         type: "success",
-        message: "File uploaded — klik Save branding untuk menerapkan",
+        message: `${target === "logo" ? "Logo" : "Favicon"} diterapkan`,
       });
     } catch (err) {
       setBrandStatus({ type: "error", message: err.message || "Upload failed" });
+    }
+  };
+
+  // Hapus aset: file lokal ikut dibuang dari disk, lalu settings dikosongkan
+  // supaya sidebar/favicon kembali ke bawaan tanpa menekan Save lagi.
+  const removeBrandAsset = async (target) => {
+    const field = target === "logo" ? "logoUrl" : "faviconUrl";
+    const current = brandForm[field];
+    const next = { ...brandForm, [field]: "" };
+    setBrandForm(next);
+    if (current.startsWith("/api/branding/file/")) {
+      try {
+        await fetch(current, { method: "DELETE" });
+      } catch {
+        /* file sudah tidak ada: tidak menghalangi reset */
+      }
+    }
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appName: next.appName.trim(),
+          logoUrl: next.logoUrl.trim(),
+          faviconUrl: next.faviconUrl.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to save branding");
+      setBrandStatus({
+        type: "success",
+        message: `${target === "logo" ? "Logo" : "Favicon"} dihapus — kembali ke bawaan`,
+      });
+      await brandStoreLoad(true);
+    } catch (err) {
+      setBrandStatus({ type: "error", message: err.message || "Failed to remove" });
     }
   };
 
@@ -959,6 +1006,15 @@ export default function ProfilePage() {
                 </label>
                 <span className="text-[11px] text-text-muted">PNG/JPG/WebP/SVG/ICO, maks 512 KB</span>
                 {brandForm.logoUrl && (
+                <button
+                  type="button"
+                  onClick={() => removeBrandAsset("logo")}
+                  className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-muted transition-colors hover:border-red-500/40 hover:text-red-500"
+                >
+                  Hapus
+                </button>
+                )}
+                {brandForm.logoUrl && (
                   <img
                     src={brandForm.logoUrl}
                     alt=""
@@ -985,6 +1041,15 @@ export default function ProfilePage() {
                   />
                 </label>
                 <span className="text-[11px] text-text-muted">PNG/SVG/ICO, maks 512 KB</span>
+                {brandForm.faviconUrl && (
+                <button
+                  type="button"
+                  onClick={() => removeBrandAsset("favicon")}
+                  className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-muted transition-colors hover:border-red-500/40 hover:text-red-500"
+                >
+                  Hapus
+                </button>
+                )}
                 {brandForm.faviconUrl && (
                   <img
                     src={brandForm.faviconUrl}

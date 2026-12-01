@@ -126,9 +126,15 @@ export default function Sidebar({ onClose }) {
         {/* Logo */}
         <div className="px-6 py-4 flex flex-col gap-2">
           <Link href="/dashboard" className="flex items-center gap-3">
-            <div className="flex items-center justify-center size-9 rounded-[10px] bg-gradient-to-br from-brand-500 to-brand-700 shadow-[var(--shadow-warm)] overflow-hidden">
+            <div
+              className={`flex items-center justify-center size-9 rounded-[10px] overflow-hidden ${
+                brandLogo
+                  ? "bg-transparent"
+                  : "bg-gradient-to-br from-brand-500 to-brand-700 shadow-[var(--shadow-warm)]"
+              }`}
+            >
               {brandLogo ? (
-                <img src={brandLogo} alt="" className="size-9 object-cover" />
+                <img src={brandLogo} alt="" className="size-9 object-contain" />
               ) : (
                 <span className="material-symbols-outlined text-white text-[20px]">hub</span>
               )}

@@ -233,7 +233,7 @@ npx vitest run tests/unit                        # unit suites, no network requi
 npx vitest run tests/unit/fork-patches.test.js   # only the fork's own locks
 ```
 
-CI (`.github/workflows/test.yml`) runs the unit suite on `master` pushes that touch `open-sse/`, `src/`, `tests/` or the workflow itself. Datacenter IPs get blocked by several providers, so live provider calls are not part of CI.
+CI runs on every pull request and on `master` pushes that touch `open-sse/`, `src/`, `tests/` or the workflows: `test.yml` executes the unit suite, `codeql.yml` analyses the source. Datacenter IPs get blocked by several providers, so live provider calls are not part of CI.
 
 If you need to reproduce chunk/asset behaviour locally, run the production build instead of `next dev`, and restart the server after every rebuild — an old process keeps serving hashed chunk names that no longer exist.
 
@@ -266,7 +266,7 @@ src/app/     Next.js app: dashboard pages and API routes (/v1/*, /api/*)
 src/sse/     request handlers and service layer
 tests/       vitest suites; unit tests run without network
 skills/      agent skills shipped with the dashboard
-.github/     build.yml (image + smoke), test.yml (unit), dependabot.yml
+.github/     build.yml (image + smoke), test.yml (unit), codeql.yml, dependabot.yml
 ```
 
 ---
@@ -274,6 +274,15 @@ skills/      agent skills shipped with the dashboard
 ## Security
 
 Report vulnerabilities privately through GitHub Security Advisories rather than a public issue. Never commit credentials: provider keys and the dashboard password belong in the database, TLS/proxy secrets in the untracked `.env`.
+
+The repository enforces this from three directions:
+
+- **Secret scanning push protection** blocks pushes that contain a supported credential pattern, before the
+  commit reaches the server.
+- **Dependabot** opens grouped patch/minor PRs weekly and security updates as soon as an advisory lands;
+  `master` only takes them once the required checks are green.
+- **CodeQL** analyses `javascript-typescript` on every PR, on `master` pushes and weekly, and stores the results
+  under *Security → Code scanning*.
 
 ---
 

@@ -110,6 +110,9 @@ function getPolicyBadgeLabel(strategy = {}) {
 
 export default function CombosPage() {
   const [combos, setCombos] = useState([]);
+  // comboName -> [{ at, servedBy, totalMs, attempts }], newest first. In-memory on the
+  // server, so it is empty right after a restart.
+  const [comboTraces, setComboTraces] = useState({});
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingCombo, setEditingCombo] = useState(null);
@@ -305,7 +308,10 @@ export default function CombosPage() {
       const settingsData = settingsRes.ok ? await settingsRes.json() : {};
 
       // Only LLM combos here - webSearch/webFetch combos belong to media-providers/web
-      if (combosRes.ok) setCombos((combosData.combos || []).filter(c => !c.kind || c.kind === "llm"));
+      if (combosRes.ok) {
+        setCombos((combosData.combos || []).filter(c => !c.kind || c.kind === "llm"));
+        setComboTraces(combosData.traces || {});
+      }
       if (providersRes.ok) {
         setActiveProviders((providersData.connections || []).filter((c) => c.isActive !== false));
       }
@@ -693,6 +699,7 @@ export default function CombosPage() {
                   selected={selectedIds.includes(combo.id)}
                   onToggleSelect={() => toggleSelect(combo.id)}
                   latencyEntry={latency[combo.name]}
+                  trace={comboTraces[combo.name]?.[0] || null}
                   isTesting={testingNames.includes(combo.name)}
                   onTest={() => runComboTest(combo.name)}
                 />
@@ -829,7 +836,7 @@ function StrategyGuide() {
   );
 }
 
-function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect, latencyEntry = null, isTesting = false, onTest }) {
+function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], copied, onCopy, onEdit, onDelete, strategy = {}, onSetStrategy, selected = false, onToggleSelect, latencyEntry = null, trace = null, isTesting = false, onTest }) {
   const [showJudgeSelect, setShowJudgeSelect] = useState(false);
   const [showRouterSelect, setShowRouterSelect] = useState(false);
   const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -917,6 +924,21 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                 ) : null}
               </div>
             </div>
+
+            {/* What the last request through this combo actually did: which member served
+                it and how many tries it took. In-memory on the server, so it is gone
+                after a restart — it exists to answer "why was that request slow?". */}
+            {trace?.servedBy ? (
+              <div className="mt-2">
+                <span
+                  className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-xs text-text-muted"
+                  title={trace.attempts.map((a) => `${a.model} ${a.outcome} ${a.ms}ms`).join(" → ")}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${trace.attempts.length > 1 ? "bg-amber-500" : "bg-emerald-500"}`} />
+                  last: {trace.servedBy.split("/").pop()} · {trace.attempts.length} try · {trace.totalMs}ms
+                </span>
+              </div>
+            ) : null}
 
             {/* Routing chain. Order is the fallback order, so a chevron between
                 pills carries real meaning and is only drawn for that strategy. */}

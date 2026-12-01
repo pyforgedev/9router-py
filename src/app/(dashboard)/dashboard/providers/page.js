@@ -88,6 +88,7 @@ export default function ProvidersPage() {
   const hiddenIds = useProviderPrefsStore((s) => s.hidden);
   const showHidden = useProviderPrefsStore((s) => s.showHidden);
   const setShowHidden = useProviderPrefsStore((s) => s.setShowHidden);
+  const toggleHiddenProvider = useProviderPrefsStore((s) => s.toggleHide);
   const loadPrefs = useProviderPrefsStore((s) => s.load);
   const notify = useNotificationStore();
   // Search pindah ke toolbar halaman (bukan navbar) mengikuti struktur referensi.
@@ -103,8 +104,10 @@ export default function ProvidersPage() {
   const applyPrefs = (items, getId) => {
     const pinned = new Set(pinnedIds);
     const hidden = new Set(hiddenIds);
+    // Hidden selalu dikeluarkan dari section normal; daftarnya punya section
+    // sendiri di bawah halaman dengan tombol Restore.
     return items.filter(
-      (item) => !pinned.has(getId(item)) && (showHidden || !hidden.has(getId(item))),
+      (item) => !pinned.has(getId(item)) && !hidden.has(getId(item)),
     );
   };
 
@@ -386,7 +389,7 @@ export default function ProvidersPage() {
 
   // One card builder per provider source, so the pinned block renders exactly
   // the same card as the section it was lifted from.
-  const renderProviderCard = (kind, item) => {
+  const renderProviderCard = (kind, item, mode = "normal") => {
     if (kind === "custom") {
       return (
         <ApiKeyProviderCard
@@ -396,6 +399,8 @@ export default function ProvidersPage() {
           stats={getProviderStats(item.id, "apikey")}
           authType="compatible"
           onToggle={(active) => handleToggleProvider(item.id, "apikey", active)}
+          mode={mode}
+          onRestore={() => toggleHiddenProvider(item.id || item[0])}
         />
       );
     }
@@ -410,6 +415,8 @@ export default function ProvidersPage() {
           stats={getProviderStats(key, authTypes)}
           authType="oauth"
           onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+          mode={mode}
+          onRestore={() => toggleHiddenProvider(item.id || item[0])}
         />
       );
     }
@@ -423,6 +430,8 @@ export default function ProvidersPage() {
           stats={getProviderStats(key, authTypes)}
           authType="free"
           onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+          mode={mode}
+          onRestore={() => toggleHiddenProvider(item.id || item[0])}
         />
       );
     }
@@ -436,6 +445,8 @@ export default function ProvidersPage() {
           stats={getProviderStats(key, authTypes)}
           authType={Array.isArray(authTypes) ? (authTypes[0] ?? "apikey") : authTypes}
           onToggle={(active) => handleToggleProvider(key, authTypes, active)}
+          mode={mode}
+          onRestore={() => toggleHiddenProvider(item.id || item[0])}
         />
       );
     }
@@ -448,6 +459,8 @@ export default function ProvidersPage() {
           stats={getProviderStats(key, "apikey")}
           authType="apikey"
           onToggle={(active) => handleToggleProvider(key, "apikey", active)}
+          mode={mode}
+          onRestore={() => toggleHiddenProvider(item.id || item[0])}
         />
       );
     }
@@ -459,6 +472,8 @@ export default function ProvidersPage() {
         stats={getProviderStats(key, "cookie")}
         authType="cookie"
         onToggle={(active) => handleToggleProvider(key, "cookie", active)}
+          mode={mode}
+          onRestore={() => toggleHiddenProvider(item.id || item[0])}
       />
     );
   };
@@ -515,6 +530,15 @@ export default function ProvidersPage() {
     );
   }
 
+  // Provider yang disembunyikan punya section sendiri di bawah; kartunya tetap
+  // dirender dengan tipe aslinya supaya ikon/nama/statistik tidak berubah.
+  const hiddenCards = hiddenIds
+    .map((id) => {
+      const source = sourceById.get(id);
+      return source ? renderProviderCard(source.kind, source.item, "hidden") : null;
+    })
+    .filter(Boolean);
+
   const hasAnyResult =
     oauthEntries.length > 0 ||
     freeEntries.length > 0 ||
@@ -560,7 +584,7 @@ export default function ProvidersPage() {
             <span className="material-symbols-outlined text-[15px]">
               {showHidden ? "visibility" : "visibility_off"}
             </span>
-            {showHidden ? "Showing hidden" : `Show hidden (${hiddenCount})`}
+            {showHidden ? `Hide hidden (${hiddenCount})` : `Show hidden (${hiddenCount})`}
           </button>
         )}
         <select
@@ -768,6 +792,38 @@ export default function ProvidersPage() {
       </div>
       )}
 
+      {/* Hidden Providers — section terpisah di bawah, kartu bisa di-Restore */}
+      {hiddenCount > 0 && (
+        <div className="flex flex-col gap-3 border-t border-border-subtle pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="flex items-center gap-2 text-base font-semibold leading-tight sm:text-lg">
+                Hidden Providers
+              </h2>
+              <span className="rounded-md border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-muted">
+                {hiddenCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowHidden(!showHidden)}
+                aria-pressed={showHidden}
+                className="rounded-lg border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-text-muted transition-colors hover:border-brand-500/40 hover:text-text-main"
+              >
+                {showHidden ? "Collapse" : "Expand"}
+              </button>
+            </div>
+            <span className="text-xs text-text-muted">
+              Excluded from active routing views
+            </span>
+          </div>
+          {showHidden && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 grid3:grid-cols-3">
+              {hiddenCards}
+            </div>
+          )}
+        </div>
+      )}
+
       <AddCompatibleModal
         variant="openai"
         isOpen={showAddCompatibleModal}
@@ -864,8 +920,11 @@ function ProviderTile({
   stats,
   authType,
   onToggle,
+  onRestore,
+  mode = "normal",
   iconPath,
 }) {
+  const isHiddenMode = mode === "hidden";
   const { connected, error, errorCode, errorTime, allDisabled, total } = stats;
   const { tag, protocol } = providerMeta(providerId, provider, authType);
   const status = statusLine(stats);
@@ -931,7 +990,19 @@ function ProviderTile({
             </div>
           </div>
 
-          {hasConnections ? (
+          {isHiddenMode ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onRestore?.(providerId);
+              }}
+              className="shrink-0 rounded-lg border border-border bg-surface-2 px-2.5 py-1 text-xs font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/10"
+            >
+              Restore
+            </button>
+          ) : hasConnections ? (
             <span
               className="flex shrink-0 items-center pt-0.5"
               onClick={(e) => {
@@ -967,9 +1038,11 @@ function ProviderTile({
               {status.text}
             </span>
           </span>
-          <span className="tile-actions flex shrink-0 items-center gap-1">
-            <ProviderPrefsControls providerId={providerId} />
-          </span>
+          {!isHiddenMode && (
+            <span className="tile-actions flex shrink-0 items-center gap-1">
+              <ProviderPrefsControls providerId={providerId} />
+            </span>
+          )}
         </div>
       </div>
     </Link>
@@ -995,10 +1068,12 @@ ProviderTile.propTypes = {
   }).isRequired,
   authType: PropTypes.oneOfType([PropTypes.string, PropTypes.array]),
   onToggle: PropTypes.func,
+  onRestore: PropTypes.func,
+  mode: PropTypes.oneOf(["normal", "hidden"]),
   iconPath: PropTypes.string,
 };
 
-function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
+function ProviderCard({ providerId, provider, stats, authType, onToggle, onRestore, mode }) {
   return (
     <ProviderTile
       providerId={providerId}
@@ -1006,6 +1081,8 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
       stats={stats}
       authType={authType}
       onToggle={onToggle}
+      onRestore={onRestore}
+      mode={mode}
       iconPath={`/providers/${provider.id}.png`}
     />
   );
@@ -1013,7 +1090,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
 
 ProviderCard.propTypes = ProviderTile.propTypes;
 
-function ApiKeyProviderCard({ providerId, provider, stats, authType, onToggle }) {
+function ApiKeyProviderCard({ providerId, provider, stats, authType, onToggle, onRestore, mode }) {
   const isCompatible = providerId.startsWith(OPENAI_COMPATIBLE_PREFIX);
   const isAnthropicCompatible = providerId.startsWith(ANTHROPIC_COMPATIBLE_PREFIX);
 
@@ -1031,6 +1108,8 @@ function ApiKeyProviderCard({ providerId, provider, stats, authType, onToggle })
       stats={stats}
       authType={authType}
       onToggle={onToggle}
+      onRestore={onRestore}
+      mode={mode}
       iconPath={iconPath}
     />
   );

@@ -179,15 +179,49 @@ A new upstream release shows up as a separate row in the sidebar and is **not** 
 | `master` | what the image is built from (default) |
 | `upstream-master` | mirror of `decolua/9router`, fast-forward only |
 
+`master` is protected: direct pushes are rejected, and every change — including an upstream sync — lands
+through a pull request that has to pass `unit` and `analyze (javascript-typescript)`.
+
 ```bash
 git fetch upstream --tags
-git checkout upstream-master && git merge --ff-only upstream/master && git push
-git checkout master && git merge upstream-master
+git checkout upstream-master && git merge --ff-only upstream/master && git push origin upstream-master
+
+git checkout master && git pull
+git checkout -b chore/upstream-$(date +%Y.%m.%d)
+git merge upstream-master
+git push -u origin HEAD
+gh pr create --base master --title "chore: sync upstream" --fill
+gh pr checks --watch
+gh pr merge --squash --delete-branch
 ```
 
-Merge, never rebase: every local patch has a locking test, so a merge that breaks one turns the suite red instead of shipping silently. Resolve conflicts in favour of the upstream structure and re-apply the fork behaviour on top.
+Merge, never rebase: every local patch has a locking test, so a merge that breaks one turns the suite red
+instead of shipping silently. Resolve conflicts in favour of the upstream structure and re-apply the fork
+behaviour on top.
 
 ---
+
+## Making changes
+
+`master` is protected by a ruleset:
+
+| Rule | Effect |
+|---|---|
+| Require a pull request | no direct pushes, no self-merge before checks finish |
+| Required status checks | `unit` copes with the code, `analyze (javascript-typescript)` with the patterns |
+| Block force pushes / restrict deletions | history and branch cannot be rewritten or dropped |
+
+```bash
+git checkout -b fix/whatever
+# ... commit ...
+git push -u origin HEAD
+gh pr create --base master --fill
+gh pr checks --watch
+gh pr merge --squash --delete-branch
+```
+
+Keep one concern per PR. Dependabot opens its own PRs; patch and minor updates arrive grouped, so a
+green grouped PR is the normal way dependency bumps land.
 
 ## Develop
 

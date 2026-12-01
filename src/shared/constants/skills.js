@@ -1,7 +1,7 @@
 // Agent Skills metadata — single source of truth for /dashboard/skills page.
 // Each skill = 1 raw GitHub URL the user copies and pastes to any AI agent.
 
-const REPO = "decolua/9router";
+const REPO = "pyforgedev/9router-py";
 const BRANCH = "master";
 const SKILL_PATH = "skills";
 
@@ -66,6 +66,13 @@ export const SKILLS = [
     description: "URL → markdown / text / HTML via Firecrawl, Jina, Tavily, Exa.",
     endpoint: "/v1/web/fetch",
     icon: "language",
+  },
+  {
+    id: "9router-systemone",
+    name: "System One",
+    description: "Typed decisions — yes/no probability, choice, score — many questions in one call, images included.",
+    endpoint: "/v1/systemone",
+    icon: "psychology",
   },
 ];
 

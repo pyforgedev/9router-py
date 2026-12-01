@@ -109,3 +109,54 @@ jobs:
       - name: Cleanup
         if: always()
         run: docker rm -f smoke
+  # Publikasi paket npm setelah image lolos smoke. Tanpa token: npm memakai
+  # OIDC (trusted publisher) yang sudah diikat ke workflow ini.
+  npm:
+    needs: [image, smoke]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Trusted publishing butuh npm >= 11.5.1 dan Node >= 22.14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: npm latest
+        run: npm i -g npm@latest && npm --version && node --version
+
+      - name: Install app deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Install CLI deps
+        run: npm ci --prefix cli --no-audit --no-fund --ignore-scripts
+
+      - name: Build app
+        run: npm run build
+
+      - name: Assemble CLI bundle
+        run: npm --prefix cli run build
+
+      - name: Version from tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          node -e '
+            const fs = require("fs");
+            const p = "cli/package.json";
+            const d = JSON.parse(fs.readFileSync(p, "utf8"));
+            d.version = process.argv[1];
+            fs.writeFileSync(p, JSON.stringify(d, null, 2) + "\n");
+            console.log("publishing", d.name + "@" + d.version);
+          ' "$VERSION"
+
+      # --ignore-scripts: bundle app sudah dirakit di langkah sebelumnya, jadi
+      # prepublishOnly tidak perlu build ulang.
+      - name: Publish
+        run: npm publish --provenance --access public --tag latest --ignore-scripts
+        working-directory: cli
+

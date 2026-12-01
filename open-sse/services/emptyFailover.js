@@ -144,20 +144,6 @@ export function isNoRetryFinish(finishReason) {
   return NO_RETRY_EMPTY_FINISH.has(String(finishReason).toLowerCase());
 }
 
-// True when the peeked bytes were never SSE-framed but look like a JSON payload. Some
-// paths hand a Response with a streaming content-type to us while the body is a plain
-// JSON object; the peek cannot see a `data:` line in it, so it would report an empty
-// generation and drop a member that actually answered. Recognising the payload keeps
-// the commit decision with the JSON path (isZeroContentResponse) instead.
-function peekedJsonPayload(headChunks) {
-  if (!headChunks?.length) return false;
-  const bytes = new Uint8Array(headChunks.reduce((n, c) => n + c.length, 0));
-  let offset = 0;
-  for (const chunk of headChunks) { bytes.set(chunk, offset); offset += chunk.length; }
-  const text = new TextDecoder().decode(bytes).trimStart();
-  return text.startsWith("{") || text.startsWith("[");
-}
-
 // Peek a streaming Response body: read frames until the first content frame (→ "content"),
 // the stream ends (→ "empty"), or the deadline elapses (→ "content", fail-open: never hold a
 // possibly-valid slow stream). Returns the decision, the buffered head bytes, the live reader,
@@ -187,7 +173,7 @@ export async function peekStreamForContent(body, { deadlineMs = EMPTY_PEEK_DEADL
       // Upstream errored mid-peek. Body is locked to this reader; hand it back so the caller
       // can reconstruct (the replay will surface the same error). The failed read is consumed.
       pendingRead = null;
-      return settle({ outcome: state.sawContent || peekedJsonPayload(headChunks) ? "content" : "empty", timedOut: false, head: headChunks, reader, pendingRead: null, finishReason: state.finishReason, error: err });
+      return settle({ outcome: state.sawContent ? "content" : "empty", timedOut: false, head: headChunks, reader, pendingRead: null, finishReason: state.finishReason, error: err });
     }
     if (res === "__deadline__") {
       // Fail-open: commit whatever we have. Hand the STILL-PENDING read to the caller so its
@@ -198,7 +184,7 @@ export async function peekStreamForContent(body, { deadlineMs = EMPTY_PEEK_DEADL
     pendingRead = null;
     if (done) {
       if (textBuf) scanSSEBuffer(textBuf + "\n", state); // final line without a trailing newline
-      return settle({ outcome: state.sawContent || peekedJsonPayload(headChunks) ? "content" : "empty", timedOut: false, head: headChunks, reader, pendingRead: null, finishReason: state.finishReason });
+      return settle({ outcome: state.sawContent ? "content" : "empty", timedOut: false, head: headChunks, reader, pendingRead: null, finishReason: state.finishReason });
     }
     headChunks.push(value);
     textBuf += decoder.decode(value, { stream: true });

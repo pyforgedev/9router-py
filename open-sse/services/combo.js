@@ -10,7 +10,6 @@ import { extractTextContent } from "../translator/formats/gemini.js";
 import { peekStreamForContent, reconstructStream, isNoRetryFinish } from "./emptyFailover.js";
 import { COMBO_FIRST_BYTE_MS, COMBO_ATTEMPT_TOTAL_MS } from "../config/runtimeConfig.js";
 import { startComboTrace, recordAttempt, finishComboTrace, withTraceHeaders } from "./comboTrace.js";
-import { demoteMember, clearMember, getMemberHealth, orderMembersByHealth, isMemberDemoted } from "./comboHealth.js";
 import {
   getStickyComboModel,
   setStickyComboModel,
@@ -433,13 +432,6 @@ export async function handleComboChat({
       activeStickyModel = getStickyComboModel(comboName, sessionId, models);
     }
 
-    // A demoted member must not be pinned by the session: keeping the sticky model
-    // would re-pay the failure it was demoted for on every turn of that session.
-    if (activeStickyModel && isMemberDemoted(comboName, activeStickyModel)) {
-      log.info("COMBO", `Sticky model ${activeStickyModel} is demoted, not pinning session "${sessionId}"`);
-      activeStickyModel = null;
-    }
-
     if (activeStickyModel) {
       if (isStrict) {
         // Strict Lock: re-use sticky model without invoking System One (0ms, 0 extra tokens)
@@ -514,11 +506,6 @@ export async function handleComboChat({
     }
   }
   
-  // Member health is applied last, on purpose: whichever order the strategy produced
-  // (sticky, smart, round-robin, capability reorder), a member known to be broken for
-  // this combo is tried after the healthy ones instead of being erased.
-  rotatedModels = orderMembersByHealth(rotatedModels, getMemberHealth(comboName));
-
   // Every exit from the loop below goes through done(): it closes the trace entry and
   // stamps the response with what the client actually got and what it cost.
   const trace = startComboTrace();
@@ -528,25 +515,6 @@ export async function handleComboChat({
   let earliestRetryAfter = null;
   let lastStatus = null;
   let requestScopedResult = null;
-
-  // A failure worth demoting on is one that says the member cannot serve requests now:
-  // rate limited ("demote") or unambiguously dead ("disable"). A request-scoped 4xx is
-  // the request's fault, and a 5xx is the provider's outage — neither is this member's
-  // problem, so neither moves it.
-  const noteMemberFailure = (modelStr, severity) => {
-    if (severity !== "demote" && severity !== "disable") return;
-    const entry = demoteMember(comboName, modelStr);
-    if (!entry) return;
-    log.warn("COMBO", `Member ${modelStr} demoted to the back of "${comboName}" (hit ${entry.hits})`);
-    const last = trace.attempts[trace.attempts.length - 1];
-    if (last && last.model === modelStr) last.memberDemoted = true;
-  };
-
-  const noteMemberSuccess = (modelStr) => {
-    if (clearMember(comboName, modelStr)) {
-      log.info("COMBO", `Member ${modelStr} back in order after a success`);
-    }
-  };
 
   for (let i = 0; i < rotatedModels.length; i++) {
     const modelStr = rotatedModels[i];
@@ -631,7 +599,6 @@ export async function handleComboChat({
           }
 
           recordAttempt(trace, modelStr, "ok", attemptStartedAt);
-          noteMemberSuccess(modelStr);
           log.info("COMBO", `Model ${modelStr} succeeded`);
           return done(result, modelStr);
         }
@@ -654,7 +621,6 @@ export async function handleComboChat({
             continue;
           }
           recordAttempt(trace, modelStr, "ok", attemptStartedAt);
-          noteMemberSuccess(modelStr);
           log.info("COMBO", `Model ${modelStr} succeeded${peeked.timedOut ? " (peek deadline; committed)" : ""}`);
           return done(peeked.response, modelStr);
         }
@@ -710,7 +676,7 @@ export async function handleComboChat({
 
       // Check if should fallback to next model
       const { provider } = parseModel(modelStr);
-      const { shouldFallback, cooldownMs, requestScoped, severity } = checkFallbackError(result.status, errorText, 0, provider);
+      const { shouldFallback, cooldownMs, requestScoped } = checkFallbackError(result.status, errorText, 0, provider);
 
       if (!shouldFallback && !requestScoped) {
         recordAttempt(trace, modelStr, "error", attemptStartedAt);
@@ -745,7 +711,6 @@ export async function handleComboChat({
 
       // Fallback to next model
       recordAttempt(trace, modelStr, "error", attemptStartedAt);
-      noteMemberFailure(modelStr, severity);
       lastError = errorText || String(result.status);
       if (!lastStatus) lastStatus = result.status;
       log.warn("COMBO", `Model ${modelStr} failed, trying next`, { status: result.status });

@@ -1,13 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { handleComboChat } from "../../open-sse/services/combo.js";
-import { resetMemberHealth } from "../../open-sse/services/comboHealth.js";
 
 describe("combo credit fallback", () => {
-  // Member health is per-combo and outlives a request: a credit-exhausted member is
-  // demoted (that is the point). Each case here starts from a clean slate so the
-  // declaration order is what the assertions describe.
-  beforeEach(() => resetMemberHealth());
-
   it.each([
     ["You have insufficient credits to make this request.", true],
     ["Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.", true],

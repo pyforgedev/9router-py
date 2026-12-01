@@ -42,6 +42,23 @@ export async function PATCH(request) {
     // Strip protected secrets before any internal handling sets them
     for (const key of PROTECTED_SETTING_KEYS) delete body[key];
 
+    // Auto-recovery window is 1-30 days per provider, or null for manual recovery.
+    // Out-of-range values are rejected, not clamped: silently changing 90 to 30 would
+    // leave the owner believing the account comes back when it does not.
+    if (body.providerStrategies && typeof body.providerStrategies === "object") {
+      for (const [providerId, strategy] of Object.entries(body.providerStrategies)) {
+        const value = strategy?.autoRecoveryDays;
+        if (value === undefined || value === null) continue;
+        const days = Number(value);
+        if (!Number.isInteger(days) || days < 1 || days > 30) {
+          return NextResponse.json(
+            { error: `autoRecoveryDays for ${providerId} must be a whole number from 1 to 30, or null for manual recovery` },
+            { status: 400 }
+          );
+        }
+      }
+    }
+
     // If updating password, hash it
     if (body.newPassword) {
       const settings = await getSettings();

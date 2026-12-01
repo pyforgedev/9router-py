@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const dbMocks = vi.hoisted(() => ({
   getProviderConnections: vi.fn(),
   updateProviderConnection: vi.fn(),
+  // markAccountUnavailable reads the auto-disable kill switch and the per-provider
+  // recovery window from settings.
+  getSettings: vi.fn(async () => ({})),
 }));
 
 vi.mock("@/lib/localDb", () => dbMocks);

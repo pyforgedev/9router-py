@@ -7,7 +7,7 @@ import PropTypes from "prop-types";
 import { Badge, Toggle, Tooltip } from "@/shared/components";
 import CooldownTimer from "./CooldownTimer";
 
-export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null }) {
+export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onEnable, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null }) {
   const [showProxyDropdown, setShowProxyDropdown] = useState(false);
   const [updatingProxy, setUpdatingProxy] = useState(false);
   const proxyDropdownRef = useRef(null);
@@ -165,6 +165,11 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
 
   const getStatusVariant = () => getConnectionStatusVariant(connection.isActive, effectiveStatus);
 
+  // Router-side health, separate from `isActive` (the owner's own switch).
+  const autoDisabled = connection.autoDisabled || null;
+  const autoDisabledActive = Boolean(autoDisabled) && (!autoDisabled.until || new Date(autoDisabled.until).getTime() > Date.now());
+  const demoted = Boolean(connection.demotedAt) && !autoDisabledActive;
+
   const getOneByOneVariant = () => {
     if (!oneByOneStatus) return "default";
     if (oneByOneStatus.state === "success") return "success";
@@ -217,6 +222,24 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <Badge variant="default" size="sm">
               {authLabel}
             </Badge>
+            {autoDisabledActive && (
+              <Badge
+                variant="error"
+                size="sm"
+                title={`${autoDisabled.reason}${autoDisabled.code ? ` (${autoDisabled.code})` : ""} since ${new Date(autoDisabled.at).toLocaleString()} · ${autoDisabled.until ? `recovers ${new Date(autoDisabled.until).toLocaleString()}` : "manual recovery"}`}
+              >
+                {autoDisabled.reason} · disabled
+              </Badge>
+            )}
+            {demoted && (
+              <Badge
+                variant="warning"
+                size="sm"
+                title={`Moved to the back of rotation at ${new Date(connection.demotedAt).toLocaleString()} (rate-limit hit ${connection.rateLimitHits || 1})`}
+              >
+                demoted
+              </Badge>
+            )}
             {hasAnyProxy && (
               <Badge variant={proxyBadgeVariant} size="sm">
                 Proxy
@@ -310,6 +333,16 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
               </button>
             </Tooltip>
           )}
+          {autoDisabledActive && (
+            <button
+              onClick={onEnable}
+              title="Clear the auto-disable and the demotion"
+              className="flex flex-col items-center rounded px-2 py-1 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+            >
+              <span className="material-symbols-outlined text-[18px]">play_arrow</span>
+              <span className="text-[10px] leading-tight">Enable</span>
+            </button>
+          )}
           <button onClick={onEdit} className="flex flex-col items-center rounded px-2 py-1 text-text-muted hover:bg-black/5 hover:text-primary dark:hover:bg-white/5">
             <span className="material-symbols-outlined text-[18px]">edit</span>
             <span className="text-[10px] leading-tight">Edit</span>
@@ -356,6 +389,7 @@ ConnectionRow.propTypes = {
   onMoveUp: PropTypes.func.isRequired,
   onMoveDown: PropTypes.func.isRequired,
   onToggleActive: PropTypes.func.isRequired,
+  onEnable: PropTypes.func.isRequired,
   onUpdateProxy: PropTypes.func,
   onEdit: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,

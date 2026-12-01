@@ -88,6 +88,11 @@ function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMov
 
   const effectiveStatus = connection.testStatus === "unavailable" && !isCooldown ? "active" : connection.testStatus;
 
+  // Router-side health, separate from `isActive` (which is the owner's switch).
+  const autoDisabled = connection.autoDisabled || null;
+  const autoDisabledActive = Boolean(autoDisabled) && (!autoDisabled.until || new Date(autoDisabled.until).getTime() > Date.now());
+  const demoted = Boolean(connection.demotedAt);
+
   const getStatusVariant = () => getConnectionStatusVariant(connection.isActive, effectiveStatus);
 
   const displayName = isOAuth
@@ -118,6 +123,20 @@ function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMov
             <Badge variant={getStatusVariant()} size="sm" dot>
               {connection.isActive === false ? "disabled" : (effectiveStatus || "Unknown")}
             </Badge>
+            {autoDisabledActive && (
+              <Badge
+                variant="error"
+                size="sm"
+                title={`${autoDisabled.reason}${autoDisabled.code ? ` (${autoDisabled.code})` : ""} · since ${new Date(autoDisabled.at).toLocaleString()} · ${autoDisabled.until ? `recovers ${new Date(autoDisabled.until).toLocaleString()}` : "manual recovery"}`}
+              >
+                {autoDisabled.reason} · disabled
+              </Badge>
+            )}
+            {demoted && !autoDisabledActive && (
+              <Badge variant="warning" size="sm" title={`Demoted to the back of rotation at ${new Date(connection.demotedAt).toLocaleString()} (rate-limit hit ${connection.rateLimitHits || 1})`}>
+                demoted
+              </Badge>
+            )}
             {hasAnyProxy && <Badge variant={proxyBadgeVariant} size="sm">Proxy</Badge>}
             {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
             {connection.lastError && connection.isActive !== false && (
@@ -156,6 +175,12 @@ function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMov
               )}
             </div>
           )}
+          {autoDisabledActive && (
+            <button onClick={onEnable} className="flex flex-col items-center px-2 py-1 rounded hover:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" title="Clear the auto-disable and the demotion">
+              <span className="material-symbols-outlined text-[18px]">play_arrow</span>
+              <span className="text-[10px] leading-tight">Enable</span>
+            </button>
+          )}
           <button onClick={onEdit} className="flex flex-col items-center px-2 py-1 rounded hover:bg-black/5 dark:hover:bg-white/5 text-text-muted hover:text-primary">
             <span className="material-symbols-outlined text-[18px]">edit</span>
             <span className="text-[10px] leading-tight">Edit</span>
@@ -186,6 +211,7 @@ ConnectionRow.propTypes = {
   isOAuth: PropTypes.bool.isRequired,
   isFirst: PropTypes.bool.isRequired,
   isLast: PropTypes.bool.isRequired,
+  onEnable: PropTypes.func.isRequired,
   onMoveUp: PropTypes.func.isRequired,
   onMoveDown: PropTypes.func.isRequired,
   onToggleActive: PropTypes.func.isRequired,
@@ -369,6 +395,20 @@ export default function ConnectionsCard({ providerId, isOAuth, loginProviderId =
     });
   };
 
+  // Owner override of the router's own decision: clears autoDisabled and demotedAt.
+  const handleEnable = async (id) => {
+    const res = await fetch(`/api/providers/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "enable" }),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.connection) {
+      setConnections((prev) => prev.map((c) => (c.id === id ? { ...c, ...data.connection } : c)));
+    }
+  };
+
   const handleToggleActive = async (id, isActive) => {
     try {
       const res = await fetch(`/api/providers/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ isActive }) });
@@ -452,6 +492,7 @@ export default function ConnectionsCard({ providerId, isOAuth, loginProviderId =
                   onMoveUp={() => handleSwapPriority(idx, idx - 1)}
                   onMoveDown={() => handleSwapPriority(idx, idx + 1)}
                   onToggleActive={(isActive) => handleToggleActive(conn.id, isActive)}
+                  onEnable={() => handleEnable(conn.id)}
                   onUpdateProxy={(poolId) => handleUpdateProxy(conn.id, poolId)}
                   onEdit={() => { setSelectedConnection(conn); setShowEditModal(true); }}
                   onDelete={() => handleDelete(conn.id)}

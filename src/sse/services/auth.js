@@ -1,6 +1,6 @@
 import { getProviderConnections, validateApiKey, updateProviderConnection, getSettings, getProxyPools } from "@/lib/localDb";
 import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/connectionProxy";
-import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil } from "open-sse/services/accountFallback.js";
+import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil, buildDemotionUpdate, buildAutoDisableUpdate, isAutoDisabled, orderByDemotion } from "open-sse/services/accountFallback.js";
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
 import { getAntigravityQuotaCache, getAntigravityModelQuota } from "./antigravityQuota.js";
@@ -97,6 +97,9 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
     // Filter out model-locked, excluded, and Antigravity quota-exhausted connections.
     const availableConnections = connections.filter(c => {
       if (excludeSet.has(c.id)) return false;
+      // Auto-disabled: the key is dead or the quota is gone. `isActive` stays with the
+      // owner, so this filter is the only place the router reads that state.
+      if (isAutoDisabled(c)) return false;
       if (isModelLockActive(c, model)) return false;
       const enabled = c.providerSpecificData?.enabledModels;
       if (providerId === "codex" && Array.isArray(enabled) && enabled.length && requestedModel && !enabled.includes(requestedModel)) return false;
@@ -151,6 +154,11 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
       return null;
     }
 
+    // Demoted accounts sink below every account that was not demoted, and keep their
+    // relative order among themselves. Runs before the strategy so fill-first and
+    // round-robin both inherit it.
+    const orderedConnections = orderByDemotion(availableConnections);
+
     const settings = await getSettings();
     // Per-provider strategy overrides global setting
     const providerOverride = (settings.providerStrategies || {})[providerId] || {};
@@ -159,7 +167,7 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
     let connection;
     // Pin to preferred connection if specified and available
     if (preferredConnectionId) {
-      connection = availableConnections.find((c) => c.id === preferredConnectionId);
+      connection = orderedConnections.find((c) => c.id === preferredConnectionId);
       if (connection) {
         log.info("AUTH", `${provider} | pinned to ${connection.id?.slice(0, 8)} (${connection.name || connection.email || "unnamed"})`);
       }
@@ -170,7 +178,7 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
       const stickyLimit = providerOverride.stickyRoundRobinLimit || settings.stickyRoundRobinLimit || 3;
 
       // Sort by lastUsed (most recent first) to find current candidate
-      const byRecency = [...availableConnections].sort((a, b) => {
+      const byRecency = [...orderedConnections].sort((a, b) => {
         if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
         if (!a.lastUsedAt) return 1;
         if (!b.lastUsedAt) return -1;
@@ -190,7 +198,7 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
         });
       } else {
         // Pick the least recently used (excluding current if possible)
-        const sortedByOldest = [...availableConnections].sort((a, b) => {
+        const sortedByOldest = [...orderedConnections].sort((a, b) => {
           if (!a.lastUsedAt && !b.lastUsedAt) return (a.priority || 999) - (b.priority || 999);
           if (!a.lastUsedAt) return -1;
           if (!b.lastUsedAt) return 1;
@@ -207,7 +215,7 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
       }
     } else {
       // Default: fill-first (already sorted by priority in getProviderConnections)
-      connection = availableConnections[0];
+      connection = orderedConnections[0];
     }
 
     const resolvedProxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
@@ -265,7 +273,7 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   const githubResetAtMs = githubMonthlyResetMs(status, errorText, provider);
 
   // Provider-specific precise cooldown (e.g. codex usage_limit_reached resets_at) overrides backoff
-  let shouldFallback, cooldownMs, newBackoffLevel;
+  let shouldFallback, cooldownMs, newBackoffLevel, severity = "cooldown", disableReason = null;
   if (githubResetAtMs) {
     shouldFallback = true;
     cooldownMs = githubResetAtMs - Date.now();
@@ -278,15 +286,42 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
       : Math.min(resetsAtMs - Date.now(), MAX_RATE_LIMIT_COOLDOWN_MS);
     newBackoffLevel = 0;
   } else {
-    ({ shouldFallback, cooldownMs, newBackoffLevel } = checkFallbackError(status, errorText, backoffLevel, resolveProviderId(provider)));
+    ({ shouldFallback, cooldownMs, newBackoffLevel, severity, disableReason } = checkFallbackError(status, errorText, backoffLevel, resolveProviderId(provider)));
   }
   if (!shouldFallback) return { shouldFallback: false, cooldownMs: 0 };
 
   const reason = typeof errorText === "string" ? errorText.slice(0, 200) : "Provider error";
   const lockUpdate = buildModelLockUpdate(githubResetAtMs ? null : model, cooldownMs);
 
+  // Account-level decision. Three outcomes: cooldown only (as before), demote (move
+  // to the back, keep using it), disable (stop being a candidate).
+  //
+  // The second 429 is the disable trigger, and this very model lock is the proof
+  // that a rotation actually happened: two requests racing on the same account both
+  // see the lock inactive, so only a 429 that arrives after the lock expired counts
+  // as a fresh hit. Without that guard a parallel burst disables an account on what
+  // is really one episode.
+  const settings = await getSettings();
+  const providerId = resolveProviderId(provider);
+  const autoDisableOnRateLimit = settings.autoDisableOnRateLimit !== false;
+  const recoveryDays = resolveAutoRecoveryDays(settings, providerId);
+  const previousHits = conn?.rateLimitHits || 0;
+  const isSecondHit = severity === "demote" && previousHits >= 1 && !isModelLockActive(conn, model || null);
+
+  let disableReasonFinal = null;
+  if (severity === "disable") disableReasonFinal = disableReason || "blocked";
+  else if (isSecondHit && autoDisableOnRateLimit) disableReasonFinal = "rate-limit x2";
+
+  const stateUpdate = {};
+  if (disableReasonFinal) {
+    Object.assign(stateUpdate, buildAutoDisableUpdate({ code: status, reason: disableReasonFinal, days: recoveryDays }));
+  } else if (severity === "demote") {
+    Object.assign(stateUpdate, buildDemotionUpdate(Date.now(), previousHits));
+  }
+
   await updateProviderConnection(connectionId, {
     ...lockUpdate,
+    ...stateUpdate,
     testStatus: "unavailable",
     lastError: reason,
     errorCode: status,
@@ -297,6 +332,11 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   const lockKey = Object.keys(lockUpdate)[0];
   const connName = conn?.displayName || conn?.name || conn?.email || connectionId.slice(0, 8);
   log.warn("AUTH", `${connName} locked ${lockKey} for ${Math.round(cooldownMs / 1000)}s [${status}]`);
+  if (disableReasonFinal) {
+    log.warn("AUTH", `${connName} auto-disabled (${disableReasonFinal})${recoveryDays > 0 ? `, recovers in ${recoveryDays}d` : ", manual recovery"}`);
+  } else if (severity === "demote") {
+    log.info("AUTH", `${connName} demoted to the back of rotation (hit ${previousHits + 1})`);
+  }
 
   if (provider && status && reason) {
     console.error(`❌ ${provider} [${status}]: ${reason}`);
@@ -320,7 +360,7 @@ export async function clearAccountError(connectionId, currentConnection, model =
   const now = Date.now();
   const allLockKeys = Object.keys(conn).filter(k => k.startsWith("modelLock_"));
 
-  if (!conn.testStatus && !conn.lastError && allLockKeys.length === 0) return;
+  if (!conn.testStatus && !conn.lastError && allLockKeys.length === 0 && !conn.demotedAt && !conn.rateLimitHits) return;
 
   // Keys to clear: current model's lock + all expired locks
   const keysToClear = allLockKeys.filter(k => {
@@ -340,6 +380,11 @@ export async function clearAccountError(connectionId, currentConnection, model =
   });
 
   const clearObj = Object.fromEntries(keysToClear.map(k => [k, null]));
+
+  // A success is the only thing that un-demotes: the account earned its place back.
+  if (conn.demotedAt || conn.rateLimitHits) {
+    Object.assign(clearObj, { demotedAt: null, rateLimitHits: 0, lastRateLimitAt: null });
+  }
 
   // Only reset error state if no active locks remain
   if (remainingActiveLocks.length === 0) {
@@ -380,4 +425,19 @@ export function extractApiKey(request) {
 export async function isValidApiKey(apiKey) {
   if (!apiKey) return false;
   return await validateApiKey(apiKey);
+}
+
+/**
+ * Auto-recovery window for a provider, in days. 0 means "manual": the account stays
+ * disabled until the owner enables it. Default 30 days, per provider 1-30, and the
+ * value is read at disable time — changing the setting never rewrites an existing
+ * `until`.
+ */
+export function resolveAutoRecoveryDays(settings, providerId) {
+  const raw = settings?.providerStrategies?.[providerId]?.autoRecoveryDays;
+  if (raw === null) return 0;
+  const days = Number(raw);
+  if (raw === undefined || raw === "" || Number.isNaN(days)) return 30;
+  if (days < 1 || days > 30) return 30;
+  return Math.round(days);
 }

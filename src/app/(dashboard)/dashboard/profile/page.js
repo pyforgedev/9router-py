@@ -388,6 +388,19 @@ export default function ProfilePage() {
     }
   };
 
+  const updateAutoDisableOnRateLimit = async (enabled) => {
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ autoDisableOnRateLimit: enabled }),
+      });
+      if (res.ok) setSettings((prev) => ({ ...prev, autoDisableOnRateLimit: enabled }));
+    } catch (err) {
+      console.error("Failed to update auto-disable setting:", err);
+    }
+  };
+
   const updateFallbackStrategy = async (strategy) => {
     try {
       const res = await fetch("/api/settings", {
@@ -1714,6 +1727,22 @@ export default function ProfilePage() {
                 />
               </div>
             )}
+
+            {/* Kill switch for the 429 path only: a dead key or an exhausted quota is
+                disabled either way, because waiting will not fix those. */}
+            <div className="flex items-start sm:items-center justify-between gap-4 pt-4 border-t border-border/50">
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm sm:text-base">Auto-disable on rate limit</p>
+                <p className="text-xs sm:text-sm text-text-muted">
+                  Disable an account that hits a second 429 after being rotated back up. Off means it is only demoted.
+                </p>
+              </div>
+              <Toggle
+                checked={settings.autoDisableOnRateLimit !== false}
+                onChange={() => updateAutoDisableOnRateLimit(settings.autoDisableOnRateLimit === false)}
+                disabled={loading}
+              />
+            </div>
 
             {/* Combo Round Robin */}
             <div className="flex items-start sm:items-center justify-between gap-4 pt-4 border-t border-border/50">

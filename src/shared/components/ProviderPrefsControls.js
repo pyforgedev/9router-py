@@ -29,7 +29,7 @@ export default function ProviderPrefsControls({ providerId, className = "" }) {
   };
 
   const buttonClass =
-    "flex size-[26px] items-center justify-center rounded-[7px] transition-colors";
+    "flex size-[22px] items-center justify-center rounded-[6px] transition-colors";
 
   return (
     <div
@@ -52,7 +52,7 @@ export default function ProviderPrefsControls({ providerId, className = "" }) {
         }`}
       >
         <span
-          className="material-symbols-outlined text-[16px]"
+          className="material-symbols-outlined text-[15px]"
           style={isPinned ? { fontVariationSettings: "'FILL' 1" } : undefined}
         >
           push_pin
@@ -70,7 +70,7 @@ export default function ProviderPrefsControls({ providerId, className = "" }) {
             : "text-text-muted hover:bg-black/5 hover:text-text-main dark:hover:bg-white/10"
         }`}
       >
-        <span className="material-symbols-outlined text-[16px]">
+        <span className="material-symbols-outlined text-[15px]">
           {isHidden ? "visibility" : "visibility_off"}
         </span>
       </button>

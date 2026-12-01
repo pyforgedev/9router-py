@@ -49,7 +49,14 @@ function getStatusDisplay(connected, error, errorCode) {
     );
   }
   if (parts.length === 0) {
-    return <span className="text-text-muted">No connections</span>;
+    return (
+      <span
+        className="whitespace-nowrap text-[11px] leading-4 text-text-muted"
+        title="No connections"
+      >
+        None
+      </span>
+    );
   }
   return parts;
 }
@@ -885,7 +892,7 @@ function ProviderCard({ providerId, provider, stats, authType, onToggle }) {
               )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <ProviderPrefsControls providerId={providerId} />
             {/* Slot toggle selalu ada supaya kolom kanan lurus di semua kartu. */}
             <div
@@ -1015,7 +1022,7 @@ function ApiKeyProviderCard({
               )}
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <ProviderPrefsControls providerId={providerId} />
             {/* Slot toggle selalu ada supaya kolom kanan lurus di semua kartu. */}
             <div

@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "./MaterialIcon";
 import { cn } from "@/shared/utils/cn";
 
 const variants = {
@@ -44,13 +45,13 @@ export default function Button({
       {...props}
     >
       {loading ? (
-        <span className={cn("material-symbols-outlined animate-spin", size === "xs" ? "text-[14px]" : "text-[18px]")}>progress_activity</span>
+        <MaterialIcon name="progress_activity" size={size === "xs" ? 14 : 18} className="animate-spin" />
       ) : icon ? (
-        <span className={cn("material-symbols-outlined", size === "xs" ? "text-[14px]" : "text-[18px]")}>{icon}</span>
+        <MaterialIcon name={icon} size={size === "xs" ? 14 : 18} />
       ) : null}
       {children}
       {iconRight && !loading && (
-        <span className={cn("material-symbols-outlined", size === "xs" ? "text-[14px]" : "text-[18px]")}>{iconRight}</span>
+        <MaterialIcon name={iconRight} size={size === "xs" ? 14 : 18} />
       )}
     </button>
   );

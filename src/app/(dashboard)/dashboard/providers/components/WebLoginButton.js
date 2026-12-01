@@ -1,5 +1,7 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Modal } from "@/shared/components";
@@ -204,7 +206,7 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
                 disabled={busy}
                 className="flex items-center gap-1 text-xs text-primary hover:underline disabled:opacity-50"
               >
-                <span className="material-symbols-outlined text-[14px]">add</span>
+                <MaterialIcon name="add" size={14} />
                 {translate("New profile")}
               </button>
             </div>
@@ -221,10 +223,10 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
                       selected ? "border-primary ring-1 ring-primary" : "hover:border-accent/60"
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[18px] text-text-muted">{profileIcon(name)}</span>
+                    <MaterialIcon name={profileIcon(name)} size={18} className="text-text-muted" />
                     <span className="min-w-0 flex-1 truncate">{name}</span>
                     {selected && (
-                      <span className="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+                      <MaterialIcon name="check_circle" size={16} className="text-primary" />
                     )}
                   </button>
                 );
@@ -236,13 +238,13 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
             <div className="rounded border border-accent/20 bg-sidebar/50 p-3">
               {phase === "success" ? (
                 <div className="flex items-center gap-2 text-sm font-medium text-green-400">
-                  <span className="material-symbols-outlined text-[18px]">check_circle</span>
+                  <MaterialIcon name="check_circle" size={18} />
                   ✓ {message || translate("Connection saved")}
                 </div>
               ) : phase === "error" ? (
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 text-sm font-medium text-yellow-400">
-                    <span className="material-symbols-outlined text-[18px]">error</span>
+                    <MaterialIcon name="error" size={18} />
                     {translate("Login failed")}
                   </div>
                   {message && <p className="pl-6 text-xs text-red-500 break-words">{message}</p>}
@@ -259,9 +261,7 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
                           done ? "text-green-400" : active ? "text-primary" : "text-text-muted opacity-50"
                         }`}
                       >
-                        <span className={`material-symbols-outlined text-[18px] ${active ? "animate-pulse" : ""}`}>
-                          {done ? "check_circle" : stage.icon}
-                        </span>
+                        <MaterialIcon name={done ? "check_circle" : stage.icon} size={18} className={active ? "animate-pulse" : ""} />
                         {translate(stage.label)}
                       </li>
                     );

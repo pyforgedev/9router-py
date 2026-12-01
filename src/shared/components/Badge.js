@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "./MaterialIcon";
 import { cn } from "@/shared/utils/cn";
 
 const variants = {
@@ -49,7 +50,7 @@ export default function Badge({
           )}
         />
       )}
-      {icon && <span className="material-symbols-outlined text-[14px]">{icon}</span>}
+      {icon && <MaterialIcon name={icon} size={14} />}
       {children}
     </span>
   );

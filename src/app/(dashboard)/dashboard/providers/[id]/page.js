@@ -10,6 +10,7 @@ import { OAUTH_PROVIDERS, APIKEY_PROVIDERS, FREE_PROVIDERS, FREE_TIER_PROVIDERS,
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { useNotificationStore } from "@/store/notificationStore";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { translate } from "@/i18n/runtime";
 import { fetchSuggestedModels } from "@/shared/utils/providerModelsFetcher";
@@ -28,6 +29,13 @@ import AutoPingScheduleModal from "./AutoPingScheduleModal";
 import WebLoginButton, { WEB_LOGIN_PROVIDERS } from "../components/WebLoginButton.js";
 import MinimaxLeaseButton from "../components/MinimaxLeaseButton.js";
 import { getScheduleSlotLabels } from "@/shared/services/quotaPingSchedule";
+import MaterialIcon from "@/shared/components/MaterialIcon";
+
+// Toasts for these handlers. The store is usable outside React, so no hook plumbing needed.
+const toastError = (message) => useNotificationStore.getState().error(String(message));
+const toastSuccess = (message) => useNotificationStore.getState().success(String(message));
+const toastInfo = (message) => useNotificationStore.getState().info(String(message));
+
 
 const ONE_BY_ONE_DELAY_MS = 1000;
 
@@ -576,7 +584,7 @@ export default function ProviderDetailPage() {
         await fetchAliases();
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to set alias");
+        toastError(data.error || "Failed to set alias");
       }
     } catch (error) {
       console.log("Error setting alias:", error);
@@ -610,7 +618,7 @@ export default function ProviderDetailPage() {
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("customModelChanged"));
       } else {
         const data = await res.json();
-        alert(data.error || "Failed to add custom model");
+        toastError(data.error || "Failed to add custom model");
       }
     } catch (error) {
       console.log("Error adding custom model:", error);
@@ -635,7 +643,7 @@ export default function ProviderDetailPage() {
     if (importingQoderModels) return;
     const activeConnection = connections.find((conn) => conn.isActive !== false);
     if (!activeConnection) {
-      alert(translate("Please add an active Qoder connection first"));
+      toastError(translate("Please add an active Qoder connection first"));
       return;
     }
 
@@ -644,12 +652,12 @@ export default function ProviderDetailPage() {
       const res = await fetch(`/api/providers/${activeConnection.id}/models`);
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || translate("Failed to fetch models"));
+        toastError(data.error || translate("Failed to fetch models"));
         return;
       }
       const models = data.models || [];
       if (models.length === 0) {
-        alert(translate("No models returned"));
+        toastError(translate("No models returned"));
         return;
       }
 
@@ -669,7 +677,7 @@ export default function ProviderDetailPage() {
         }
         await fetchCustomModels();
         window.dispatchEvent(new CustomEvent("customModelChanged"));
-        alert(translate("Successfully updated") + ` ${models.length} ` + translate("models"));
+        toastSuccess(translate("Successfully updated") + ` ${models.length} ` + translate("models"));
         return;
       }
 
@@ -693,13 +701,13 @@ export default function ProviderDetailPage() {
       }
       
       if (importedCount === 0) {
-        alert(translate("All models already exist, no new models added"));
+        toastSuccess(translate("All models already exist, no new models added"));
       } else {
-        alert(translate("Successfully added") + ` ${importedCount} ` + translate("models"));
+        toastSuccess(translate("Successfully added") + ` ${importedCount} ` + translate("models"));
       }
     } catch (error) {
       console.log("Error importing Qoder models:", error);
-      alert(translate("Error fetching models") + ": " + error.message);
+      toastError(translate("Error fetching models") + ": " + error.message);
     } finally {
       setImportingQoderModels(false);
     }
@@ -710,7 +718,7 @@ export default function ProviderDetailPage() {
     if (importingClineModels) return;
     const activeConnection = connections.find((conn) => conn.isActive !== false);
     if (!activeConnection) {
-      alert(translate("Please add an active Cline connection first"));
+      toastError(translate("Please add an active Cline connection first"));
       return;
     }
     setImportingClineModels(true);
@@ -718,12 +726,12 @@ export default function ProviderDetailPage() {
       const res = await fetch(`/api/providers/${activeConnection.id}/models`);
       const data = await res.json();
       if (!res.ok) {
-        alert(data.error || translate("Failed to fetch models"));
+        toastError(data.error || translate("Failed to fetch models"));
         return;
       }
       const models = data.models || [];
       if (models.length === 0) {
-        alert(translate("No models returned"));
+        toastError(translate("No models returned"));
         return;
       }
       let importedCount = 0;
@@ -740,13 +748,13 @@ export default function ProviderDetailPage() {
         importedCount += 1;
       }
       if (importedCount === 0) {
-        alert(translate("All models already exist, no new models added"));
+        toastSuccess(translate("All models already exist, no new models added"));
       } else {
-        alert(translate("Successfully added") + ` ${importedCount} ` + translate("models"));
+        toastSuccess(translate("Successfully added") + ` ${importedCount} ` + translate("models"));
       }
     } catch (error) {
       console.log("Error importing Cline models:", error);
-      alert(translate("Error fetching models") + ": " + error.message);
+      toastError(translate("Error fetching models") + ": " + error.message);
     } finally {
       setImportingClineModels(false);
     }
@@ -830,6 +838,9 @@ export default function ProviderDetailPage() {
           await sleep(ONE_BY_ONE_DELAY_MS);
         }
       }
+      const total = connections.length;
+      if (failed > 0) toastError(`${passed}/${total} passed, ${failed} failed`);
+      else toastSuccess(`All ${total} connections passed`);
     } finally {
       setOneByOneCurrentConnectionId(null);
       setOneByOneRunning(false);
@@ -855,11 +866,15 @@ export default function ProviderDetailPage() {
           ? { state: "success", error: null }
           : { state: "failed", error: data.error || null },
       }));
+      const label = connection.name || connection.email || connection.id;
+      if (data.valid) toastSuccess(`${label} passed`);
+      else toastError(`${label} failed${data.error ? `: ${data.error}` : ""}`);
     } catch (error) {
       setOneByOneResults((prev) => ({
         ...prev,
         [connection.id]: { state: "failed", error: error.message || "Test failed" },
       }));
+      toastError(`${connection.name || connection.id} failed: ${error.message || "test error"}`);
     } finally {
       setTestingConnectionIds((prev) => {
         const next = new Set(prev);
@@ -914,7 +929,7 @@ export default function ProviderDetailPage() {
         }
         setConnections(prev => prev.filter(c => !idsToDelete.includes(c.id)));
         setSelectedConnectionIds([]);
-        if (failed > 0) alert(`Deleted ${idsToDelete.length - failed} connection(s), ${failed} failed.`);
+        if (failed > 0) toastError(`Deleted ${idsToDelete.length - failed} connection(s), ${failed} failed.`);
       }
     });
   };
@@ -1083,7 +1098,7 @@ export default function ProviderDetailPage() {
           failed += 1;
         }
       }
-      if (failed > 0) alert(`Updated with ${failed} failed request(s).`);
+      if (failed > 0) toastError(`Updated with ${failed} failed request(s).`);
       await fetchConnections();
       setShowBulkProxyModal(false);
     } finally {
@@ -1099,7 +1114,7 @@ export default function ProviderDetailPage() {
   const handleApplyOneToOne = () => {
     const activePools = proxyPools.filter((p) => p.isActive === true);
     if (activePools.length === 0) {
-      alert("No active proxy pools available.");
+      toastError("No active proxy pools available.");
       return;
     }
     const targets = connections.map((c, i) => ({
@@ -1186,7 +1201,7 @@ export default function ProviderDetailPage() {
             disabled={bulkUpdatingProxy || activePools.length === 0}
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span className="material-symbols-outlined text-text-muted text-[18px]">sync_alt</span>
+            <MaterialIcon name="sync_alt" size={18} className="text-text-muted" />
             <span className="text-sm text-text-main">One-to-one (rotate)</span>
           </button>
           <button
@@ -1194,7 +1209,7 @@ export default function ProviderDetailPage() {
             disabled={bulkUpdatingProxy}
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span className="material-symbols-outlined text-text-muted text-[18px]">link_off</span>
+            <MaterialIcon name="link_off" size={18} className="text-text-muted" />
             <span className="text-sm text-text-main">None (unbind all)</span>
           </button>
           {proxyPools.map((pool) => (
@@ -1204,7 +1219,7 @@ export default function ProviderDetailPage() {
               disabled={bulkUpdatingProxy || pool.isActive !== true}
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-text-muted text-[18px]">lan</span>
+              <MaterialIcon name="lan" size={18} className="text-text-muted" />
               <span className="truncate text-sm text-text-main">{pool.name}</span>
               {pool.isActive !== true && (
                 <span className="text-[10px] text-text-muted">(inactive)</span>
@@ -1383,9 +1398,7 @@ export default function ProviderDetailPage() {
             disabled={importingQoderModels}
             className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-blue-500/40 px-3 py-2 text-xs text-blue-600 dark:text-blue-400 transition-colors hover:border-blue-500 hover:bg-blue-500/5 sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <span className="material-symbols-outlined text-sm" style={importingQoderModels ? { animation: "spin 1s linear infinite" } : undefined}>
-              {importingQoderModels ? "progress_activity" : "download"}
-            </span>
+            <MaterialIcon name={importingQoderModels ? "progress_activity" : "download"} size={14} className={importingQoderModels ? "animate-spin" : ""} />
             {importingQoderModels ? translate("Fetching...") : translate("Fetch Qoder Models")}
           </button>
         )}
@@ -1397,9 +1410,7 @@ export default function ProviderDetailPage() {
             disabled={importingClineModels}
             className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-blue-500/40 px-3 py-2 text-xs text-blue-600 dark:text-blue-400 transition-colors hover:border-blue-500 hover:bg-blue-500/5 sm:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <span className="material-symbols-outlined text-sm" style={importingClineModels ? { animation: "spin 1s linear infinite" } : undefined}>
-              {importingClineModels ? "progress_activity" : "download"}
-            </span>
+            <MaterialIcon name={importingClineModels ? "progress_activity" : "download"} size={14} className={importingClineModels ? "animate-spin" : ""} />
             {importingClineModels ? translate("Fetching...") : translate("Import from /models")}
           </button>
         )}
@@ -1428,7 +1439,7 @@ export default function ProviderDetailPage() {
                     className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-black/10 dark:border-white/10 text-xs text-text-muted hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-colors"
                     title={`${m.name} · ${(m.contextLength / 1000).toFixed(0)}k ctx`}
                   >
-                    <span className="material-symbols-outlined text-[13px]">add</span>
+                    <MaterialIcon name="add" size={13} />
                     {m.id.split("/").pop()}
                   </button>
                 ))}
@@ -1730,8 +1741,12 @@ export default function ProviderDetailPage() {
                   disabled={oneByOneRunning}
                   className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2 disabled:opacity-50"
                 >
-                  <Icon name={oneByOneRunning ? "loader-2" : "refresh-cw"} size={14} />
-                  {oneByOneRunning ? "Testing" : "Test One-by-One"}
+                  <Icon
+                    name="refresh-cw"
+                    size={14}
+                    className={oneByOneRunning ? "animate-spin text-primary" : "text-success"}
+                  />
+                  {oneByOneRunning ? "Testing..." : "Test One-by-One"}
                 </button>
               )}
               {oneByOneRunning && (
@@ -1760,7 +1775,7 @@ export default function ProviderDetailPage() {
             <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border bg-surface-2/30 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <div className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-muted">
-                  <span className="material-symbols-outlined text-[18px]">{isOAuth ? "lock" : "key"}</span>
+                  <MaterialIcon name={isOAuth ? "lock" : "key"} size={18} />
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm text-text-muted">
@@ -1869,7 +1884,7 @@ export default function ProviderDetailPage() {
                         onClick={handleBulkDelete}
                         className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-danger transition-colors hover:bg-danger/10"
                       >
-                        <span className="material-symbols-outlined text-xs">delete</span>
+                        <MaterialIcon name="delete" size={12} />
                         Remove
                       </button>
                     </div>
@@ -2181,6 +2196,8 @@ export default function ProviderDetailPage() {
           onClose={() => setShowAddCustomModel(false)}
         />
       )}
+
+
 
       {providerId === "codex" && (
         <BulkImportCodexModal

@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "./MaterialIcon";
 import { cn } from "@/shared/utils/cn";
 
 export default function Card({
@@ -38,7 +39,7 @@ export default function Card({
           <div className="flex items-center gap-3">
             {icon && (
               <div className="p-2 rounded-[10px] bg-bg text-text-muted">
-                <span className="material-symbols-outlined text-[20px]">{icon}</span>
+                <MaterialIcon name={icon} size={20} />
               </div>
             )}
             <div>

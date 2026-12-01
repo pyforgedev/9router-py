@@ -3,6 +3,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* varian tambahan: tiga kartu provider sebaris saat area konten cukup. pakai @custom-variant agar .container tidak ikut berubah */
+@custom-variant grid3 (@media (min-width: 1150px));
+
 /* Hide icon ligature text until font is ready */
 .material-symbols-outlined { opacity: 0; }
 .fonts-loaded .material-symbols-outlined { opacity: 1; transition: opacity .12s ease-out; }

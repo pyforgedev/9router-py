@@ -640,7 +640,7 @@ export default function ProvidersPage() {
             </span>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 grid3:grid-cols-3">
             {[...compatibleProviders, ...anthropicCompatibleProviders].map((info) =>
               renderProviderCard("custom", info),
             )}
@@ -660,7 +660,7 @@ export default function ProvidersPage() {
               {pinnedCards.length}
             </span>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 grid3:grid-cols-3">
             {pinnedCards}
           </div>
         </div>
@@ -695,7 +695,7 @@ export default function ProvidersPage() {
             </button>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 grid3:grid-cols-3">
           {oauthEntries.map((entry) => renderProviderCard("oauth", entry))}
         </div>
       </div>
@@ -727,7 +727,7 @@ export default function ProvidersPage() {
             {testingMode === "free" ? "Testing..." : "Test All"}
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 grid3:grid-cols-3">
           {/* Dual-auth (e.g. kiro) dihitung lewat dualAuthTypes di dalam pembangun. */}
           {freeEntries.map((entry) => renderProviderCard("free", entry))}
           {freeTierEntries.map((entry) => renderProviderCard("freeTier", entry))}
@@ -761,7 +761,7 @@ export default function ProvidersPage() {
             {testingMode === "apikey" ? "Testing..." : "Test All"}
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 grid3:grid-cols-3">
           {visibleApikeyEntries.map((entry) => renderProviderCard("apikey", entry))}
           {webCookieEntries.map((entry) => renderProviderCard("webCookie", entry))}
         </div>

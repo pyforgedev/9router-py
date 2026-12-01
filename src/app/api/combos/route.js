@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCombos, createCombo, getComboByName } from "@/lib/localDb";
 import { getAllComboTraces } from "open-sse/services/comboTrace.js";
+import { getAllMemberHealth } from "open-sse/services/comboHealth.js";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export async function GET() {
     const combos = await getCombos();
     // Traces ride along with the list: they are per-request observations of what the
     // router did, not combo configuration, and die with the process.
-    return NextResponse.json({ combos, traces: getAllComboTraces() });
+    return NextResponse.json({ combos, traces: getAllComboTraces(), memberHealth: getAllMemberHealth() });
   } catch (error) {
     console.log("Error fetching combos:", error);
     return NextResponse.json({ error: "Failed to fetch combos" }, { status: 500 });

@@ -89,6 +89,7 @@ export default function ProviderDetailPage() {
   const [liveModelsError, setLiveModelsError] = useState(null);
   const [kiloFreeModels, setKiloFreeModels] = useState([]);
   const [disabledModelIds, setDisabledModelIds] = useState([]);
+  const [modelSearch, setModelSearch] = useState("");
   const [confirmState, setConfirmState] = useState(null);
   const [showAgRiskModal, setShowAgRiskModal] = useState(false);
   const [oneByOneRunning, setOneByOneRunning] = useState(false);
@@ -1082,7 +1083,7 @@ export default function ProviderDetailPage() {
   const isSelected = (connectionId) => selectedConnectionIds.includes(connectionId);
 
   const connectionsList = (
-    <div className="flex min-w-0 flex-col divide-y divide-black/[0.03] dark:divide-white/[0.03] max-h-[500px] overflow-y-auto pr-1">
+    <div className="flex max-h-[500px] min-w-0 flex-col gap-2.5 overflow-y-auto pr-1">
       {connections
         .map((conn, index) => (
           <div key={conn.id} className="flex min-w-0 items-stretch">
@@ -1091,7 +1092,8 @@ export default function ProviderDetailPage() {
                 type="checkbox"
                 checked={isSelected(conn.id)}
                 onChange={() => toggleSelectConnection(conn.id)}
-                className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                aria-label={`Select ${conn.name || conn.id}`}
+                className="size-4 rounded border-border"
               />
             </div>
             <div className="flex-1 min-w-0">
@@ -1231,6 +1233,7 @@ export default function ProviderDetailPage() {
           onDeleteCustomModel={(modelId) => handleDeleteCustomModel(modelId, "llm", providerStorageAlias)}
           connections={connections}
           isAnthropic={isAnthropicCompatible}
+          searchQuery={modelSearch}
         />
       );
     }
@@ -1241,8 +1244,11 @@ export default function ProviderDetailPage() {
       ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
     ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; });
     const disabledSet = new Set(disabledModelIds);
-    const displayModels = allModels.filter((m) => !disabledSet.has(m.id));
-    const disabledDisplayModels = allModels.filter((m) => disabledSet.has(m.id));
+    const query = modelSearch.trim().toLowerCase();
+    const matchesSearch = (id, name) =>
+      !query || String(id).toLowerCase().includes(query) || String(name || "").toLowerCase().includes(query);
+    const displayModels = allModels.filter((m) => !disabledSet.has(m.id) && matchesSearch(m.id, m.name));
+    const disabledDisplayModels = allModels.filter((m) => disabledSet.has(m.id) && matchesSearch(m.id, m.name));
     const customModelRows = getProviderCustomModelRows({
       customModels,
       modelAliases,
@@ -1252,9 +1258,9 @@ export default function ProviderDetailPage() {
     });
 
     return (
-      <div className="flex flex-wrap gap-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {/* Custom models first */}
-        {customModelRows.map((model) => (
+        {customModelRows.filter((model) => matchesSearch(model.id, model.name)).map((model) => (
           <ModelRow
             key={`${model.source}-${model.fullModel}`}
             model={{ id: model.id, name: model.name }}
@@ -1306,15 +1312,6 @@ export default function ProviderDetailPage() {
             />
           );
         })}
-
-        {/* Add model button — inline, same style as model chips */}
-        <button
-          onClick={() => setShowAddCustomModel(true)}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-primary/40 px-3 py-2 text-xs text-primary transition-colors hover:border-primary hover:bg-primary/5 sm:w-auto"
-        >
-          <span className="material-symbols-outlined text-sm">add</span>
-          Add Model
-        </button>
 
         {/* Import Qoder models button — only show for qoder/qoder-cn provider */}
         {(providerId === "qoder" || providerId === "qoder-cn") && connections.some((conn) => conn.isActive !== false) && (
@@ -1431,265 +1428,280 @@ export default function ProviderDetailPage() {
     return getProviderIconSrc(providerInfo.id);
   };
 
+  const compatibleApiMode = isAnthropicCompatible ? "Messages API" : (providerNode?.apiType === "responses" ? "Responses API" : "Chat Completions");
+  const compatibleEndpoint = `${(providerNode?.baseUrl || "").replace(/\/$/, "")}/${isAnthropicCompatible ? "messages" : (providerNode?.apiType === "responses" ? "responses" : "chat/completions")}`;
+  const providerKeyUrl = providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website;
+  // customModels holds every provider's custom models; only the rows that belong to this
+  // node are counted, and only llm rows are listed — the badge has to match the list.
+  const compatibleModelRows = isCompatible
+    ? getProviderCustomModelRows({
+        customModels,
+        modelAliases,
+        providerAlias: providerStorageAlias,
+        builtInModels: models,
+        type: "llm",
+      })
+    : [];
+  const activeModelCount = isCompatible
+    ? compatibleModelRows.length
+    : models.filter((m) => !disabledModelIds.includes(m.id)).length;
+
   return (
     <div className="flex min-w-0 flex-col gap-6 px-1 sm:gap-8 sm:px-0">
-      {/* Header */}
+      {/* Provider overview: identity, endpoint and provider actions in one card */}
       <div className="min-w-0">
         <Link
           href="/dashboard/providers"
-          className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary transition-colors mb-4"
+          className="mb-4 inline-flex items-center gap-1 text-xs font-medium text-text-muted transition-colors hover:text-text-main"
         >
-          <span className="material-symbols-outlined text-lg">arrow_back</span>
+          <span className="material-symbols-outlined text-base">arrow_back</span>
           Back to Providers
         </Link>
-        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-          <div
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg"
-            style={{ backgroundColor: `${providerInfo.color}15` }}
-          >
-            {headerImgError || !getHeaderIconPath() ? (
-              <span className="text-sm font-bold" style={{ color: providerInfo.color }}>
-                {providerInfo.textIcon || providerInfo.id.slice(0, 2).toUpperCase()}
-              </span>
-            ) : (
-              <Image
-                src={getHeaderIconPath()}
-                alt={providerInfo.name}
-                width={48}
-                height={48}
-                className="max-h-12 max-w-12 rounded-lg object-contain"
-                sizes="48px"
-                onError={() => {
-                  markProviderIconMissing(providerInfo.id);
-                  setHeaderImgError(true);
-                }}
-              loading="lazy"
-              decoding="async"
-              />
-            )}
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{providerInfo.name}</h1>
-              {(providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website) && (
+
+        <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div
+                className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border"
+                style={{ backgroundColor: `${providerInfo.color}15` }}
+              >
+                {headerImgError || !getHeaderIconPath() ? (
+                  <span className="text-sm font-bold" style={{ color: providerInfo.color }}>
+                    {providerInfo.textIcon || providerInfo.id.slice(0, 2).toUpperCase()}
+                  </span>
+                ) : (
+                  <Image
+                    src={getHeaderIconPath()}
+                    alt={providerInfo.name}
+                    width={48}
+                    height={48}
+                    className="max-h-11 max-w-11 rounded-lg object-contain"
+                    sizes="48px"
+                    onError={() => {
+                      markProviderIconMissing(providerInfo.id);
+                      setHeaderImgError(true);
+                    }}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">{providerInfo.name}</h1>
+                  <span className="rounded-md border border-border bg-surface-2 px-2 py-0.5 font-mono text-[11px] text-text-muted">
+                    {isCompatible ? (isAnthropicCompatible ? "Anthropic Compatible" : "OpenAI Compatible") : "Built-in Provider"}
+                  </span>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-text-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className={`size-1.5 rounded-full ${connections.length > 0 ? "bg-success" : "bg-text-muted/40"}`} />
+                    {connections.length} connection{connections.length === 1 ? "" : "s"}
+                  </span>
+                  <span className="text-text-subtle">&bull;</span>
+                  <span>
+                    {isCompatible ? compatibleModelRows.length : models.length} model
+                    {(isCompatible ? compatibleModelRows.length : models.length) === 1 ? "" : "s"}
+                    {isCompatible ? " on this node" : " in this catalog"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {isCompatible ? (
+                <>
+                  <Button size="sm" variant="secondary" icon="edit" onClick={() => setShowEditNodeModal(true)}>
+                    Edit
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    icon="delete"
+                    onClick={async () => {
+                      setConfirmState({
+                        title: "Delete Compatible Node",
+                        message: `Delete this ${isAnthropicCompatible ? "Anthropic" : "OpenAI"} Compatible node?`,
+                        onConfirm: async () => {
+                          setConfirmState(null);
+                          try {
+                            const res = await fetch(`/api/provider-nodes/${providerId}`, { method: "DELETE" });
+                            if (res.ok) {
+                              router.push("/dashboard/providers");
+                            }
+                          } catch (error) {
+                            console.log("Error deleting provider node:", error);
+                          }
+                        }
+                      });
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </>
+              ) : providerKeyUrl ? (
                 <a
-                  href={providerInfo.notice?.apiKeyUrl || providerInfo.notice?.signupUrl || providerInfo.website}
+                  href={providerKeyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
                 >
-                  <span className="material-symbols-outlined text-sm">open_in_new</span>
                   {providerInfo.notice?.apiKeyUrl ? "Get API Key" : "Sign up / Learn more"}
+                  <span className="material-symbols-outlined text-sm">open_in_new</span>
                 </a>
-              )}
+              ) : null}
             </div>
-            <p className="text-text-muted">
-              {connections.length} connection{connections.length === 1 ? "" : "s"}
-            </p>
           </div>
-        </div>
+
+          {isCompatible && providerNode ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface-2/60 px-5 py-2.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="rounded-md bg-surface-3 px-2 py-0.5 text-[11px] font-medium text-text-muted">{compatibleApiMode}</span>
+                <code className="truncate font-mono text-[11px] text-text-muted">{compatibleEndpoint}</code>
+              </div>
+              <button
+                type="button"
+                onClick={() => copy(compatibleEndpoint, "provider-endpoint")}
+                className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-text-muted transition-colors hover:text-text-main"
+              >
+                <span className="material-symbols-outlined text-sm">
+                  {copied === "provider-endpoint" ? "check" : "content_copy"}
+                </span>
+                Copy URL
+              </button>
+            </div>
+          ) : providerInfo.notice?.text && !providerInfo.deprecated ? (
+            <div className="flex flex-wrap items-center gap-2 border-t border-info/20 bg-info/[0.06] px-5 py-2.5 text-xs text-info">
+              <span className="material-symbols-outlined shrink-0 text-sm">info</span>
+              <span className="min-w-0 flex-1">{providerInfo.notice.text}</span>
+            </div>
+          ) : null}
+        </section>
+
+        {providerInfo.deprecated && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5">
+            <span className="material-symbols-outlined mt-0.5 shrink-0 text-[16px] text-warning">warning</span>
+            <p className="text-xs leading-relaxed text-warning">{providerInfo.deprecationNotice}</p>
+          </div>
+        )}
       </div>
-
-      {providerInfo.deprecated && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
-          <span className="material-symbols-outlined text-[16px] text-yellow-500 mt-0.5 shrink-0">warning</span>
-          <p className="text-xs text-red-600 dark:text-yellow-400 leading-relaxed">{providerInfo.deprecationNotice}</p>
-        </div>
-      )}
-
-      {providerInfo.notice?.text && !providerInfo.deprecated && (
-        <div className="flex flex-col gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 sm:flex-row sm:items-center">
-          <span className="material-symbols-outlined text-[16px] text-blue-500 shrink-0">info</span>
-          <p className="min-w-0 flex-1 text-xs leading-relaxed text-blue-600 dark:text-blue-400">{providerInfo.notice.text}</p>
-          {providerInfo.notice.apiKeyUrl && (
-            <a
-              href={providerInfo.notice.apiKeyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex justify-center rounded bg-blue-500 px-2 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-600 sm:py-0.5"
-            >
-              Get API Key →
-            </a>
-          )}
-        </div>
-      )}
-
-      {isCompatible && providerNode && (
-        <Card>
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold">{isAnthropicCompatible ? "Anthropic Compatible Details" : "OpenAI Compatible Details"}</h2>
-              <p className="break-all text-sm text-text-muted">
-                {isAnthropicCompatible ? "Messages API" : (providerNode.apiType === "responses" ? "Responses API" : "Chat Completions")} · {(providerNode.baseUrl || "").replace(/\/$/, "")}/
-                {isAnthropicCompatible ? "messages" : (providerNode.apiType === "responses" ? "responses" : "chat/completions")}
-              </p>
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-              <Button
-                size="sm"
-                icon="add"
-                onClick={() => {
-                  setAddConnectionError("");
-                  setShowAddApiKeyModal(true);
-                }}
-                className="w-full sm:w-auto"
-              >
-                Add API Key
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="edit"
-                onClick={() => setShowEditNodeModal(true)}
-                className="w-full sm:w-auto"
-              >
-                Edit
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="delete"
-                onClick={async () => {
-                  setConfirmState({
-                    title: "Delete Compatible Node",
-                    message: `Delete this ${isAnthropicCompatible ? "Anthropic" : "OpenAI"} Compatible node?`,
-                    onConfirm: async () => {
-                      setConfirmState(null);
-                      try {
-                        const res = await fetch(`/api/provider-nodes/${providerId}`, { method: "DELETE" });
-                        if (res.ok) {
-                          router.push("/dashboard/providers");
-                        }
-                      } catch (error) {
-                        console.log("Error deleting provider node:", error);
-                      }
-                    }
-                  });
-                }}
-                className="w-full sm:w-auto"
-              >
-                Delete
-              </Button>
-            </div>
-          </div>
-        </Card>
-      )}
 
       {/* Connections */}
       {isFreeNoAuth ? (
         <NoAuthProxyCard providerId={providerId} />
       ) : (
         <Card>
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-semibold">Connections</h2>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-              {connections.length > 0 && proxyPools.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  icon="lan"
-                  onClick={() => setShowBulkProxyModal(true)}
-                >
-                  Apply Proxy
-                </Button>
-              )}
-              {connections.length > 0 && (
-                <>
-                  {selectedConnectionIds.length > 0 && (
-                    <Button
-                      size="sm"
-                      variant="danger"
-                      icon="delete"
-                      onClick={handleBulkDelete}
-                    >
-                      Delete Selected ({selectedConnectionIds.length})
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    icon="sync"
-                    onClick={handleRunOneByOneTest}
-                    disabled={oneByOneRunning}
-                  >
-                    {oneByOneRunning ? "Testing Connection One-by-One..." : "Test Connection One-by-One"}
-                  </Button>
-                  {oneByOneRunning && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      icon="stop"
-                      onClick={handleStopOneByOneTest}
-                      disabled={oneByOneStopping}
-                    >
-                      {oneByOneStopping ? "Stopping..." : "Stop"}
-                    </Button>
-                  )}
-                </>
-              )}
-              {/* Round Robin toggle */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-text-muted font-medium">Round Robin</span>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base font-semibold tracking-tight">Connections</h2>
+              <span className="rounded-md border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-muted">
+                {connections.length}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-2 border-r border-border pr-3">
+                <span className="text-xs font-medium text-text-muted">Round Robin</span>
                 <Toggle
                   checked={providerStrategy === "round-robin"}
                   onChange={handleRoundRobinToggle}
                 />
-                {providerStrategy === "round-robin" && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-text-muted">Sticky:</span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={providerStickyLimit}
-                      onChange={(e) => handleStickyLimitChange(e.target.value)}
-                      placeholder="1"
-                      className="w-14 px-2 py-1 text-xs border border-border rounded-md bg-background focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                )}
               </div>
-              {/* Auto-recovery: how long an auto-disabled account stays out. Manual
-                  means the owner decides; the window is read when the account is
-                  disabled, so changing it never rewrites an existing one. */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-text-muted font-medium">Auto-recovery</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={30}
-                  value={providerAutoRecovery === "manual" ? "" : providerAutoRecovery}
-                  disabled={providerAutoRecovery === "manual"}
-                  onChange={(e) => handleAutoRecoveryChange(e.target.value || "30")}
-                  placeholder="30"
-                  title="Days until an auto-disabled account is tried again (1-30)"
-                  className="w-14 px-2 py-1 text-xs border border-border rounded-md bg-background focus:outline-none focus:border-primary disabled:opacity-50"
-                />
-                <span className="text-xs text-text-muted">days</span>
-                <label className="flex items-center gap-1.5 text-xs text-text-muted">
-                  <input
-                    type="checkbox"
-                    checked={providerAutoRecovery === "manual"}
-                    onChange={(e) => handleAutoRecoveryChange(e.target.checked ? "manual" : "30")}
-                  />
-                  Manual
-                </label>
-              </div>
+              {connections.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon="sync"
+                  onClick={handleRunOneByOneTest}
+                  disabled={oneByOneRunning}
+                >
+                  {oneByOneRunning ? "Testing..." : "Test One-by-One"}
+                </Button>
+              )}
+              {oneByOneRunning && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon="stop"
+                  onClick={handleStopOneByOneTest}
+                  disabled={oneByOneStopping}
+                >
+                  {oneByOneStopping ? "Stopping..." : "Stop"}
+                </Button>
+              )}
+              <Button size="sm" icon="add" onClick={triggerAddConnection}>
+                {isCompatible ? "Add API Key" : (providerId === "iflow" ? "OAuth" : "Add Connection")}
+              </Button>
             </div>
           </div>
 
+          {/* Provider-level routing settings: how this account pool is rotated and recovered.
+              Auto-recovery is read when an account is auto-disabled, so changing it never
+              rewrites an existing window. */}
+          <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-xl border border-border bg-surface-2/40 px-3.5 py-2.5">
+            {providerStrategy === "round-robin" && (
+              <label className="flex items-center gap-1.5 text-xs text-text-muted">
+                Sticky
+                <input
+                  type="number"
+                  min={1}
+                  value={providerStickyLimit}
+                  onChange={(e) => handleStickyLimitChange(e.target.value)}
+                  placeholder="1"
+                  className="w-14 rounded-md border border-border bg-bg px-2 py-1 text-xs focus:border-primary focus:outline-none"
+                />
+              </label>
+            )}
+            <label className="flex items-center gap-1.5 text-xs text-text-muted">
+              Auto-recovery
+              <input
+                type="number"
+                min={1}
+                max={30}
+                value={providerAutoRecovery === "manual" ? "" : providerAutoRecovery}
+                disabled={providerAutoRecovery === "manual"}
+                onChange={(e) => handleAutoRecoveryChange(e.target.value || "30")}
+                placeholder="30"
+                title="Days until an auto-disabled account is tried again (1-30)"
+                className="w-14 rounded-md border border-border bg-bg px-2 py-1 text-xs focus:border-primary focus:outline-none disabled:opacity-50"
+              />
+              days
+            </label>
+            <label className="flex items-center gap-1.5 text-xs text-text-muted">
+              <input
+                type="checkbox"
+                checked={providerAutoRecovery === "manual"}
+                onChange={(e) => handleAutoRecoveryChange(e.target.checked ? "manual" : "30")}
+                className="size-3.5"
+              />
+              Manual
+            </label>
+            {connections.length > 0 && proxyPools.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowBulkProxyModal(true)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-text-muted transition-colors hover:text-primary"
+              >
+                <span className="material-symbols-outlined text-sm">lan</span>
+                Apply Proxy
+              </button>
+            )}
+          </div>
+
           {connections.length === 0 ? (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border bg-surface-2/30 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 text-primary shrink-0">
+                <div className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-muted">
                   <span className="material-symbols-outlined text-[18px]">{isOAuth ? "lock" : "key"}</span>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm text-text-muted">No connections yet</p>
-                  {hasDualAuthModes && (
-                    <p className="text-xs text-text-muted">
-                      Choose {oauthConnectionLabel} or {apiKeyConnectionLabel}.
-                    </p>
-                  )}
+                  <p className="text-sm text-text-muted">
+                    {isCompatible ? "No API keys connected yet." : "No connections yet."}
+                  </p>
+                  <p className="text-xs text-text-muted">
+                    {hasDualAuthModes
+                      ? `Choose ${oauthConnectionLabel} or ${apiKeyConnectionLabel}.`
+                      : (isCompatible ? "Add an API key to start routing through this provider." : "Add a connection to start routing through this provider.")}
+                  </p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -1755,16 +1767,31 @@ export default function ProviderDetailPage() {
                 </div>
               )}
               {connections.length > 0 && (
-                <div className="mb-3 flex items-center gap-2 border-b border-black/[0.03] pb-2 dark:border-white/[0.03]">
-                  <label className="flex cursor-pointer items-center gap-1.5 text-xs text-text-muted hover:text-primary">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
+                  <label className="flex cursor-pointer select-none items-center gap-2 pl-1 text-xs text-text-muted hover:text-text-main sm:pl-2">
                     <input
                       type="checkbox"
                       checked={allSelected}
                       onChange={toggleSelectAllConnections}
-                      className="h-3.5 w-3.5 rounded border-gray-300 text-primary focus:ring-primary"
+                      className="size-4 rounded border-border"
                     />
                     Select All
                   </label>
+                  {selectedConnectionIds.length > 0 && (
+                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-1">
+                      <span className="text-[11px] font-semibold text-primary">
+                        {selectedConnectionIds.length} selected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleBulkDelete}
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-danger transition-colors hover:bg-danger/10"
+                      >
+                        <span className="material-symbols-outlined text-xs">delete</span>
+                        Remove
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
               {connectionsList}
@@ -1832,16 +1859,7 @@ export default function ProviderDetailPage() {
                         {apiKeyConnectionLabel}
                       </Button>
                     </>
-                  ) : (
-                    <Button
-                      size="sm"
-                      icon="add"
-                      onClick={triggerAddConnection}
-                      className="w-full sm:w-auto"
-                    >
-                      Add
-                    </Button>
-                  )}
+                  ) : null}
                 </div>
               )}
             </>
@@ -1854,22 +1872,30 @@ export default function ProviderDetailPage() {
 
       {/* Models */}
       <Card>
-        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-base font-semibold tracking-tight">
               {"Available Models"}
             </h2>
+            <span className="rounded-md border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-text-muted">
+              {activeModelCount}
+            </span>
             {providerThinkingLevels && (
-              <select
-                value={thinkingMode}
-                onChange={(e) => handleThinkingModeChange(e.target.value)}
-                title="Appends (level) suffix to copied model names"
-                className="rounded-md border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
-              >
-                {providerThinkingLevels.map((opt) => (
-                  <option key={opt} value={opt}>{`Thinking: ${opt.charAt(0).toUpperCase() + opt.slice(1)}`}</option>
-                ))}
-              </select>
+              <div className="relative inline-flex items-center">
+                <select
+                  value={thinkingMode}
+                  onChange={(e) => handleThinkingModeChange(e.target.value)}
+                  title="Appends (level) suffix to copied model names"
+                  className="appearance-none rounded-lg border border-border bg-surface-2/60 py-1 pl-2.5 pr-7 text-xs text-text-muted transition-colors hover:border-text-muted/40 focus:border-primary focus:outline-none"
+                >
+                  {providerThinkingLevels.map((opt) => (
+                    <option key={opt} value={opt}>{`Thinking: ${opt.charAt(0).toUpperCase() + opt.slice(1)}`}</option>
+                  ))}
+                </select>
+                <span className="material-symbols-outlined pointer-events-none absolute right-2 text-sm text-text-muted">
+                  expand_more
+                </span>
+              </div>
             )}
           </div>
           {!isCompatible && (() => {
@@ -1879,10 +1905,10 @@ export default function ProviderDetailPage() {
             ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; }).map((m) => m.id);
             const activeIds = allIds.filter((id) => !disabledModelIds.includes(id));
             return (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {disabledModelIds.length > 0 && (
                   <Button size="sm" variant="secondary" icon="restart_alt" onClick={handleEnableAll}>
-                    Active All
+                    Enable All
                   </Button>
                 )}
                 {activeIds.length > 0 && (
@@ -1890,9 +1916,24 @@ export default function ProviderDetailPage() {
                     Disable All
                   </Button>
                 )}
+                <Button size="sm" icon="add" onClick={() => setShowAddCustomModel(true)}>
+                  Add Model
+                </Button>
               </div>
             );
           })()}
+        </div>
+        <div className="relative mt-3 mb-4 max-w-sm">
+          <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-base text-text-muted">
+            search
+          </span>
+          <input
+            type="text"
+            value={modelSearch}
+            onChange={(e) => setModelSearch(e.target.value)}
+            placeholder="Filter models..."
+            className="w-full rounded-lg border border-border bg-surface-2/60 py-1.5 pl-8 pr-3 text-xs text-text-main placeholder:text-text-subtle focus:border-primary focus:outline-none"
+          />
         </div>
         {!!modelsTestError && (
           <div className="mb-3">

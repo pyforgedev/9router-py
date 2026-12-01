@@ -188,10 +188,10 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
   };
 
   return (
-    <div className={`group flex min-w-0 flex-col gap-3 rounded-lg p-2 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02] sm:flex-row sm:items-center sm:justify-between ${connection.isActive === false ? "opacity-60" : ""}`}>
+    <div className={`group flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface-2/30 px-3.5 py-3 transition-colors hover:border-text-muted/30 hover:bg-surface-2/60 sm:flex-row sm:items-center sm:justify-between ${connection.isActive === false ? "opacity-60" : ""}`}>
       <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center sm:gap-3">
         {/* Priority arrows */}
-        <div className="flex shrink-0 flex-col">
+        <div className="flex shrink-0 flex-col gap-0.5">
           <button
             onClick={onMoveUp}
             disabled={isFirst}
@@ -207,9 +207,9 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <span className="material-symbols-outlined text-sm">keyboard_arrow_down</span>
           </button>
         </div>
-        <span className="material-symbols-outlined shrink-0 text-base text-text-muted">
-          {authIcon}
-        </span>
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-text-muted">
+          <span className="material-symbols-outlined text-[16px]">{authIcon}</span>
+        </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium truncate">{displayName}</p>
           {secondaryDisplayName && (
@@ -217,7 +217,7 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
           )}
           <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
             <Badge variant={getStatusVariant()} size="sm" dot>
-              {connection.isActive === false ? "disabled" : (effectiveStatus || "Unknown")}
+              {connection.isActive === false ? "paused" : (effectiveStatus || "Unknown")}
             </Badge>
             <Badge variant="default" size="sm">
               {authLabel}
@@ -281,20 +281,20 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
         </div>
       </div>
       <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
-        <div className="grid flex-1 grid-cols-3 gap-1 sm:flex sm:flex-none">
+        <div className="flex flex-1 items-center gap-0.5 opacity-100 transition-opacity sm:flex-none sm:opacity-65 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
           {/* Proxy button with inline dropdown */}
           {(proxyPools || []).length > 0 && (
             <div>
               <button
                 ref={proxyBtnRef}
                 onClick={toggleProxyDropdown}
-                className={`flex w-full flex-col items-center rounded px-2 py-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${hasAnyProxy ? "text-primary" : "text-text-muted hover:text-primary"}`}
+                title="Bind a proxy pool to this connection"
+                className={`rounded-lg p-1.5 transition-colors hover:bg-surface-3 disabled:opacity-60 ${hasAnyProxy ? "text-primary" : "text-text-muted hover:text-primary"}`}
                 disabled={updatingProxy}
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-[16px]">
                   {updatingProxy ? "progress_activity" : "lan"}
                 </span>
-                <span className="text-[10px] leading-tight">Proxy</span>
               </button>
               {showProxyDropdown && createPortal(
                 <div
@@ -326,10 +326,10 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <Tooltip text={autoPingTooltip}>
               <button
                 onClick={autoPing.onConfigure}
-                className={`flex w-full flex-col items-center rounded px-2 py-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${autoPing.isActive ? "text-primary" : "text-text-muted hover:text-primary"}`}
+                title={autoPingTooltip}
+                className={`rounded-lg p-1.5 transition-colors hover:bg-surface-3 ${autoPing.isActive ? "text-primary" : "text-text-muted hover:text-primary"}`}
               >
-                <span className="material-symbols-outlined text-[18px]">bolt</span>
-                <span className="text-[10px] leading-tight">Auto-ping</span>
+                <span className="material-symbols-outlined text-[16px]">bolt</span>
               </button>
             </Tooltip>
           )}
@@ -337,27 +337,26 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
             <button
               onClick={onEnable}
               title="Clear the auto-disable and the demotion"
-              className="flex flex-col items-center rounded px-2 py-1 text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400"
+              className="rounded-lg p-1.5 text-success transition-colors hover:bg-success/10"
             >
-              <span className="material-symbols-outlined text-[18px]">play_arrow</span>
-              <span className="text-[10px] leading-tight">Enable</span>
+              <span className="material-symbols-outlined text-[16px]">play_arrow</span>
             </button>
           )}
-          <button onClick={onEdit} className="flex flex-col items-center rounded px-2 py-1 text-text-muted hover:bg-black/5 hover:text-primary dark:hover:bg-white/5">
-            <span className="material-symbols-outlined text-[18px]">edit</span>
-            <span className="text-[10px] leading-tight">Edit</span>
+          <button onClick={onEdit} title="Edit connection" className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-surface-3 hover:text-primary">
+            <span className="material-symbols-outlined text-[16px]">edit</span>
           </button>
-          <button onClick={onDelete} className="flex flex-col items-center rounded px-2 py-1 text-red-500 hover:bg-red-500/10">
-            <span className="material-symbols-outlined text-[18px]">delete</span>
-            <span className="text-[10px] leading-tight">Delete</span>
+          <button onClick={onDelete} title="Delete connection" className="rounded-lg p-1.5 text-danger transition-colors hover:bg-danger/10">
+            <span className="material-symbols-outlined text-[16px]">delete</span>
           </button>
         </div>
-        <Toggle
-          size="sm"
-          checked={connection.isActive ?? true}
-          onChange={onToggleActive}
-          title={(connection.isActive ?? true) ? "Disable connection" : "Enable connection"}
-        />
+        <div className="pl-2 sm:border-l sm:border-border">
+          <Toggle
+            size="sm"
+            checked={connection.isActive ?? true}
+            onChange={onToggleActive}
+            title={(connection.isActive ?? true) ? "Disable connection" : "Enable connection"}
+          />
+        </div>
       </div>
     </div>
   );

@@ -71,7 +71,7 @@ function CompatibleModelRow({ modelId, fullModel, copied, onCopy, onDeleteAlias,
   );
 }
 
-export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic }) {
+export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onAddCustomModel, onDeleteCustomModel, connections, isAnthropic, searchQuery = "" }) {
   const [newModel, setNewModel] = useState("");
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -159,6 +159,10 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
   };
 
   const canImport = connections.some((conn) => conn.isActive !== false);
+  const query = searchQuery.trim().toLowerCase();
+  const visibleModels = query
+    ? allModels.filter((model) => `${model.id} ${model.alias || ""}`.toLowerCase().includes(query))
+    : allModels;
 
   return (
     <div className="flex flex-col gap-4">
@@ -194,8 +198,8 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
       )}
 
       {allModels.length > 0 && (
-        <div className="flex flex-col gap-3">
-          {allModels.map(({ id, alias, source }) => (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {visibleModels.map(({ id, alias, source }) => (
             <CompatibleModelRow
               key={`${source}-${providerStorageAlias}/${id}`}
               modelId={id}
@@ -210,11 +214,17 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
           ))}
         </div>
       )}
+      {allModels.length > 0 && visibleModels.length === 0 && (
+        <p className="rounded-xl border border-dashed border-border bg-surface-2/30 px-3 py-6 text-center text-xs text-text-muted">
+          No models match your filter.
+        </p>
+      )}
     </div>
   );
 }
 
 CompatibleModelsSection.propTypes = {
+  searchQuery: PropTypes.string,
   providerStorageAlias: PropTypes.string.isRequired,
   providerDisplayAlias: PropTypes.string.isRequired,
   modelAliases: PropTypes.object.isRequired,

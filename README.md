@@ -71,6 +71,22 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:20128/api/health   # e
 
 The image is public, so `docker pull` needs no credentials.
 
+### npm (CLI)
+
+No container needed, and unlike the image this works on x86_64 as well as arm64:
+
+```bash
+npm i -g 9router-py
+9router-py                      # dashboard on http://localhost:20128
+9router-py -p 20129 --host 127.0.0.1 --no-browser
+```
+
+- Data lives in `~/.9router` (`%APPDATA%\9router` on Windows); SQLite runtime is fetched into
+  `~/.9router/runtime` on first run.
+- Flags: `-p/--port`, `-H/--host`, `-n/--no-browser`, `-l/--log`, `-t/--tray`, `--skip-update`.
+- Releases are staged on npm: a version only becomes installable after it is approved with 2FA, so the
+  newest installation may lag the newest git tag by minutes.
+
 ### From source
 
 Requires Node.js 22+.

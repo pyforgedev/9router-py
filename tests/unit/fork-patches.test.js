@@ -6,6 +6,7 @@ import openrouterRegistry from "../../open-sse/providers/registry/openrouter.js"
 import { TTS_MODELS_CONFIG } from "../../open-sse/config/ttsModels.js";
 import { __test__ as versionTest } from "../../src/app/api/version/route.js";
 import { qualifyEmbeddingModel } from "../../open-sse/utils/embeddingModel.js";
+import { localeFlagCode, LOCALE_FLAGS } from "../../src/shared/constants/locales.js";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -129,5 +130,27 @@ describe("fork patch: per-lane provider disable", () => {
 
   it("keeps the chat lane ungated", () => {
     expect(read("src/sse/handlers/chat.js")).not.toContain('kind: "chat"');
+  });
+});
+
+// Bendera dirender sebagai /flags/<cc>.svg karena font emoji Windows tidak
+// punya glyph bendera (menampilkan "US" saja).
+describe("fork patch: locale flag images", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+  it("derives the country code from the regional-indicator emoji", () => {
+    expect(localeFlagCode("en")).toBe("us");
+    expect(localeFlagCode("id")).toBe("id");
+    expect(localeFlagCode("zh-TW")).toBe("tw");
+    expect(localeFlagCode("pt-BR")).toBe("br");
+    expect(localeFlagCode("pt-PT")).toBe("pt");
+    expect(localeFlagCode("nope")).toBeNull();
+  });
+
+  it("has an svg file for every locale except the code-less fallback", () => {
+    const codes = [...new Set(Object.keys(LOCALE_FLAGS).map(localeFlagCode))];
+    expect(codes).not.toContain(null);
+    for (const code of codes) {
+      expect(() => readFileSync(join(root, "public/flags", `${code}.svg`))).not.toThrow();
+    }
   });
 });

@@ -8,7 +8,7 @@ import { useTheme } from "@/shared/hooks/useTheme";
 import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG } from "@/shared/constants/config";
 import { LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
-import { LOCALE_FLAGS } from "@/shared/constants/locales";
+import LocaleFlag from "@/shared/components/LocaleFlag";
 import { useBrandStore } from "@/store/brandStore";
 
 function getLocaleFromCookie() {
@@ -1026,7 +1026,7 @@ export default function ProfilePage() {
             data-i18n-skip="true"
           >
             <span className="text-sm text-text-muted">Display language</span>
-            <span className="text-2xl">{LOCALE_FLAGS[locale] || "🌐"}</span>
+            <LocaleFlag locale={locale} size={28} />
           </button>
         </Card>
 

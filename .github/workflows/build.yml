@@ -115,6 +115,9 @@ jobs:
     needs: [image, smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
+    # Harus sama dengan "Environment name" pada trusted publisher di npm;
+    # kalau beda, klaim OIDC tidak cocok dan stage publish ditolak.
+    environment: release-npm
     permissions:
       contents: read
       id-token: write

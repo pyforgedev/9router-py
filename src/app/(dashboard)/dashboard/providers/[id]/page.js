@@ -20,7 +20,7 @@ import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
 import ConnectionRow from "./ConnectionRow";
 import AddApiKeyModal from "./AddApiKeyModal";
-import EditCompatibleNodeModal from "./EditCompatibleNodeModal";
+import CompatibleNodeModal from "../components/CompatibleNodeModal";
 import AddCustomModelModal from "./AddCustomModelModal";
 import BulkImportCodexModal from "./BulkImportCodexModal";
 import BulkImportGrokCliModal from "./BulkImportGrokCliModal";
@@ -385,16 +385,12 @@ export default function ProviderDetailPage() {
     }
   }, [providerId, isCompatible]);
 
-  const handleUpdateNode = async (formData) => {
+  // The modal PUTs the node itself (it owns the field list), so this only refreshes what the page
+  // renders from the response.
+  const handleUpdateNode = async (updatedNode) => {
     try {
-      const res = await fetch(`/api/provider-nodes/${providerId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setProviderNode(data.node);
+      if (updatedNode) {
+        setProviderNode(updatedNode);
         await fetchConnections();
         setShowEditNodeModal(false);
       }
@@ -2175,12 +2171,12 @@ export default function ProviderDetailPage() {
         onClose={() => setShowEditModal(false)}
       />
       {isCompatible && (
-        <EditCompatibleNodeModal
+        <CompatibleNodeModal
+          mode="edit"
           isOpen={showEditNodeModal}
           node={providerNode}
-          onSave={handleUpdateNode}
+          onSaved={handleUpdateNode}
           onClose={() => setShowEditNodeModal(false)}
-          isAnthropic={isAnthropicCompatible}
         />
       )}
       {/* Compatible nodes register models through the same modal as built-in providers. */}

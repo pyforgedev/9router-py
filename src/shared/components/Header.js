@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import PropTypes from "prop-types";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import Icon, { MATERIAL_TO_LUCIDE } from "./Icon";
 import HeaderMenu from "@/shared/components/HeaderMenu";
 import HeaderLanguage from "@/shared/components/HeaderLanguage";
 import ThemeToggle from "@/shared/components/ThemeToggle";
@@ -233,7 +234,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
             onClick={onMenuClick}
             className="text-text-main hover:text-primary transition-colors"
           >
-            <span className="material-symbols-outlined">menu</span>
+            <Icon name="menu" size={20} />
           </button>
         )}
       </div>
@@ -250,9 +251,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
                 }`}
               >
                 {index > 0 && (
-                  <span className="material-symbols-outlined text-text-muted text-base hidden sm:inline">
-                    chevron_right
-                  </span>
+                  <Icon name="chevron-right" size={14} className="hidden text-text-muted sm:block" />
                 )}
                 {crumb.href ? (
                   <Link
@@ -284,9 +283,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
           <div>
             <div className="flex items-center gap-2">
               {icon && (
-                <span className="material-symbols-outlined text-primary text-xl lg:text-2xl">
-                  {icon}
-                </span>
+                <Icon name={MATERIAL_TO_LUCIDE[icon] || "hexagon"} size={22} className="text-primary" />
               )}
               <h1 className="text-base lg:text-2xl font-semibold tracking-tight truncate">
                 {translate(title)}
@@ -308,7 +305,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
             className="hidden sm:flex items-center max-w-[220px] px-3 py-1.5 rounded-full border border-border bg-surface/70 text-xs text-text-muted truncate"
             title={displayName}
           >
-            <span className="material-symbols-outlined text-[14px] mr-1.5 text-primary">person</span>
+            <Icon name="user" size={14} className="mr-1.5 text-primary" />
             <span className="truncate">{displayName}</span>
             <span className="ml-2 shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
               {loginMethod}
@@ -334,9 +331,7 @@ function HeaderSearch() {
 
   return (
     <div className="relative w-[160px] sm:w-[220px]">
-      <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-text-muted text-[16px] pointer-events-none">
-        search
-      </span>
+      <Icon name="search" size={15} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-text-muted" />
       <input
         type="text"
         value={query}
@@ -351,7 +346,7 @@ function HeaderSearch() {
           className="absolute right-1 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-0.5 rounded"
           aria-label="Clear search"
         >
-          <span className="material-symbols-outlined text-[16px]">close</span>
+          <Icon name="x" size={15} />
         </button>
       )}
     </div>

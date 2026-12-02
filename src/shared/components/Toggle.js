@@ -12,6 +12,7 @@ export default function Toggle({
   className,
 }) {
   const sizes = {
+    compact: { track: "w-9 h-5", thumb: "size-3.5", translate: "translate-x-4" },
     sm: { track: "w-8 h-4", thumb: "size-3", translate: "translate-x-4" },
     md: { track: "w-11 h-6", thumb: "size-5", translate: "translate-x-5" },
     lg: { track: "w-14 h-7", thumb: "size-6", translate: "translate-x-7" },
@@ -39,7 +40,7 @@ export default function Toggle({
           "relative inline-flex shrink-0 cursor-pointer rounded-full",
           "transition-colors duration-200 ease-in-out",
           "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-          checked ? "bg-brand-500" : "bg-surface-3",
+          checked ? "bg-brand-500" : "bg-surface-3 ring-1 ring-inset ring-border",
           sizes[size].track,
           disabled && "cursor-not-allowed"
         )}

@@ -21,6 +21,8 @@ import {
 import Link from "next/link";
 import { getErrorCode, getRelativeTime } from "@/shared/utils";
 import { useNotificationStore } from "@/store/notificationStore";
+import Icon from "@/shared/components/Icon";
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useProviderPrefsStore } from "@/store/providerPrefsStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import ProviderPrefsControls, { PinIcon } from "@/shared/components/ProviderPrefsControls";
@@ -552,9 +554,7 @@ export default function ProvidersPage() {
     <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] max-w-xs flex-1">
-          <span className="material-symbols-outlined pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-text-muted">
-            search
-          </span>
+          <MaterialIcon name="search" size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={searchQuery}
@@ -586,9 +586,7 @@ export default function ProvidersPage() {
 
       {!hasAnyResult && (
         <div className="text-center py-8 border border-dashed border-border rounded-xl">
-          <span className="material-symbols-outlined text-[32px] text-text-muted mb-2">
-            search_off
-          </span>
+          <MaterialIcon name="search_off" size={32} className="mb-2 text-text-muted" />
           <p className="text-text-muted text-sm">
             No providers match your search or filters
           </p>
@@ -607,9 +605,7 @@ export default function ProvidersPage() {
               onClick={() => setShowAddCompatibleModal(true)}
               className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-2.5 text-sm font-medium leading-snug text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] sm:w-auto"
             >
-              <span className="material-symbols-outlined shrink-0 text-[18px] text-text-muted">
-                add
-              </span>
+              <MaterialIcon name="add" size={18} className="shrink-0 text-text-muted" />
               <span className="text-center">OpenAI Compatible</span>
             </button>
             <button
@@ -617,9 +613,7 @@ export default function ProvidersPage() {
               onClick={() => setShowAddAnthropicCompatibleModal(true)}
               className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-2.5 text-sm font-medium leading-snug text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06] sm:w-auto"
             >
-              <span className="material-symbols-outlined shrink-0 text-[18px] text-text-muted">
-                add
-              </span>
+              <MaterialIcon name="add" size={18} className="shrink-0 text-text-muted" />
               <span className="text-center">Anthropic Compatible</span>
             </button>
           </div>
@@ -627,9 +621,7 @@ export default function ProvidersPage() {
         {compatibleProviders.length === 0 &&
         anthropicCompatibleProviders.length === 0 ? (
           <div className="flex items-center justify-center gap-2 py-2 border border-dashed border-border rounded-xl text-text-muted text-sm">
-            <span className="material-symbols-outlined text-[18px]">
-              {customNodesRaw.length > 0 ? "push_pin" : "extension"}
-            </span>
+            <MaterialIcon name={customNodesRaw.length > 0 ? "push_pin" : "extension"} size={18} />
             <span>
               {customNodesRaw.length > 0
                 ? "All custom providers are pinned in the Pinned Providers block above"
@@ -683,11 +675,7 @@ export default function ProvidersPage() {
               title="Test all OAuth connections"
               aria-label="Test all OAuth connections"
             >
-              <span
-                className={`material-symbols-outlined text-[14px]${testingMode === "oauth" ? " animate-spin" : ""}`}
-              >
-                play_arrow
-              </span>
+              <Icon name="refresh-cw" size={14} className={testingMode === "oauth" ? "animate-spin" : ""} />
               {testingMode === "oauth" ? "Testing..." : "Test All"}
             </button>
           </div>
@@ -716,11 +704,7 @@ export default function ProvidersPage() {
             title="Test all Free connections"
             aria-label="Test all Free provider connections"
           >
-            <span
-              className={`material-symbols-outlined text-[14px]${testingMode === "free" ? " animate-spin" : ""}`}
-            >
-              play_arrow
-            </span>
+            <Icon name="refresh-cw" size={14} className={testingMode === "free" ? "animate-spin" : ""} />
             {testingMode === "free" ? "Testing..." : "Test All"}
           </button>
         </div>
@@ -750,11 +734,7 @@ export default function ProvidersPage() {
             title="Test all API Key connections"
             aria-label="Test all API Key connections"
           >
-            <span
-              className={`material-symbols-outlined text-[14px]${testingMode === "apikey" ? " animate-spin" : ""}`}
-            >
-              play_arrow
-            </span>
+            <Icon name="refresh-cw" size={14} className={testingMode === "apikey" ? "animate-spin" : ""} />
             {testingMode === "apikey" ? "Testing..." : "Test All"}
           </button>
         </div>
@@ -767,7 +747,7 @@ export default function ProvidersPage() {
             onClick={() => setShowAllApikey(true)}
             className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-primary/40 px-3 py-2.5 text-sm font-medium text-primary transition-colors hover:border-primary hover:bg-primary/5"
           >
-            <span className="material-symbols-outlined text-[16px]">expand_more</span>
+            <MaterialIcon name="expand_more" size={16} />
             Show all {apikeyEntries.length} providers
           </button>
         )}
@@ -843,7 +823,7 @@ export default function ProvidersPage() {
                 className="p-1 rounded-lg hover:bg-bg text-text-muted hover:text-text-main transition-colors"
                 aria-label="Close test results"
               >
-                <span className="material-symbols-outlined text-lg">close</span>
+                <MaterialIcon name="close" size={18} />
               </button>
             </div>
             <div className="p-5">
@@ -1100,9 +1080,7 @@ function ProviderTestResultsView({ results }) {
   if (results.error && !results.results) {
     return (
       <div className="text-center py-6">
-        <span className="material-symbols-outlined text-red-500 text-[32px] mb-2 block">
-          error
-        </span>
+        <MaterialIcon name="error" size={32} className="mb-2 block text-danger" />
         <p className="text-sm text-red-400">{results.error}</p>
       </div>
     );
@@ -1143,7 +1121,7 @@ function ProviderTestResultsView({ results }) {
           className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-black/[0.03] px-3 py-2 text-xs dark:bg-white/[0.03] sm:flex-nowrap"
         >
           <span
-            className={`material-symbols-outlined text-[16px] ${r.valid ? "text-emerald-500" : "text-red-500"}`}
+            className={`${r.valid ? "text-success" : "text-danger"}`}
           >
             {r.valid ? "check_circle" : "error"}
           </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "./MaterialIcon";
 import { CAPACITY_META } from "@/shared/constants/models";
 import Tooltip from "./Tooltip";
 
@@ -15,12 +16,11 @@ export default function CapacityBadges({ caps, className = "", colorOverride, si
     <span className={`inline-flex items-center gap-0.5 ${className}`}>
       {active.map((k) => (
         <Tooltip key={k} text={`${CAPACITY_META[k].label} — ${CAPACITY_META[k].desc}`}>
-          <span
-            className={`material-symbols-outlined leading-none cursor-help ${colorOverride || CAPACITY_META[k].color}`}
-            style={{ fontSize: `${size}px` }}
-          >
-            {CAPACITY_META[k].icon}
-          </span>
+          <MaterialIcon
+            name={CAPACITY_META[k].icon}
+            size={size}
+            className={`cursor-help leading-none ${colorOverride || CAPACITY_META[k].color}`}
+          />
         </Tooltip>
       ))}
     </span>

@@ -7,6 +7,7 @@
  * issues, with a hover popover for details and cooldown clearing.
  */
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -101,9 +102,7 @@ export default function ModelAvailabilityBadge() {
             : "bg-amber-500/10 border-amber-500/20 text-amber-500 hover:bg-amber-500/15"
         }`}
       >
-        <span className="material-symbols-outlined text-[14px]">
-          {isHealthy ? "verified" : "warning"}
-        </span>
+        <MaterialIcon name={isHealthy ? "verified" : "warning"} size={14} />
         {isHealthy
           ? "All models operational"
           : `${unavailableCount} model${unavailableCount !== 1 ? "s" : ""} with issues`}
@@ -114,10 +113,9 @@ export default function ModelAvailabilityBadge() {
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-bg">
             <div className="flex items-center gap-2">
               <span
-                className="material-symbols-outlined text-[16px]"
                 style={{ color: isHealthy ? "#22c55e" : "#f59e0b" }}
               >
-                {isHealthy ? "verified" : "warning"}
+                <MaterialIcon name={isHealthy ? "verified" : "warning"} size={16} />
               </span>
               <span className="text-sm font-semibold text-text-main">Model Status</span>
             </div>
@@ -126,7 +124,7 @@ export default function ModelAvailabilityBadge() {
               className="p-1 rounded-lg hover:bg-surface text-text-muted hover:text-text-main transition-colors"
               title="Refresh"
             >
-              <span className="material-symbols-outlined text-[14px]">refresh</span>
+              <MaterialIcon name="refresh" size={14} />
             </button>
           </div>
 
@@ -151,10 +149,10 @@ export default function ModelAvailabilityBadge() {
                           >
                             <div className="flex items-center gap-1.5 min-w-0">
                               <span
-                                className="material-symbols-outlined text-[14px] shrink-0"
+                                className="shrink-0"
                                 style={{ color: status.color }}
                               >
-                                {status.icon}
+                                <MaterialIcon name={status.icon} size={14} />
                               </span>
                               <span className="font-mono text-xs text-text-main truncate">{m.model}</span>
                             </div>

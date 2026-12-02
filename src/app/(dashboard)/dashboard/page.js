@@ -10,6 +10,7 @@ import SystemTelemetryCard from "./SystemTelemetryCard";
 import KpiCards from "./KpiCards";
 import TokenUsageCard from "./TokenUsageCard";
 import UptimeLabel from "./UptimeLabel";
+import SnapshotCards from "./SnapshotCards";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +96,8 @@ export default async function HomePage() {
           <TokenUsageCard />
         </div>
       </section>
+
+      <SnapshotCards />
     </div>
   );
 }

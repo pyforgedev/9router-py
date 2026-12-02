@@ -1269,16 +1269,43 @@ export default function ProviderDetailPage() {
   };
 
   const [importingCompatible, setImportingCompatible] = useState(false);
+  const [importProgress, setImportProgress] = useState(null);
+  const importAbortRef = useRef(null);
 
   // Import every model the node's /models endpoint advertises. Lives on the models header now
   // that the inline add/import form is gone.
+  /**
+   * Import every model the node's /models endpoint reports.
+   *
+   * Three things this has to get right on a provider with hundreds of models:
+   * - It has to be stoppable. The whole run hangs off one AbortController, and the loop checks it
+   *   between batches, so Stop ends the import instead of waiting for the last model.
+   * - It must not refetch the custom-model list per model (that was the slow part: one round trip
+   *   per insert). Posts run in small batches and the list is refetched once at the end.
+   * - A provider must not own the same model twice. Rows are keyed by providerAlias, and the same
+   *   node has been stored under both its id and its prefix over time, so the existence check
+   *   counts every alias this provider answers to. Two different providers (openai/gpt-6-luna and
+   *   codex/gpt-6-luna) stay separate: only this provider's aliases are consulted.
+   */
   const handleImportCompatibleModels = async () => {
-    if (importingCompatible) return;
+    // A ref, not the state flag: two clicks in the same frame both read the state before React
+    // re-renders, which is how a double import used to queue the same models twice.
+    if (importAbortRef.current) return;
     const activeConnection = connections.find((conn) => conn.isActive !== false);
     if (!activeConnection) return;
+
+    const controller = new AbortController();
+    importAbortRef.current = controller;
     setImportingCompatible(true);
+    setModelsTestError("");
+    setImportProgress(null);
+    let added = 0;
+    let skipped = 0;
+    let total = 0;
+    let done = 0;
+
     try {
-      const res = await fetch(`/api/providers/${activeConnection.id}/models`);
+      const res = await fetch(`/api/providers/${activeConnection.id}/models`, { signal: controller.signal });
       const data = await res.json();
       if (!res.ok) {
         setModelsTestError(data.error || "Failed to import models");
@@ -1289,27 +1316,92 @@ export default function ProviderDetailPage() {
         setModelsTestError("No models returned from /models.");
         return;
       }
-      const existing = new Set(
-        getProviderCustomModelRows({
-          customModels,
-          modelAliases,
-          providerAlias: providerStorageAlias,
-          type: "llm",
-        }).map((model) => model.id),
+      // Publish the denominator as soon as the list is known: on a slow provider the button then
+      // says what it is working through instead of a bare "Importing".
+      total = incoming.length;
+      setImportProgress({ done: 0, total, added, skipped });
+
+      const ownedAliases = new Set(
+        [providerStorageAlias, providerDisplayAlias, providerNode?.prefix, providerId].filter(Boolean),
       );
-      let added = 0;
+      const existingRes = await fetch("/api/models/custom", { signal: controller.signal });
+      const existingData = existingRes.ok ? await existingRes.json() : { models: [] };
+      const existing = new Set(
+        (existingData.models || [])
+          .filter((model) => ownedAliases.has(model.providerAlias))
+          .filter((model) => (model.type || model.kind || "llm") === "llm")
+          .map((model) => model.id),
+      );
+
+      const queued = [];
+      const seen = new Set();
       for (const model of incoming) {
-        const modelId = model.id || model.name || model.model;
-        if (!modelId || existing.has(modelId)) continue;
-        await handleAddCustomModel(modelId, "llm", providerStorageAlias);
-        added += 1;
+        const modelId = String(model.id || model.name || model.model || "").trim();
+        if (!modelId || existing.has(modelId) || seen.has(modelId)) {
+          skipped += 1;
+          continue;
+        }
+        seen.add(modelId);
+        queued.push(modelId);
       }
-      setModelsTestError(added === 0 ? "No new models were added." : "");
+      setImportProgress({ done: skipped, total, added, skipped });
+
+      const BATCH_SIZE = 6;
+      for (let index = 0; index < queued.length; index += BATCH_SIZE) {
+        if (controller.signal.aborted) break;
+        const batch = queued.slice(index, index + BATCH_SIZE);
+        const results = await Promise.all(
+          batch.map((modelId) =>
+            fetch("/api/models/custom", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ providerAlias: providerStorageAlias, id: modelId, type: "llm" }),
+              signal: controller.signal,
+            })
+              .then((response) => response.ok)
+              .catch(() => false),
+          ),
+        );
+        added += results.filter(Boolean).length;
+        done = Math.min(index + BATCH_SIZE, queued.length);
+        setImportProgress({ done: skipped + done, total, added, skipped });
+      }
+
+      const stopped = controller.signal.aborted;
+      if (stopped) {
+        toastInfo(
+          total > 0
+            ? `Import stopped at ${skipped + done}/${total} — ${added} added`
+            : "Import stopped before any model was read",
+        );
+        setModelsTestError("");
+      } else if (added === 0) {
+        setModelsTestError(
+          skipped > 0 ? `No new models were added (${skipped} already known).` : "No new models were added.",
+        );
+      } else {
+        toastSuccess(`Imported ${added} models${skipped ? `, ${skipped} already known` : ""}`);
+        setModelsTestError("");
+      }
     } catch (error) {
-      setModelsTestError(error.message || "Failed to import models");
+      if (error?.name === "AbortError") {
+        toastInfo(total > 0 ? `Import stopped at ${skipped + done}/${total}` : "Import stopped before any model was read");
+      } else {
+        setModelsTestError(error.message || "Failed to import models");
+      }
     } finally {
+      if (!controller.signal.aborted) {
+        await fetchCustomModels();
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("customModelChanged"));
+      }
+      importAbortRef.current = null;
       setImportingCompatible(false);
+      setImportProgress(null);
     }
+  };
+
+  const handleStopImport = () => {
+    importAbortRef.current?.abort();
   };
 
   const renderModelsSection = () => {
@@ -2052,7 +2144,22 @@ export default function ProviderDetailPage() {
                   title="Import every model from the node's /models endpoint"
                 >
                   <Icon name={importingCompatible ? "loader-2" : "download"} size={14} className={importingCompatible ? "animate-spin" : ""} />
-                  {importingCompatible ? "Importing" : "Import"}
+                  {importingCompatible
+                    ? importProgress
+                      ? `Importing ${importProgress.done}/${importProgress.total}`
+                      : "Importing"
+                    : "Import"}
+                </button>
+              )}
+              {importingCompatible && (
+                <button
+                  type="button"
+                  onClick={handleStopImport}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-danger/40 bg-danger/10 px-2.5 text-xs font-medium text-danger transition-colors hover:bg-danger/15"
+                  title="Stop the import after the models already sent"
+                >
+                  <Icon name="square" size={12} />
+                  Stop
                 </button>
               )}
               <button

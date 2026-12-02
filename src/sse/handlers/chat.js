@@ -17,6 +17,7 @@ import { appendPxpipeEvent } from "@/lib/pxpipe/events.js";
 import { errorResponse, unavailableResponse } from "open-sse/utils/error.js";
 import { upstreamResponseHeaders } from "open-sse/utils/upstreamHeaders.js";
 import { handleComboChat, handleFusionChat, detectRequiredCapabilities } from "open-sse/services/combo.js";
+import { runWithUsageContext } from "open-sse/lib/usageContext.js";
 import { augmentModelsWithCapacityAdapter, withCapacityAdapterStripping, getActiveAdapterStrategy } from "open-sse/services/capacityAdapter.js";
 import { handleBypassRequest } from "open-sse/utils/bypassHandler.js";
 import { HTTP_STATUS } from "open-sse/config/runtimeConfig.js";
@@ -190,7 +191,16 @@ export async function handleChat(request, clientRawRequest = null) {
 /**
  * Handle single model chat request
  */
+// Wrapper adds the attempt start time to the usage context, so latencyMs lands in
+// usageHistory.meta even for single-model requests. The combo loop sets its own context around
+// this call, and the inner patch simply refines startedAt.
 async function handleSingleModelChat(body, modelStr, clientRawRequest = null, request = null, apiKey = null, requestedModel = null, options = {}) {
+  return runWithUsageContext({ startedAt: Date.now(), requestedModel: modelStr }, () =>
+    handleSingleModelChatImpl(body, modelStr, clientRawRequest, request, apiKey, requestedModel, options),
+  );
+}
+
+async function handleSingleModelChatImpl(body, modelStr, clientRawRequest = null, request = null, apiKey = null, requestedModel = null, options = {}) {
   const modelInfo = await getModelInfo(modelStr);
 
   // If provider is null, this might be a combo name - check and handle

@@ -25,6 +25,22 @@ dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9route
   provider publishes no list at all the test can use a one-token chat request instead.
 - A key typed while creating a compatible provider becomes its first account, named `default`, so
   the same key is never entered twice.
+- *Import* on a compatible provider is **stoppable** and runs in batches (33 models in ~2.6s instead
+  of one round trip per model). A model already stored under any of the provider's aliases is skipped,
+  so `openai/gpt-6-luna` cannot be added twice while `codex/gpt-6-luna` stays a separate model.
+
+### Endpoint & Keys
+
+- The page follows the endpoint reference: an API Endpoint card with a `Local Ready` pill, Cloudflare
+  Tunnel and Tailscale as two balanced cards (icon, status pill, live URL, one action), and an API
+  Keys card with an `active / total` count, a name filter, and rows carrying a key icon, the
+  `Restricted`/`Paused` chips, the masked token with copy, `Created dd/mm/yyyy`, and two switches —
+  restrict access and enable/pause — beside a quiet delete.
+- **A key is shown once.** The reveal toggle is gone: the key appears in the *API Key Created* dialog
+  and afterwards only the copy action is offered.
+- A passing account test clears the error banner immediately; it used to stay until the provider was
+  saved again.
+- The Check button in the create/edit provider dialog sits on the field's centre line.
 
 ### Dashboard
 

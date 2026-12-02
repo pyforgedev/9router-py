@@ -5,8 +5,10 @@
 // The list may only shrink. If a file starts failing for a real reason, fix the code instead of
 // adding it here.
 //
-// Patterns are matched against the project-relative path, hence the tests/ prefix; the previous
-// list in vitest.ci.config.js was written without it and never excluded anything.
+// Patterns are matched with picomatch against the file path, which differs by caller: CI runs
+// vitest from tests/ (paths look like "unit/x.test.js") while a local run from the repo root sees
+// "tests/unit/x.test.js". A leading globstar matches both, which the previous bare "unit/..."
+// list did not — it excluded nothing, on either side.
 export const QUARANTINED = [
   // live provider / network fixtures
   "tests/unit/claude-header-forwarding.test.js",
@@ -35,4 +37,6 @@ export const QUARANTINED = [
   "tests/unit/db-benchmark.test.js",
 ];
 
-export const QUARANTINE_PATTERNS = QUARANTINED.map((p) => `**/${p}`);
+const withoutTestsPrefix = (path) => (path.startsWith("tests/") ? path.slice("tests/".length) : path);
+
+export const QUARANTINE_PATTERNS = QUARANTINED.map((path) => "**/" + withoutTestsPrefix(path));

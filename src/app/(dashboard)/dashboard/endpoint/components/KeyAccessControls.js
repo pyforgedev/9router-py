@@ -4,12 +4,14 @@
 // "Restrict access" toggle per key; when on, the key may call only the listed
 // combos/models, shown as removable badges. Entries are picked with the same
 // shared ModelSelectModal the combo editor uses (combos first, then models).
-import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState } from "react";
 import PropTypes from "prop-types";
-import { Toggle, ModelSelectModal } from "@/shared/components";
+import { Toggle, ModelSelectModal, Icon } from "@/shared/components";
 
-export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict }) {
+// `showToggle`: the Endpoint page draws the restrict switch inside the key row's control cluster
+// and renders this component with showToggle={false} for the scope strip under the row, so the row
+// keeps a single control cluster while the chips span the full width.
+export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict, showToggle = true }) {
   const access = apiKey.access || { restricted: false, allow: [] };
   const [pickerOpen, setPickerOpen] = useState(false);
   const [activeProviders, setActiveProviders] = useState([]);
@@ -35,37 +37,44 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict 
   const remove = (value) => setAllow(access.allow.filter((e) => e !== value));
 
   return (
-    <div className="mt-2" data-testid="key-access">
-      <Toggle
-        size="sm"
-        checked={access.restricted}
-        label="Restrict access"
-        onChange={(checked) => (checked ? onRequestRestrict() : onChange({ restricted: false, allow: access.allow }))}
-      />
+    <div className={showToggle ? "" : "contents"} data-testid="key-access">
+      {showToggle && (
+        <div className="mt-2">
+          <Toggle
+            size="sm"
+            checked={access.restricted}
+            label="Restrict access"
+            onChange={(checked) => (checked ? onRequestRestrict() : onChange({ restricted: false, allow: access.allow }))}
+          />
+        </div>
+      )}
       {access.restricted && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className={`flex flex-wrap items-center gap-2 ${showToggle ? "mt-2" : "mt-3 border-t border-border pt-2.5 sm:pl-12"}`}>
           {access.allow.length === 0 && (
-            <span className="text-xs text-orange-500">No combos or models allowed — this key can call nothing.</span>
+            <span className="inline-flex items-center gap-1.5 text-xs text-warning">
+              <Icon name="alert-triangle" size={13} className="shrink-0" />
+              <span>No combos or models allowed: this key can call nothing.</span>
+            </span>
           )}
           {access.allow.map((entry) => (
-            <span key={entry} className="flex items-center gap-1 rounded-xl border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-xs text-text-main">
-              {entry}
+            <span key={entry} className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 font-mono text-[11px] text-text-main">
+              <span>{entry}</span>
               <button
                 onClick={() => remove(entry)}
-                className="rounded text-text-muted hover:text-red-500"
+                className="text-text-muted transition-colors hover:text-danger"
                 title={`Remove ${entry}`}
                 aria-label={`Remove ${entry}`}
               >
-                <MaterialIcon name="close" size={12} />
+                <Icon name="x" size={11} />
               </button>
             </span>
           ))}
           <button
             onClick={openPicker}
-            className="flex items-center gap-0.5 rounded-xl border border-dashed border-black/10 px-2 py-0.5 text-xs font-medium text-primary hover:border-primary/50 dark:border-white/10"
+            className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1 text-[11px] font-medium text-primary transition-colors hover:border-primary/50 hover:bg-primary/5"
           >
-            <MaterialIcon name="add" size={14} />
-            Add combo or model
+            <Icon name="plus" size={11} />
+            <span>Add combo or model</span>
           </button>
         </div>
       )}
@@ -93,5 +102,6 @@ KeyAccessControls.propTypes = {
     access: PropTypes.shape({ restricted: PropTypes.bool, allow: PropTypes.arrayOf(PropTypes.string) }),
   }).isRequired,
   onChange: PropTypes.func.isRequired,
-  onRequestRestrict: PropTypes.func.isRequired,
+  onRequestRestrict: PropTypes.func,
+  showToggle: PropTypes.bool,
 };

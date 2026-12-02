@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useEffect, useMemo, useState } from "react";
 
 const STORAGE_KEY = "9router.cliToolEndpointPresets";
@@ -91,7 +92,7 @@ export default function EndpointPresetControl({
   return (
     <div className="flex items-center gap-2">
       <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">Preset</span>
-      <span className="material-symbols-outlined text-text-muted text-[14px]">arrow_forward</span>
+      <MaterialIcon name="arrow_forward" size={14} className="text-text-muted text-[14px]" />
       <select
         value={selectedName}
         onChange={(event) => handleSelect(event.target.value)}
@@ -120,7 +121,7 @@ export default function EndpointPresetControl({
           className="p-1 text-text-muted hover:text-red-500 rounded transition-colors"
           title="Delete selected preset"
         >
-          <span className="material-symbols-outlined text-[14px]">delete</span>
+          <MaterialIcon name="delete" size={14} className="text-[14px]" />
         </button>
       )}
     </div>

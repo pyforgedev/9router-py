@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { cn } from "@/shared/utils/cn";
 
 export default function SegmentedControl({
@@ -36,9 +37,7 @@ export default function SegmentedControl({
           )}
         >
           {option.icon && (
-            <span className="material-symbols-outlined text-[16px] mr-1.5">
-              {option.icon}
-            </span>
+            <MaterialIcon name={option.icon} size={16} className="text-[16px] mr-1.5" />
           )}
           {option.label}
         </button>

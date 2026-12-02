@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { LOCALES, LOCALE_COOKIE, normalizeLocale } from "@/i18n/config";
@@ -123,7 +124,7 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
           title="Language"
           data-i18n-skip="true"
         >
-          <span className="material-symbols-outlined text-[20px]">language</span>
+          <MaterialIcon name="language" size={20} className="text-[20px]" />
           <span className="text-sm font-medium">{getLocaleInfo(locale).name}</span>
           <LocaleFlag locale={locale} size={20} />
         </button>
@@ -151,7 +152,7 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
                 className="p-1.5 rounded-lg text-text-muted hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                 aria-label="Close"
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <MaterialIcon name="close" size={20} className="text-[20px]" />
               </button>
             </div>
 
@@ -177,7 +178,7 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
                       {/* Fixed 2-line height so all cards are uniform */}
                       <span className="text-center leading-tight line-clamp-2 h-8 flex items-center">{info.name}</span>
                       {active && (
-                        <span className="material-symbols-outlined text-sm">check</span>
+                        <MaterialIcon name="check" size={16} />
                       )}
                     </button>
                   );

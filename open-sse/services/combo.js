@@ -10,6 +10,7 @@ import { extractTextContent } from "../translator/formats/gemini.js";
 import { peekStreamForContent, reconstructStream, isNoRetryFinish } from "./emptyFailover.js";
 import { COMBO_FIRST_BYTE_MS, COMBO_ATTEMPT_TOTAL_MS } from "../config/runtimeConfig.js";
 import { startComboTrace, recordAttempt, finishComboTrace, withTraceHeaders } from "./comboTrace.js";
+import { runWithUsageContext } from "../lib/usageContext.js";
 import {
   getStickyComboModel,
   setStickyComboModel,
@@ -534,7 +535,13 @@ export async function handleComboChat({
       // honours it, and a member that never settles would otherwise still hang the
       // combo. The discarded promise is settled below so its late rejection cannot
       // surface as unhandled.
-      const attemptPromise = Promise.resolve(handleSingleModel(body, modelStr, { signal: attempt.signal }));
+      // Combo attribution: the usage row records the resolved member, so the alias and the
+      // member index ride along on the async context and end up in usageHistory.meta.
+      const attemptPromise = Promise.resolve(
+        runWithUsageContext({ combo: comboName, memberIndex: i, startedAt: attemptStartedAt, requestedModel: modelStr }, () =>
+          handleSingleModel(body, modelStr, { signal: attempt.signal }),
+        ),
+      );
       attemptPromise.catch(() => {});
       const result = await Promise.race([attemptPromise, attempt.deadline]);
       attempt.clear();

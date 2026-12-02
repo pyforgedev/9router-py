@@ -4,6 +4,7 @@
 // "Restrict access" toggle per key; when on, the key may call only the listed
 // combos/models, shown as removable badges. Entries are picked with the same
 // shared ModelSelectModal the combo editor uses (combos first, then models).
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { Toggle, ModelSelectModal } from "@/shared/components";
@@ -55,7 +56,7 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict 
                 title={`Remove ${entry}`}
                 aria-label={`Remove ${entry}`}
               >
-                <span className="material-symbols-outlined leading-none" style={{ fontSize: "12px" }}>close</span>
+                <MaterialIcon name="close" size={12} />
               </button>
             </span>
           ))}
@@ -63,7 +64,7 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict 
             onClick={openPicker}
             className="flex items-center gap-0.5 rounded-xl border border-dashed border-black/10 px-2 py-0.5 text-xs font-medium text-primary hover:border-primary/50 dark:border-white/10"
           >
-            <span className="material-symbols-outlined leading-none" style={{ fontSize: "14px" }}>add</span>
+            <MaterialIcon name="add" size={14} />
             Add combo or model
           </button>
         </div>

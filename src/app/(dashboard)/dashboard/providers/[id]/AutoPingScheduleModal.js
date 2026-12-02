@@ -3,6 +3,7 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Input, Modal } from "@/shared/components";
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { cn } from "@/shared/utils/cn";
 import {
   PING_SCHEDULE_DEFAULTS,
@@ -106,9 +107,7 @@ export default function AutoPingScheduleModal({ isOpen, onClose, onSave, connect
                     : "text-text-muted hover:text-text-main"
                 )}
               >
-                <span className="material-symbols-outlined text-[15px] leading-none">
-                  {option.icon}
-                </span>
+                <MaterialIcon name={option.icon} size={15} className="leading-none" />
                 <span>{option.label}</span>
               </button>
             );

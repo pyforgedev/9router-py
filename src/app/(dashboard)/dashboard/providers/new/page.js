@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -80,7 +81,7 @@ export default function NewProviderPage() {
           href="/dashboard/providers"
           className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary transition-colors mb-4"
         >
-          <span className="material-symbols-outlined text-lg">arrow_back</span>
+          <MaterialIcon name="arrow_back" size={16} />
           Back to Providers
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight">Add New Provider</h1>
@@ -109,12 +110,7 @@ export default function NewProviderPage() {
               <div
                 className="size-10 rounded-lg flex items-center justify-center bg-bg border border-border"
               >
-                <span
-                  className="material-symbols-outlined text-xl"
-                  style={{ color: selectedProvider.color }}
-                >
-                  {selectedProvider.icon}
-                </span>
+                <MaterialIcon name={selectedProvider.icon} size={16} style={{color: selectedProvider.color}} />
               </div>
               <div>
                 <p className="font-medium">{selectedProvider.name}</p>
@@ -142,9 +138,7 @@ export default function NewProviderPage() {
                       : "border-border hover:border-primary/50"
                   }`}
                 >
-                  <span className="material-symbols-outlined">
-                    {method.value === "api_key" ? "key" : "lock"}
-                  </span>
+                  <MaterialIcon name={method.value === "api_key" ? "key" : "lock"} size={16} />
                   <span className="font-medium">{method.label}</span>
                 </button>
               ))}

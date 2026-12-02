@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import Link from "next/link";
 import { Card } from "@/shared/components";
 import Image from "next/image";
@@ -34,7 +35,7 @@ export default function MitmLinkCard({ tool }) {
               <p className="text-xs text-text-muted truncate">{tool.description}</p>
             </div>
           </div>
-          <span className="material-symbols-outlined text-text-muted text-[20px]">chevron_right</span>
+          <MaterialIcon name="chevron_right" size={20} className="text-text-muted text-[20px]" />
         </div>
       </Card>
     </Link>

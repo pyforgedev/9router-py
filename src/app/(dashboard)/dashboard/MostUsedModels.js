@@ -20,13 +20,15 @@ const fmtDate = (iso) => {
  * Top models from the daily snapshot: ranked by tokens, share bar, cached latency badge. Sort is
  * local (tokens or requests) because both numbers are already in the payload.
  */
-export default function MostUsedModels({ models = [], sort, onSortChange }) {
+export default function MostUsedModels({ models = [], sort, onSortChange, computedAt, onRefresh, refreshing, windowDays = 30 }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold tracking-tight text-text-main">Most Used Models</h2>
-          <p className="mt-0.5 text-[11px] text-text-muted">Top routed models by cumulative volume</p>
+          <p className="mt-0.5 text-[11px] text-text-muted">
+            Top routed models by cumulative volume
+          </p>
         </div>
         <div className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-surface-2/60 p-0.5">
           {[
@@ -105,6 +107,23 @@ export default function MostUsedModels({ models = [], sort, onSortChange }) {
             );
           })
         )}
+      </div>
+
+      <div className="mt-3 flex items-center justify-between border-t border-border pt-2 font-mono text-[10px] text-text-muted">
+        <span>window: last {windowDays} days</span>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={refreshing}
+          className="underline decoration-dotted underline-offset-2 transition-colors hover:text-text-main disabled:opacity-50"
+          title="Rebuild the snapshot now"
+        >
+          {refreshing
+            ? "refreshing..."
+            : computedAt
+              ? `as of ${new Date(computedAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}`
+              : "loading..."}
+        </button>
       </div>
     </div>
   );

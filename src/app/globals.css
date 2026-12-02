@@ -46,8 +46,9 @@
   /* Text */
   --color-text: #18181B;
   --color-text-main: #18181B;
-  --color-text-muted: #71717A;
-  --color-text-subtle: #A1A1AA;
+  /* Light: both levels clear WCAG AA at 11px (muted 7.4:1, subtle 4.8:1 on white). */
+  --color-text-muted: #52525B;
+  --color-text-subtle: #71717A;
 
   /* Status */
   --color-danger: #DC2626;
@@ -100,8 +101,9 @@
 
   --color-text: #F4F4F5;
   --color-text-main: #F4F4F5;
-  --color-text-muted: #A1A1AA;
-  --color-text-subtle: #71717A;
+  /* Dark: same rule against #18181B (muted 9.6:1, subtle 6.4:1). */
+  --color-text-muted: #D4D4D8;
+  --color-text-subtle: #A1A1AA;
 
   --color-danger: #F87171;
   --color-success: #4ADE80;

@@ -47,7 +47,7 @@ export default function KpiCards({ providers, models, keys, tokens }) {
             <span className="text-text-subtle">•</span>
             <span>{providers.keyed} API key</span>
             <span className="text-text-subtle">•</span>
-            <span>{providers.custom} custom</span>
+            <span>{providers.custom} nodes</span>
           </>
         }
       />

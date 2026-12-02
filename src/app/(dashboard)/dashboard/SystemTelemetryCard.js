@@ -134,7 +134,7 @@ export default function SystemTelemetryCard() {
   const cachePercent = mem ? (mem.cacheBytes / mem.totalBytes) * 100 : 0;
 
   return (
-    <section className="rounded-2xl border border-border bg-surface p-5">
+    <section className="h-full rounded-2xl border border-border bg-surface p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
           <h2 className="text-[15px] font-semibold tracking-tight text-text-main">System Telemetry</h2>

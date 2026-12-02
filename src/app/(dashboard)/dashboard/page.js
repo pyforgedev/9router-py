@@ -73,7 +73,6 @@ export default async function HomePage() {
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-bold tracking-tight text-text-main sm:text-2xl">Dashboard</h1>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2.5 py-0.5 font-mono text-xs text-success">
               <span className="size-1.5 rounded-full bg-success" />
               Router Online

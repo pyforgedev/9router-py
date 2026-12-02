@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useCallback, useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { Card, Badge } from "@/shared/components";
@@ -94,15 +95,13 @@ export default function CustomConfigCard({ providerId }) {
         className="flex w-full items-center justify-between text-left"
       >
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-[20px]">tune</span>
+          <MaterialIcon name="tune" size={20} className="text-primary" />
           <span className="text-sm font-semibold">Custom Headers</span>
           {hasOverride && (
             <Badge variant="success" size="sm">Active</Badge>
           )}
         </div>
-        <span className="material-symbols-outlined text-text-muted">
-          {expanded ? "expand_less" : "expand_more"}
-        </span>
+        <MaterialIcon name={expanded ? "expand_less" : "expand_more"} size={18} className="text-text-muted" />
       </button>
 
       {expanded && (
@@ -135,7 +134,7 @@ export default function CustomConfigCard({ providerId }) {
                     onClick={() => setRows((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== i) : [{ name: "", value: "" }]))}
                     className="shrink-0 text-text-muted hover:text-red-500"
                   >
-                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                    <MaterialIcon name="delete" size={18} />
                   </button>
                 </div>
               );
@@ -148,7 +147,7 @@ export default function CustomConfigCard({ providerId }) {
               onClick={() => setRows((prev) => [...prev, { name: "", value: "" }])}
               className="flex items-center gap-1 text-xs text-primary hover:underline"
             >
-              <span className="material-symbols-outlined text-[16px]">add</span>
+              <MaterialIcon name="add" size={16} />
               Add header
             </button>
             <div className="flex gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import { Button, Modal, Select, Toggle } from "@/shared/components";
@@ -100,6 +101,7 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
             <Button
               variant="secondary"
               icon="science"
+              className="h-[38px] shrink-0"
               loading={testStatus === "testing"}
               onClick={handleTest}
               disabled={!modelId.trim() || testStatus === "testing"}
@@ -144,13 +146,13 @@ export default function AddCustomModelModal({ isOpen, providerAlias, providerDis
         {/* Test result */}
         {testStatus === "ok" && (
           <div className="flex items-center gap-2 text-sm text-green-600">
-            <span className="material-symbols-outlined text-base">check_circle</span>
+            <MaterialIcon name="check_circle" size={16} />
             Model is reachable
           </div>
         )}
         {testStatus === "error" && (
           <div className="flex items-start gap-2 text-sm text-red-500">
-            <span className="material-symbols-outlined text-base shrink-0">cancel</span>
+            <MaterialIcon name="cancel" size={16} className="shrink-0" />
             <span>{testError || "Model not reachable"}</span>
           </div>
         )}

@@ -52,7 +52,7 @@ export default function KeyAccessControls({ apiKey, onChange, onRequestRestrict,
         <div className={`flex flex-wrap items-center gap-2 ${showToggle ? "mt-2" : "mt-3 border-t border-border pt-2.5 sm:pl-12"}`}>
           {access.allow.length === 0 && (
             <span className="inline-flex items-center gap-1.5 text-xs text-warning">
-              <Icon name="alert-triangle" size={13} className="shrink-0" />
+              <Icon name="triangle-alert" size={13} className="shrink-0" />
               <span>No combos or models allowed: this key can call nothing.</span>
             </span>
           )}

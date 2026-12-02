@@ -96,7 +96,7 @@ export default function TokenUsageCard({ initialRange = "all" }) {
   const avgPerRequest = totalRequests > 0 ? Math.round((prompt + completion) / totalRequests) : 0;
 
   return (
-    <section className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
+    <section className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-[15px] font-semibold tracking-tight text-text-main">Token Usage</h2>
@@ -143,11 +143,12 @@ export default function TokenUsageCard({ initialRange = "all" }) {
                 minTickGap={16}
               />
               <YAxis
+                label={{ value: "tokens", angle: -90, position: "insideLeft", offset: 12, style: { fill: "var(--color-text-subtle)", fontSize: 9, fontFamily: "var(--font-mono)" } }}
                 tick={{ fill: "var(--color-text-muted)", fontSize: 10, fontFamily: "var(--font-mono)" }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={fmtCompact}
-                width={56}
+                width={64}
               />
               <Tooltip
                 contentStyle={{

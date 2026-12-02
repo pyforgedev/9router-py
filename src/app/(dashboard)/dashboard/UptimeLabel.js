@@ -8,7 +8,7 @@ function formatUptime(seconds) {
   const m = Math.floor((seconds % 3600) / 60);
   if (d > 0) return `Up ${d}d ${String(h).padStart(2, "0")}h ${m}m`;
   if (h > 0) return `Up ${h}h ${String(m).padStart(2, "0")}m`;
-  return `Up ${m}m`;
+  return m > 0 ? `Up ${m}m` : "Up <1m";
 }
 
 /**

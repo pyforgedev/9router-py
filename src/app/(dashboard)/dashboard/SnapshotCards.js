@@ -70,18 +70,15 @@ export default function SnapshotCards() {
   return (
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <div className="lg:col-span-7">
-        <div className="relative">
-          <MostUsedModels models={sortedModels} sort={sort} onSortChange={setSort} />
-          <button
-            type="button"
-            onClick={() => load(true)}
-            disabled={refreshing}
-            className="absolute right-5 top-14 inline-flex items-center gap-1 font-mono text-[10px] text-text-muted transition-colors hover:text-text-main disabled:opacity-50"
-            title={snapshot?.computedAt ? `Snapshot built ${new Date(snapshot.computedAt).toLocaleString()}` : undefined}
-          >
-            {refreshing ? "refreshing..." : snapshot?.computedAt ? `as of ${new Date(snapshot.computedAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}` : "loading..."}
-          </button>
-        </div>
+        <MostUsedModels
+          models={sortedModels}
+          sort={sort}
+          onSortChange={setSort}
+          computedAt={snapshot?.computedAt}
+          windowDays={snapshot?.windowDays || 30}
+          onRefresh={() => load(true)}
+          refreshing={refreshing}
+        />
         {error ? <p className="mt-2 px-1 text-xs text-danger">{error}</p> : null}
       </div>
       <div className="lg:col-span-5">

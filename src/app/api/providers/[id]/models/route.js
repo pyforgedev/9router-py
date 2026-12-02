@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getProviderConnectionById } from "@/models";
+import { getProviderConnectionById, getProviderNodeById } from "@/models";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
+import { resolveProbeUrls } from "@/lib/network/providerProbe.js";
 import { GEMINI_CONFIG, ZED_HOSTED_CONFIG } from "@/lib/oauth/constants/oauth";
 import { refreshGoogleToken, refreshCodexToken, updateProviderCredentials } from "@/sse/services/tokenRefresh";
 import { resolveOllamaLocalHost } from "open-sse/config/providers.js";
@@ -621,11 +622,18 @@ export async function GET(request, { params }) {
     }
 
     if (isOpenAICompatibleProvider(connection.provider)) {
-      const baseUrl = connection.providerSpecificData?.baseUrl;
-      if (!baseUrl) {
-        return NextResponse.json({ error: "No base URL configured for OpenAI compatible provider" }, { status: 400 });
+      // Same URL the test button uses, so importing models works when the list does not sit next
+      // to the chat endpoint (a node can declare modelsPath for that).
+      const node = await getProviderNodeById(connection.provider);
+      const { modelsUrl: url, error: urlError } = resolveProbeUrls({
+        baseUrl: connection.providerSpecificData?.baseUrl,
+        modelsPath: node?.modelsPath,
+        type: "openai-compatible",
+        apiType: node?.apiType,
+      });
+      if (urlError) {
+        return NextResponse.json({ error: `No base URL configured for OpenAI compatible provider (${urlError})` }, { status: 400 });
       }
-      const url = `${baseUrl.replace(/\/$/, "")}/models`;
       const response = await fetch(url, {
         method: "GET",
         headers: {
@@ -654,17 +662,15 @@ export async function GET(request, { params }) {
     }
 
     if (isAnthropicCompatibleProvider(connection.provider)) {
-      let baseUrl = connection.providerSpecificData?.baseUrl;
-      if (!baseUrl) {
-        return NextResponse.json({ error: "No base URL configured for Anthropic compatible provider" }, { status: 400 });
+      const node = await getProviderNodeById(connection.provider);
+      const { modelsUrl: url, error: urlError } = resolveProbeUrls({
+        baseUrl: connection.providerSpecificData?.baseUrl,
+        modelsPath: node?.modelsPath,
+        type: "anthropic-compatible",
+      });
+      if (urlError) {
+        return NextResponse.json({ error: `No base URL configured for Anthropic compatible provider (${urlError})` }, { status: 400 });
       }
-
-      baseUrl = baseUrl.replace(/\/$/, "");
-      if (baseUrl.endsWith("/messages")) {
-        baseUrl = baseUrl.slice(0, -9);
-      }
-
-      const url = `${baseUrl}/models`;
       const response = await fetch(url, {
         method: "GET",
         headers: {

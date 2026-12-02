@@ -45,7 +45,7 @@ export default function ModelRow({ model, fullModel, copied, onCopy, testStatus,
               {model.name && (
                 <span className="truncate text-[11px] text-text-subtle">{model.name}</span>
               )}
-              <CapacityBadges caps={caps} colorOverride="text-text-subtle" size={11} />
+              <CapacityBadges caps={caps} size={11} />
             </div>
           )}
         </div>

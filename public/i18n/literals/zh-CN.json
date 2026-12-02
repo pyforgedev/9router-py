@@ -1173,7 +1173,6 @@
   "Theme": "主题",
   "Thinking": "思考",
   "Thinking Process": "思考过程",
-  "Store this key securely. You can view or copy it later from the API Keys list.": "请妥善保管此密钥。您稍后可以在 API 密钥列表中查看或复制它。",
   "This provider is ready to use.": "此提供商已准备就绪。",
   "This provider is ready to use. Optionally route requests through a proxy pool to bypass IP-based limits.": "此提供商已准备就绪。可选择通过代理池路由请求以绕过 IP 限制。",
   "This value is write-only after saving.": "此值保存后仅可写入。",
@@ -1415,5 +1414,6 @@
   "Singapore": "新加坡",
   "Europe · Amsterdam": "欧洲 · 阿姆斯特丹",
   "Russia": "俄罗斯",
-  "India": "印度"
+  "India": "印度",
+  "Store this key securely. This is the only time it is shown; afterwards you can copy it from the API Keys list.": "请妥善保管此密钥。此密钥仅显示一次；之后您只能从 API 密钥列表中复制。"
 }

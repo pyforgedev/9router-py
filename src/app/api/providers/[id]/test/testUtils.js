@@ -1,4 +1,5 @@
-import { getProviderConnectionById, updateProviderConnection } from "@/lib/localDb";
+import { getProviderConnectionById, getProviderNodeById, updateProviderConnection } from "@/lib/localDb";
+import { resolveProbeUrls, pickTestModel, runProbe } from "@/lib/network/providerProbe.js";
 import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { testProxyUrl } from "@/lib/network/proxyTest";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider, AI_PROVIDERS } from "@/shared/constants/providers";
@@ -523,48 +524,46 @@ async function fetchWithConnectionProxy(url, options = {}, effectiveProxy = null
   });
 }
 
-async function testApiKeyConnection(connection, effectiveProxy = null) {
-  if (isOpenAICompatibleProvider(connection.provider)) {
-    const modelsBase = connection.providerSpecificData?.baseUrl;
-    if (!modelsBase) return { valid: false, error: "Missing base URL" };
-    try {
-      const res = await fetchWithConnectionProxy(`${modelsBase.replace(/\/$/, "")}/models`, {
-        headers: { "Authorization": `Bearer ${connection.apiKey}` },
-      }, effectiveProxy);
-      return { valid: res.ok, error: res.ok ? null : "Invalid API key or base URL" };
-    } catch (err) {
-      return { valid: false, error: err.message };
-    }
-  }
+/**
+ * Test a compatible provider through the shared probe.
+ *
+ * The node owns the probe settings (modelsPath / testMode / testModel) because baseUrl is a node
+ * field too; every account of that provider is tested the same way. A chat probe costs one token,
+ * so `auto` only reaches it when the model list is unavailable.
+ */
+async function testCompatibleConnection(connection, effectiveProxy = null) {
+  const node = await getProviderNodeById(connection.provider);
+  const isAnthropic = isAnthropicCompatibleProvider(connection.provider);
+  const apiType = node?.apiType || connection.providerSpecificData?.apiType || "chat";
+  const urls = resolveProbeUrls({
+    baseUrl: connection.providerSpecificData?.baseUrl,
+    modelsPath: node?.modelsPath,
+    type: isAnthropic ? "anthropic-compatible" : "openai-compatible",
+    apiType,
+  });
+  const model =
+    pickTestModel({
+      testModel: node?.testModel,
+      modelId: node?.modelId,
+      defaultModel: connection.defaultModel,
+      models: connection.providerSpecificData?.models,
+    }) || (isAnthropic ? "claude-3-haiku-20240307" : null);
 
-  if (isAnthropicCompatibleProvider(connection.provider)) {
-    let modelsBase = connection.providerSpecificData?.baseUrl;
-    if (!modelsBase) return { valid: false, error: "Missing base URL" };
-    try {
-      modelsBase = modelsBase.replace(/\/$/, "");
-      if (modelsBase.endsWith("/messages")) modelsBase = modelsBase.slice(0, -9);
-      const messagesUrl = `${modelsBase}/v1/messages`;
-      const model = connection.defaultModel || "claude-3-haiku-20240307";
-      const res = await fetchWithConnectionProxy(messagesUrl, {
-        method: "POST",
-        headers: {
-          "x-api-key": connection.apiKey,
-          "anthropic-version": "2023-06-01",
-          "content-type": "application/json",
-          "Authorization": `Bearer ${connection.apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1,
-          messages: [{ role: "user", content: "test" }],
-        }),
-      }, effectiveProxy);
-      // 400/529 still confirms key accepted; only 401/403 = bad key
-      const valid = res.status !== 401 && res.status !== 403;
-      return { valid, error: valid ? null : "Invalid API key or base URL" };
-    } catch (err) {
-      return { valid: false, error: err.message };
-    }
+  const result = await runProbe({
+    mode: node?.testMode || "auto",
+    urls,
+    apiKey: connection.apiKey,
+    family: isAnthropic ? "anthropic-compatible" : "openai-compatible",
+    apiType,
+    model,
+    fetchImpl: (url, options) => fetchWithConnectionProxy(url, options, effectiveProxy),
+  });
+  return { valid: result.valid, error: result.error };
+}
+
+async function testApiKeyConnection(connection, effectiveProxy = null) {
+  if (isOpenAICompatibleProvider(connection.provider) || isAnthropicCompatibleProvider(connection.provider)) {
+    return testCompatibleConnection(connection, effectiveProxy);
   }
 
   // AWS-signed providers (Bedrock): without this every Test ends in the switch's default,

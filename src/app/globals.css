@@ -283,6 +283,30 @@ a:focus-visible .tile-actions {
   }
 }
 
+/* Inner row — the nested surface a card uses for its own rows (endpoint channels, key rows).
+   Values come from the redesign reference; light mode is a near-white tile, dark mode a lift
+   from the card background with a slightly stronger hover. */
+.inner-row {
+  background: #FAFAFB;
+  border: 1px solid rgba(24, 24, 27, 0.075);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.inner-row:hover {
+  border-color: rgba(24, 24, 27, 0.15);
+  background: #FFFFFF;
+}
+
+.dark .inner-row {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+.dark .inner-row:hover {
+  border-color: rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+}
+
 .dark .tile {
   background: linear-gradient(180deg, rgba(32, 32, 36, 0.96) 0%, rgba(24, 24, 28, 0.98) 100%);
   border-color: rgba(255, 255, 255, 0.09);

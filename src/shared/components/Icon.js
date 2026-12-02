@@ -75,6 +75,7 @@ const PATHS = {
   languages: ["m5 8 6 6", "m4 14 6-6 2-3", "M2 5h12", "M7 2h1", "m22 22-5-10-5 10", "M14 18h6"],
   layers: ["m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z", "m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65", "m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"],
   "layout-grid": ["M 3,3 h 7 v 7 h -7 Z", "M 14,3 h 7 v 7 h -7 Z", "M 14,14 h 7 v 7 h -7 Z", "M 3,14 h 7 v 7 h -7 Z"],
+  "link-2": ["M9 17H7A5 5 0 0 1 7 7h2", "M15 7h2a5 5 0 1 1 0 10h-2", "M 8 12 L 16 12"],
   "list-checks": ["m3 17 2 2 4-4", "m3 7 2 2 4-4", "M13 6h8", "M13 12h8", "M13 18h8"],
   "loader-2": ["M21 12a9 9 0 1 1-6.2-8.6"],
   lock: ["M7 11V7a5 5 0 0 1 10 0v4", "M 3,11 h 18 v 11 h -18 Z"],
@@ -179,6 +180,7 @@ export { PATHS as ICON_PATHS };
 // Material Symbols glyph name -> lucide name, for nav entries and page headers that carry the
 // old glyph name as data.
 export const MATERIAL_TO_LUCIDE = {
+  link: "link-2",
   api: "key-round",
   dns: "server",
   layers: "layers",

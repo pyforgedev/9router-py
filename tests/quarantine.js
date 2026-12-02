@@ -35,6 +35,10 @@ export const QUARANTINED = [
   "tests/unit/quota-tracker-url-param.test.js",
   // native sqlite build
   "tests/unit/db-benchmark.test.js",
+  // runner-specific environment: ffmpeg absent, XDG_CONFIG_HOME preset, upstream OAuth unavailable
+  "tests/unit/codex-stt-transport.test.js",
+  "tests/unit/codex-stt-persisted-refresh.test.js",
+  "tests/unit/devin-cli-executor.test.js",
 ];
 
 const withoutTestsPrefix = (path) => (path.startsWith("tests/") ? path.slice("tests/".length) : path);

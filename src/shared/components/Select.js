@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { cn } from "@/shared/utils/cn";
 
 export default function Select({
@@ -50,12 +51,12 @@ export default function Select({
           ))}
         </select>
         <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-text-muted">
-          <span className="material-symbols-outlined text-[20px]">expand_more</span>
+          <MaterialIcon name="expand_more" size={20} className="text-[20px]" />
         </div>
       </div>
       {error && (
         <p className="text-xs text-red-500 flex items-center gap-1">
-          <span className="material-symbols-outlined text-[14px]">error</span>
+          <MaterialIcon name="error" size={14} className="text-[14px]" />
           {error}
         </p>
       )}

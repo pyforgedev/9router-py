@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
@@ -82,7 +83,7 @@ export default function ChangelogModal({ isOpen, onClose }) {
             className="p-1.5 rounded-lg text-text-muted hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
             aria-label="Close"
           >
-            <span className="material-symbols-outlined text-[20px]">close</span>
+            <MaterialIcon name="close" size={20} className="text-[20px]" />
           </button>
         </div>
 
@@ -90,7 +91,7 @@ export default function ChangelogModal({ isOpen, onClose }) {
         <div className="p-6 overflow-y-auto flex-1">
           {loading && (
             <div className="flex items-center justify-center py-10 text-text-muted">
-              <span className="material-symbols-outlined animate-spin mr-2">progress_activity</span>
+              <MaterialIcon name="progress_activity" size={16} className="animate-spin mr-2" />
               Loading...
             </div>
           )}

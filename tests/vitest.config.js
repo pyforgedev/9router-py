@@ -12,7 +12,16 @@ export default defineConfig({
     // Don't scan into git worktrees nested under .claude/ — they carry their
     // own copies of the test files but lack an installed node_modules (open-sse,
     // etc.), which makes provider imports fail during collection.
-    exclude: ["**/node_modules/**", "**/.claude/**", "**/dist/**"],
+    // Build output carries its own copy of the tests: `next build` copies the repo into
+    // .next/standalone, so a plain `**/*.test.js` glob ran every test twice and reported
+    // failures from the packaged copy with the packaged snapshot files.
+    exclude: [
+      "**/node_modules/**",
+      "**/.claude/**",
+      "**/dist/**",
+      "**/.next/**",
+      "**/.git/**",
+    ],
     // Allow many it.concurrent cases (real provider smoke runs ~50 providers in parallel)
     maxConcurrency: 60,
     // Suppress noisy console output from handlers under test

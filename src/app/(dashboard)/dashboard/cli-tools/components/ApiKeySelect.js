@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useEffect, useMemo, useState } from "react";
 import { readKeyPresets, upsertKeyPreset, deleteKeyPreset, subscribeKeyPresets } from "./cliEndpointPresets";
 
@@ -93,7 +94,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
         </select>
         {isSaved && (
           <button type="button" onClick={handleDeleteSaved} className="p-1 text-text-muted hover:text-red-500 rounded transition-colors shrink-0" title="Delete saved key">
-            <span className="material-symbols-outlined text-[14px]">delete</span>
+            <MaterialIcon name="delete" size={14} className="text-[14px]" />
           </button>
         )}
       </div>

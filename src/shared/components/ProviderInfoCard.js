@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import Card from "./Card";
 
 // Only show fields user actually cares about
@@ -45,7 +46,7 @@ export default function ProviderInfoCard({ config, provider, title = "Provider I
             rel="noopener noreferrer"
             className="text-xs text-primary hover:underline inline-flex items-center gap-1"
           >
-            <span className="material-symbols-outlined text-sm">open_in_new</span>
+            <MaterialIcon name="open_in_new" size={16} />
             Get API Key
           </a>
         )}

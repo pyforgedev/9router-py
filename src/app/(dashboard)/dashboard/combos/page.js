@@ -1,5 +1,6 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { Fragment, useState, useEffect } from "react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -555,7 +556,7 @@ export default function CombosPage() {
         <Card>
           <div className="text-center py-12">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 text-primary mb-4">
-              <span className="material-symbols-outlined" style={{ fontSize: 32 }}>layers</span>
+              <MaterialIcon name="layers" size={32} />
             </div>
             <p className="text-text-main font-medium mb-1">No combos yet</p>
             <p className="text-sm text-text-muted mb-4">Create model combos with fallback support</p>
@@ -621,9 +622,7 @@ export default function CombosPage() {
 
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <div className="relative min-w-[200px] flex-1 sm:flex-initial">
-                <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" style={{ fontSize: 18 }}>
-                  search
-                </span>
+                <MaterialIcon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -639,7 +638,7 @@ export default function CombosPage() {
                     aria-label="Clear search"
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted transition-colors hover:text-text-main"
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: 16 }}>close</span>
+                    <MaterialIcon name="close" size={16} />
                   </button>
                 )}
               </div>
@@ -797,7 +796,7 @@ function StrategyGuide() {
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-main">
-            <span className="material-symbols-outlined text-brand-500" style={{ fontSize: 14 }}>account_tree</span>
+            <MaterialIcon name="account_tree" size={14} className="text-brand-500" />
             Routing Strategies
           </span>
           <span className="hidden text-text-muted sm:inline">|</span>
@@ -814,9 +813,7 @@ function StrategyGuide() {
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-text-muted">
           {open ? "Hide details" : "Show details"}
-          <span className={`material-symbols-outlined transition-transform ${open ? "rotate-180" : ""}`} style={{ fontSize: 16 }}>
-            expand_more
-          </span>
+          <MaterialIcon name="expand_more" size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
         </span>
       </button>
       {open && (
@@ -871,7 +868,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
             />
           </label>
           <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-brand-500/25 bg-brand-500/10 text-brand-600 dark:text-brand-400">
-            <span className="material-symbols-outlined" style={{ fontSize: 16 }}>layers</span>
+            <MaterialIcon name="layers" size={16} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -950,7 +947,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                   {visibleModels.map((model, index) => (
                     <Fragment key={`${model}-${index}`}>
                       {index > 0 && current === "fallback" && (
-                        <span className="material-symbols-outlined leading-none text-text-muted/60" style={{ fontSize: 12 }}>chevron_right</span>
+                        <MaterialIcon name="chevron_right" size={12} className="text-text-muted/60" />
                       )}
                       <code className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-border/60 bg-black/[0.03] px-2 py-1 font-mono text-[11px] text-text-main dark:bg-white/[0.045]">
                         <span className="text-[10px] font-semibold text-text-muted">{index + 1}</span>
@@ -997,7 +994,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                   className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
                   title="Pick the model that fuses panel answers"
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: 13 }}>gavel</span>
+                  <MaterialIcon name="gavel" size={13} />
                   <span className="truncate">{judge || `Auto — ${combo.models[0] || "first model"}`}</span>
                 </button>
                 {judge && (
@@ -1006,7 +1003,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                     className="p-0.5 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
                     title="Reset judge to Auto"
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: 13 }}>close</span>
+                    <MaterialIcon name="close" size={13} />
                   </button>
                 )}
               </div>
@@ -1023,7 +1020,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                     className="inline-flex max-w-full items-center gap-1 rounded border border-dashed border-primary/40 px-1.5 py-0.5 font-mono text-[11px] text-primary hover:border-primary hover:bg-primary/5 transition-colors"
                     title="Pick the System One model that decides model routing"
                   >
-                    <span className="material-symbols-outlined" style={{ fontSize: 13 }}>psychology</span>
+                    <MaterialIcon name="psychology" size={13} />
                     <span className="truncate">{routerModel || "Auto — oc/jev-1.13-free"}</span>
                   </button>
                   {routerStatus.ready ? (
@@ -1045,7 +1042,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                     className="inline-flex items-center gap-1 rounded border border-border/70 bg-black/[0.02] dark:bg-white/[0.02] px-2 py-0.5 text-[11px] text-text-main hover:border-primary/50 hover:bg-primary/5 transition-colors"
                     title="Configure routing policy and prompt cache retention"
                   >
-                    <span className="material-symbols-outlined text-text-muted" style={{ fontSize: 13 }}>tune</span>
+                    <MaterialIcon name="tune" size={13} className="text-text-muted" />
                     <span className="font-medium">{policyLabel}</span>
                   </button>
                   {routerModel && (
@@ -1054,7 +1051,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                       className="p-0.5 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
                       title="Reset router to Auto"
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: 13 }}>close</span>
+                      <MaterialIcon name="close" size={13} />
                     </button>
                   )}
                 </div>
@@ -1080,12 +1077,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                 <option key={opt.value} value={opt.value}>{opt.label}</option>
               ))}
             </select>
-            <span
-              className="material-symbols-outlined pointer-events-none absolute right-1.5 text-text-muted"
-              style={{ fontSize: 14 }}
-            >
-              expand_more
-            </span>
+            <MaterialIcon name="expand_more" size={14} className="pointer-events-none absolute right-1.5 text-text-muted" />
           </div>
 
           <div className="tile-actions flex items-center gap-0.5 border-l border-border/50 pl-1">
@@ -1100,7 +1092,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               title="Test this combo and time the response"
               aria-label={`Test ${combo.name}`}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>speed</span>
+              <MaterialIcon name="speed" size={15} />
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); onCopy(combo.name, `combo-${combo.id}`); }}
@@ -1108,9 +1100,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               title="Copy combo name"
               aria-label={`Copy ${combo.name}`}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>
-                {copied === `combo-${combo.id}` ? "check" : "content_copy"}
-              </span>
+              <MaterialIcon name={copied === `combo-${combo.id}` ? "check" : "content_copy"} size={15} />
             </button>
             <button
               onClick={onEdit}
@@ -1118,7 +1108,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               title="Edit combo"
               aria-label={`Edit ${combo.name}`}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>edit</span>
+              <MaterialIcon name="edit" size={15} />
             </button>
             <button
               onClick={onDelete}
@@ -1126,7 +1116,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               title="Delete combo"
               aria-label={`Delete ${combo.name}`}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: 15 }}>delete</span>
+              <MaterialIcon name="delete" size={15} />
             </button>
           </div>
         </div>
@@ -1241,7 +1231,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <div className={`flex size-8 shrink-0 items-center justify-center rounded-xl border ${iconClass}`}>
-            <span className="material-symbols-outlined" style={{ fontSize: 16 }}>{cap.icon}</span>
+            <MaterialIcon name={cap.icon} size={16} />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -1304,7 +1294,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     title="Move up"
                     aria-label={`Move ${model} up`}
                   >
-                    <span className="material-symbols-outlined leading-none" style={{ fontSize: 14 }}>arrow_upward</span>
+                    <MaterialIcon name="arrow_upward" size={14} />
                   </button>
                   <button
                     type="button"
@@ -1318,7 +1308,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     title="Move down"
                     aria-label={`Move ${model} down`}
                   >
-                    <span className="material-symbols-outlined leading-none" style={{ fontSize: 14 }}>arrow_downward</span>
+                    <MaterialIcon name="arrow_downward" size={14} />
                   </button>
                   <button
                     type="button"
@@ -1332,7 +1322,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
                     title="Remove model"
                     aria-label={`Remove ${model}`}
                   >
-                    <span className="material-symbols-outlined leading-none" style={{ fontSize: 14 }}>close</span>
+                    <MaterialIcon name="close" size={14} />
                   </button>
                 </div>
               </div>
@@ -1455,7 +1445,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
           className={`p-0.5 rounded ${isFirst ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
           title="Move up"
         >
-          <span className="material-symbols-outlined" style={{ fontSize: 12 }}>arrow_upward</span>
+          <MaterialIcon name="arrow_upward" size={12} />
         </button>
         <button
           onClick={onMoveDown}
@@ -1463,7 +1453,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
           className={`p-0.5 rounded ${isLast ? "text-text-muted/20 cursor-not-allowed" : "text-text-muted hover:text-primary hover:bg-black/5 dark:hover:bg-white/5"}`}
           title="Move down"
         >
-          <span className="material-symbols-outlined" style={{ fontSize: 12 }}>arrow_downward</span>
+          <MaterialIcon name="arrow_downward" size={12} />
         </button>
       </div>
 
@@ -1473,7 +1463,7 @@ function ModelItem({ id, index, model, isFirst, isLast, onEdit, onMoveUp, onMove
         className="p-0.5 hover:bg-red-500/10 rounded text-text-muted hover:text-red-500 transition-all"
         title="Remove"
       >
-        <span className="material-symbols-outlined" style={{ fontSize: 12 }}>close</span>
+        <MaterialIcon name="close" size={12} />
       </button>
     </div>
   );
@@ -1607,7 +1597,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
 
             {models.length === 0 ? (
               <div className="text-center py-4 border border-dashed border-black/10 dark:border-white/10 rounded-lg bg-black/[0.01] dark:bg-white/[0.01]">
-                <span className="material-symbols-outlined text-text-muted text-xl mb-1">layers</span>
+                <MaterialIcon name="layers" size={16} className="text-text-muted mb-1" />
                 <p className="text-xs text-text-muted">No models added yet</p>
               </div>
             ) : (
@@ -1642,7 +1632,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
               onClick={() => setShowModelSelect(true)}
               className="w-full mt-2 py-2 border border-dashed border-black/10 dark:border-white/10 rounded-lg text-xs text-primary font-medium hover:text-primary hover:border-primary/50 transition-colors flex items-center justify-center gap-1"
             >
-              <span className="material-symbols-outlined" style={{ fontSize: 16 }}>add</span>
+              <MaterialIcon name="add" size={16} />
               Add Model
             </button>
           </div>

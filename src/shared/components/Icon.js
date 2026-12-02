@@ -85,6 +85,10 @@ const PATHS = {
   trash: ["M3 6h18", "M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2", "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"],
   unlink: ["m18.8 12.2 2-2a4 4 0 0 0-5.7-5.7l-2 2", "M5.2 11.8l-2 2A4 4 0 0 0 8.9 19.5l2-2", "m8 8-2-2", "m16 16 2 2", "M3 3l18 18"],
   user: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z", "M4 21a8 8 0 0 1 16 0"],
+  cpu: ["M9 2v3", "M15 2v3", "M9 19v3", "M15 19v3", "M2 9h3", "M2 15h3", "M19 9h3", "M19 15h3", "M6 6h12v12H6Z"],
+  "memory-stick": ["M4 6h16v9H4Z", "M7 15v3", "M12 15v3", "M17 15v3", "M7 9h2", "M13 9h4"],
+  "hard-drive": ["M3 12h18", "M5 12 7 5h10l2 7v6a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1Z", "M8 16h.01", "M12 16h.01"],
+  activity: ["M22 12h-4l-3 9L9 3l-3 9H2"],
 };
 
 export default function Icon({ name, size = 16, strokeWidth = 1.75, className = "", style, ...rest }) {

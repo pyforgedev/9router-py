@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { assertPublicUrl } from "@/shared/utils/ssrfGuard.js";
 import { isLocalRequest } from "@/dashboardGuard";
+import { getProviderConnections, getProviderNodeById } from "@/lib/localDb";
+import { resolveProbeUrls, pickTestModel, runProbe } from "@/lib/network/providerProbe.js";
 
 // Fetch with timeout wrapper
 const fetchWithTimeout = (url, options, timeout = 10000) => {
@@ -42,22 +44,24 @@ const getModelsErrorMessage = (status) => {
   return `Unexpected response (${status})`;
 };
 
-// Get status-specific error message for /chat/completions endpoint
-const getChatErrorMessage = (status) => {
-  if (status === 401 || status === 403) return "API key unauthorized";
-  if (status === 400) return "Invalid model or bad request";
-  if (status === 404) return "Chat endpoint not found";
-  if (status >= 500) return "Server error - try again later";
-  return `Chat request failed (${status})`;
-};
-
 // POST /api/provider-nodes/validate - Validate API key against base URL
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { baseUrl, apiKey, type, modelId } = body;
+    const { baseUrl, apiKey, type, modelId, nodeId, apiType, modelsPath, testMode, testModel } = body;
 
-    if (!baseUrl || !apiKey) {
+    // Editing an existing provider usually means the key is already stored on one of its accounts,
+    // so the caller may omit it and only name the node.
+    const node = nodeId ? await getProviderNodeById(nodeId) : null;
+    let effectiveKey = typeof apiKey === "string" ? apiKey.trim() : "";
+    let storedConnection = null;
+    if (!effectiveKey && node) {
+      const connections = await getProviderConnections({ provider: node.id });
+      storedConnection = connections.find((c) => c.apiKey) || null;
+      effectiveKey = storedConnection?.apiKey || "";
+    }
+
+    if (!baseUrl || !effectiveKey) {
       return NextResponse.json({ error: "Base URL and API key required" }, { status: 400 });
     }
 
@@ -105,97 +109,49 @@ export async function POST(request) {
       });
     }
 
-    // Anthropic Compatible Validation
-    if (type === "anthropic-compatible") {
-      let normalizedBase = baseUrl.trim().replace(/\/$/, "");
-      if (normalizedBase.endsWith("/messages")) {
-        normalizedBase = normalizedBase.slice(0, -9);
-      }
+    // Compatible nodes (OpenAI and Anthropic) share one probe so the check the user runs here and
+    // the test the account runs later cannot disagree. `auto` tries the model list first and only
+    // falls back to a chat request when the list path is missing — the chat probe bills one token.
+    if (type === "openai-compatible" || type === "anthropic-compatible") {
+      const isAnthropic = type === "anthropic-compatible";
+      const resolvedApiType = apiType || node?.apiType || "chat";
+      const urls = resolveProbeUrls({
+        baseUrl,
+        modelsPath: modelsPath ?? node?.modelsPath,
+        type,
+        apiType: resolvedApiType,
+      });
+      const model =
+        pickTestModel({
+          testModel,
+          modelId: modelId ?? node?.modelId,
+          defaultModel: storedConnection?.defaultModel,
+        }) || (isAnthropic ? "claude-3-haiku-20240307" : null);
 
-      const modelsUrl = `${normalizedBase}/models`;
-      const res = await fetchWithTimeout(modelsUrl, {
-        method: "GET",
-        headers: {
-          "x-api-key": apiKey,
-          "anthropic-version": "2023-06-01",
-          "Authorization": `Bearer ${apiKey}`
-        }
+      const result = await runProbe({
+        mode: testMode || node?.testMode || "auto",
+        urls,
+        apiKey: effectiveKey,
+        family: type,
+        apiType: resolvedApiType,
+        model,
+        timeoutMs: 10000,
       });
 
-      if (res.ok) return NextResponse.json({ valid: true });
-
-      // Auth errors - no point trying chat fallback
-      if (res.status === 401 || res.status === 403) {
-        return NextResponse.json({ valid: false, error: "API key unauthorized" });
+      if (result.valid) {
+        return NextResponse.json({ valid: true, method: result.probe });
       }
-
-      // Fallback: try chat/completions if modelId provided
-      if (modelId) {
-        const chatRes = await fetchWithTimeout(`${normalizedBase}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-            "x-api-key": apiKey,
-            "anthropic-version": "2023-06-01"
-          },
-          body: JSON.stringify({
-            model: modelId,
-            messages: [{ role: "user", content: "ping" }],
-            max_tokens: 1
-          })
-        });
-        if (chatRes.ok) {
-          return NextResponse.json({ valid: true, method: "chat" });
-        }
-        return NextResponse.json({
-          valid: false,
-          error: getChatErrorMessage(chatRes.status),
-          method: "chat"
-        });
-      }
-
-      return NextResponse.json({ valid: false, error: getModelsErrorMessage(res.status) });
+      const mapped =
+        result.status === 401 || result.status === 403
+          ? "API key unauthorized"
+          : result.probe === "models" && result.status === 404
+            ? getModelsErrorMessage(result.status)
+            : result.error;
+      return NextResponse.json({ valid: false, error: mapped, method: result.probe });
     }
 
-    // OpenAI Compatible Validation (Default)
-    const modelsUrl = `${baseUrl.replace(/\/$/, "")}/models`;
-    const res = await fetchWithTimeout(modelsUrl, {
-      headers: { "Authorization": `Bearer ${apiKey}` },
-    });
+    return NextResponse.json({ valid: false, error: "Unsupported provider type" });
 
-    if (res.ok) return NextResponse.json({ valid: true });
-
-    // Auth errors - no point trying chat fallback
-    if (res.status === 401 || res.status === 403) {
-      return NextResponse.json({ valid: false, error: "API key unauthorized" });
-    }
-
-    // Fallback: try chat/completions if modelId provided
-    if (modelId) {
-      const chatRes = await fetchWithTimeout(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: modelId,
-          messages: [{ role: "user", content: "ping" }],
-          max_tokens: 1
-        })
-      });
-      if (chatRes.ok) {
-        return NextResponse.json({ valid: true, method: "chat" });
-      }
-      return NextResponse.json({
-        valid: false,
-        error: getChatErrorMessage(chatRes.status),
-        method: "chat"
-      });
-    }
-
-    return NextResponse.json({ valid: false, error: getModelsErrorMessage(res.status) });
   } catch (error) {
     const errorMessage = getErrorMessage(error);
     console.error("Error validating provider node:", {

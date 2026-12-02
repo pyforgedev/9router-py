@@ -1,62 +1,76 @@
 # 9Router.py — fork changelog
 
-Perubahan khusus fork ini. Catatan rilis upstream ada di bagian bawah dialog,
-diambil dari `CHANGELOG.md` repo asal (`decolua/9router`).
+Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
+dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
-## Belum dirilis
+## Unreleased
 
 ### Providers
 
-- Provider bisa **di-pin**: kartu yang di-pin dipindahkan ke blok **Pinned
-  Providers** (urutan mengikuti urutan pin), dikeluarkan dari seksi asalnya
-  supaya tidak tampil dobel.
-- Provider bisa **di-hide**: kartu hilang dari daftar, bisa dimunculkan lagi
-  lewat tombol *Show hidden* di kanan atas.
-- Pin/hide disimpan di server (`GET/PUT /api/providers/prefs`) sehingga bertahan
-  setelah refresh, dan menempel pada instalasi ini, bukan pada browser.
-- Grid provider 3 kolom di layar lebar supaya nama provider tidak terpotong;
-  baris status dan kolom kontrol kini sejajar antar kartu.
-- Provider custom menyimpan **model id** yang dipakai saat dibuat, lalu
-  mengisinya otomatis sebagai *default model* ketika menambah akun/API key
-  berikutnya.
-- Tombol *Add OpenAI Compatible* dan *Add Anthropic Compatible* disamakan
-  gayanya dan memakai ikon merek masing-masing.
+- Providers can be **pinned**: a pinned card moves into the **Pinned Providers** block (in pin
+  order) and leaves its original section, so it never appears twice.
+- Providers can be **hidden**: the card disappears from the list and can be brought back with the
+  *Show hidden* button in the top right.
+- Pin/hide state is stored server-side (`GET/PUT /api/providers/prefs`), so it survives a refresh and
+  belongs to the installation rather than to one browser.
+- The provider grid is three columns wide on large screens so names are not truncated, and the status
+  row and control column now line up across cards.
+- A custom provider stores the **model id** entered when it was created and prefills it as the
+  *default model* when a further account/API key is added.
+- *Add OpenAI Compatible* and *Add Anthropic Compatible* share one dialog, one field list and their
+  own brand icons — including the test settings (test mode, models path, test model), the model id,
+  and a key check that reuses a stored key on edit.
+- Compatible accounts are tested on the URL their provider declares: the model list may live under a
+  different path than chat (CantrustAI: `/v1/chat/completions` but `/api/v1/models`), and when a
+  provider publishes no list at all the test can use a one-token chat request instead.
+- A key typed while creating a compatible provider becomes its first account, named `default`, so
+  the same key is never entered twice.
+
+### Dashboard
+
+- Home (`/dashboard`) shows host telemetry (CPU, RAM, disk) refreshed every three seconds, a KPI
+  row, 24h/7d/all-time token usage, and a daily snapshot of the most used models and combo hits.
+- The whole dashboard uses both design references' icon set drawn as inline SVG instead of a
+  Material Symbols font, and the reference's Plus Jakarta Sans / JetBrains Mono pairing.
+- Capability marks on a model row now come from the values saved with the model, and keep the
+  vision (blue) and reasoning (amber) colours.
 
 ### Shell
 
-- Nama tampilan menjadi **9Router.py** (id, cookie, env prefix dan User-Agent
-  yang dilihat provider tidak berubah).
-- Tombol *Donate* di header dihapus.
-- Item *Theme* di menu dihapus — toggle terang/gelap di header tetap ada.
-- Dialog *Change Log* membaca changelog fork ini lebih dulu, lalu catatan
-  upstream.
+- Display name is **9Router.py** (the id, cookie, env prefix and the User-Agent providers see are
+  unchanged).
+- The *Donate* button in the header is gone.
+- The *Theme* entry in the menu is gone — the light/dark toggle in the header stays.
+- The *Change Log* dialog reads this fork changelog first, then the upstream notes.
 
-### Alat pengembangan
+### API keys
 
-- `scripts/dev-preview.sh` — menjalankan build produksi di port terpisah dengan
-  `DATA_DIR` sendiri dan cloudflared quick tunnel untuk melihat UI sebelum
-  membuat tag. Refresh token dimatikan agar salinan data produksi tidak
-  memutar token asli.
+- A key is shown once, when it is created; afterwards the Endpoint & Key page only offers copy.
+
+### Development tooling
+
+- `scripts/dev-preview.sh` — runs a production build on a separate port with its own `DATA_DIR` and
+  a cloudflared quick tunnel so the UI can be reviewed before tagging. Token refresh is disabled so a
+  copy of production data cannot rotate the real tokens.
 
 ## v0.5.123-py.3 (2026-11-30)
 
-- Embeddings: kirim ulang vendor NVIDIA pada id model sebelum request
-  (menyelaraskan dengan perilaku produksi sebelumnya).
-- TTS OpenRouter: daftarkan model gratis (`fish-audio/s2.1-pro-free:free`,
-  `heygen/heygen-voice-1-turbo:free`) dan arahkan ke `/v1/audio/speech`.
+- Embeddings: resend the vendor `NVIDIA` on the model id before the request, matching the previous
+  production behaviour.
+- OpenRouter TTS: register the free models (`fish-audio/s2.1-pro-free:free`,
+  `heygen/heygen-voice-1-turbo:free`) and route them to `/v1/audio/speech`.
 
 ## v0.5.123-py.2 (2026-11-30)
 
-- TTS OpenRouter: registry memuat model gratis, tidak hanya model berbayar.
+- OpenRouter TTS: the registry carries the free models, not only the paid ones.
 
 ## v0.5.123-py.1 (2026-11-30)
 
-Rilis fork pertama:
+First fork release:
 
-- Patch lokal dipindahkan dari bind-mount chunk minified ke source, dikunci
-  dengan unit test: caps `hy4-flash*`, embeddings (`truncate`, `modality`),
-  TTS OpenRouter.
-- `package-lock.json` di-track dan build memakai `npm ci` (reproducible).
-- CI: test di `master`, image dibangun saat tag `v*-py.*`; 21 test upstream yang
-  gagal di runner bersih dikarantina di `tests/vitest.ci.config.js`.
-- Update checker memisahkan kanal fork dan upstream.
+- Local patches moved out of the minified bind-mount chunk into source, locked by unit tests: caps
+  `hy4-flash*`, embeddings (`truncate`, `modality`), OpenRouter TTS.
+- `package-lock.json` is tracked and the build uses `npm ci` (reproducible).
+- CI: tests on `master`, images built on a `v*-py.*` tag; the 21 upstream tests that fail on a clean
+  runner are quarantined in `tests/vitest.ci.config.js`.
+- The update checker separates the fork channel from upstream.

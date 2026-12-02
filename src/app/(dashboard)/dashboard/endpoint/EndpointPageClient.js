@@ -1,5 +1,6 @@
 "use client";
 
+
 import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState, useEffect, useRef, useCallback } from "react";
 import PropTypes from "prop-types";
@@ -20,6 +21,16 @@ import StatusAlert from "./components/StatusAlert";
 import Tooltip from "./components/Tooltip";
 import SecurityWarning from "./components/SecurityWarning";
 import KeyAccessControls from "./components/KeyAccessControls";
+
+// Every status probe races a short timeout. A stalled /api/tunnel/status (or a tailscale-check that
+// waits on a CLI) used to leave this page stuck on its first paint; the page now renders from
+// local state immediately and these calls fill in when they answer.
+const STATUS_TIMEOUT_MS = 2000;
+const fetchWithDeadline = (url, options = {}, ms = STATUS_TIMEOUT_MS) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+};
 export default function APIPageClient({ machineId }) {
   const [keys, setKeys] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -76,9 +87,6 @@ export default function APIPageClient({ machineId }) {
   const tsEverReachableRef = useRef(false);
   const [tunnelEverReachable, setTunnelEverReachable] = useState(false);
   const [tsEverReachable, setTsEverReachable] = useState(false);
-
-  // API key visibility toggle state
-  const [visibleKeys, setVisibleKeys] = useState(new Set());
 
   // Client-side local/remote detection (UI hint only, not a security gate)
   const [isRemoteHost, setIsRemoteHost] = useState(false);
@@ -176,7 +184,7 @@ export default function APIPageClient({ machineId }) {
   // Trust user intent (settingsEnabled): UI stays "enabled" while watchdog restarts process
   const syncTunnelStatus = async () => {
     try {
-      const statusRes = await fetch("/api/tunnel/status", { cache: "no-store" });
+      const statusRes = await fetchWithDeadline("/api/tunnel/status", { cache: "no-store" });
       if (!statusRes.ok) return;
       const data = await statusRes.json();
       const tEnabled = data.tunnel?.settingsEnabled ?? data.tunnel?.enabled ?? false;
@@ -199,7 +207,7 @@ export default function APIPageClient({ machineId }) {
     try {
       const [settingsData, statusRes] = await Promise.all([
         useSettingsStore.getState().fetchSettings(),
-        fetch("/api/tunnel/status", { cache: "no-store" })
+        fetchWithDeadline("/api/tunnel/status", { cache: "no-store" })
       ]);
       if (settingsData) {
         setRequireApiKey(settingsData.requireApiKey || false);
@@ -286,7 +294,7 @@ export default function APIPageClient({ machineId }) {
     while (Date.now() - start < TUNNEL_PING_MAX_MS) {
       await new Promise((r) => setTimeout(r, TUNNEL_PING_INTERVAL_MS));
       const ok = await Promise.any(targets.map(async (h) => {
-        const p = await fetch(h, { mode: "cors", cache: "no-store" });
+        const p = await fetchWithDeadline(h, { mode: "cors", cache: "no-store" }, 3000);
         if (p.ok) return true;
         throw new Error("not ready");
       })).catch(() => false);
@@ -299,7 +307,7 @@ export default function APIPageClient({ machineId }) {
       // Every 5 pings (~10s), check if backend process still alive
       if ((Date.now() - start) % 10000 < TUNNEL_PING_INTERVAL_MS) {
         try {
-          const statusRes = await fetch("/api/tunnel/status");
+          const statusRes = await fetchWithDeadline("/api/tunnel/status");
           if (statusRes.ok) {
             const status = await statusRes.json();
             if (!status.tunnel?.enabled) {
@@ -329,7 +337,7 @@ export default function APIPageClient({ machineId }) {
     const pollProgress = async () => {
       while (polling) {
         try {
-          const r = await fetch("/api/tunnel/status");
+          const r = await fetchWithDeadline("/api/tunnel/status");
           if (r.ok) {
             const s = await r.json();
             if (s.download?.downloading) {
@@ -396,7 +404,7 @@ export default function APIPageClient({ machineId }) {
   const checkTailscaleInstalled = async () => {
     setTsInstalled(null);
     try {
-      const res = await fetch("/api/tunnel/tailscale-check");
+      const res = await fetchWithDeadline("/api/tunnel/tailscale-check", {}, 4000);
       if (res.ok) {
         const data = await res.json();
         setTsInstalled(data.installed);
@@ -468,7 +476,7 @@ export default function APIPageClient({ machineId }) {
     while (Date.now() - start < TUNNEL_PING_MAX_MS) {
       await new Promise((r) => setTimeout(r, TUNNEL_PING_INTERVAL_MS));
       try {
-        const ping = await fetch(healthUrl, { mode: "no-cors", cache: "no-store" });
+        const ping = await fetchWithDeadline(healthUrl, { mode: "no-cors", cache: "no-store" }, 3000);
         if (ping.ok || ping.type === "opaque") return true;
       } catch { /* not ready yet */ }
     }
@@ -512,7 +520,7 @@ export default function APIPageClient({ machineId }) {
         for (let i = 0; i < 40; i++) {
           await new Promise((r) => setTimeout(r, 3000));
           try {
-            const r2 = await fetch("/api/tunnel/tailscale-check");
+            const r2 = await fetchWithDeadline("/api/tunnel/tailscale-check", {}, 4000);
             if (r2.ok) {
               const check = await r2.json();
               if (check.loggedIn) {
@@ -700,14 +708,6 @@ export default function APIPageClient({ machineId }) {
     return fullKey.slice(0, 6) + "•".repeat(fullKey.length - 10) + fullKey.slice(-4);
   };
 
-  const toggleKeyVisibility = (keyId) => {
-    setVisibleKeys(prev => {
-      const next = new Set(prev);
-      if (next.has(keyId)) next.delete(keyId);
-      else next.add(keyId);
-      return next;
-    });
-  };
 
   const [baseUrl, setBaseUrl] = useState("/v1");
 
@@ -1029,16 +1029,9 @@ export default function APIPageClient({ machineId }) {
                   <p className="text-sm font-medium">{key.name}</p>
                   <div className="flex items-center gap-2 mt-1 min-w-0 flex-wrap">
                     <code className="text-xs text-text-muted font-mono break-all min-w-0">
-                      {visibleKeys.has(key.id) ? key.key : maskKey(key.key)}
+                      {maskKey(key.key)}
                     </code>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => toggleKeyVisibility(key.id)}
-                        className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-all"
-                        title={visibleKeys.has(key.id) ? "Hide key" : "Show key"}
-                      >
-                        <MaterialIcon name={visibleKeys.has(key.id) ? "visibility_off" : "visibility"} size={14} className="text-[14px]" />
-                      </button>
                       <button
                         onClick={() => copy(key.key, key.id)}
                         className="p-1 hover:bg-black/5 dark:hover:bg-white/5 rounded text-text-muted hover:text-primary transition-all"
@@ -1145,7 +1138,7 @@ export default function APIPageClient({ machineId }) {
               Save this key now!
             </p>
             <p className="text-sm text-yellow-700 dark:text-yellow-300">
-              Store this key securely. You can view or copy it later from the API Keys list.
+              Store this key securely. This is the only time it is shown; afterwards you can copy it from the API Keys list.
             </p>
           </div>
           <div className="flex gap-2">

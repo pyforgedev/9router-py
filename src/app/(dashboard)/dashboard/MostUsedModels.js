@@ -17,7 +17,7 @@ const fmtDate = (iso) => {
 };
 
 /**
- * Top models from the daily snapshot: ranked by tokens, share bar, cached latency badge. Sort is
+ * Top models from the daily snapshot: ranked by tokens, share bar. Sort is
  * local (tokens or requests) because both numbers are already in the payload.
  */
 export default function MostUsedModels({ models = [], sort, onSortChange, computedAt, onRefresh, refreshing, windowDays = 30 }) {
@@ -81,14 +81,6 @@ export default function MostUsedModels({ models = [], sort, onSortChange, comput
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {m.latencyMedianMs ? (
-                      <span
-                        className="hidden items-center gap-1 rounded border border-success/25 bg-success/10 px-1.5 py-0.5 font-mono text-[10px] text-success sm:inline-flex"
-                        title={`Median of ${m.latencySamples} retained samples in the snapshot window`}
-                      >
-                        {m.latencyMedianMs}ms
-                      </span>
-                    ) : null}
                     <div className="text-right">
                       <div className="font-mono text-xs font-semibold text-text-main">
                         {sort === "tokens" ? `${fmtCompact(m.tokens)} tok` : `${m.requests.toLocaleString()} req`}

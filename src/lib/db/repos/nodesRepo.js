@@ -63,8 +63,15 @@ export async function createProviderNode(data) {
     apiType: data.apiType,
     baseUrl: data.baseUrl,
     // Model id entered when the custom provider was created; used to prefill
-    // the "default model" field when adding an account later.
+    // the "default model" field when adding an account later, and as the default
+    // model for a chat probe.
     ...(data.modelId ? { modelId: data.modelId } : {}),
+    // Probe settings for compatible providers. `modelsPath` exists because a provider's model
+    // list does not always sit under the same prefix as its chat endpoint (CantrustAI:
+    // /v1/chat/completions but /api/v1/models).
+    ...(data.modelsPath ? { modelsPath: data.modelsPath } : {}),
+    ...(data.testMode ? { testMode: data.testMode } : {}),
+    ...(data.testModel ? { testModel: data.testModel } : {}),
     createdAt: now,
     updatedAt: now,
   };

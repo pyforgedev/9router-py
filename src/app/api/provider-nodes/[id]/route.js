@@ -6,7 +6,7 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, prefix, apiType, baseUrl } = body;
+    const { name, prefix, apiType, baseUrl, modelId, modelsPath, testMode, testModel } = body;
     const node = await getProviderNodeById(id);
 
     if (!node) {
@@ -53,6 +53,13 @@ export async function PUT(request, { params }) {
       prefix: prefix.trim(),
       baseUrl: sanitizedBaseUrl,
     };
+
+    // Only overwrite what the caller actually sent: these four are optional on the node and a
+    // partial update (e.g. a rename) must not erase them.
+    if (typeof modelId === "string") updates.modelId = modelId.trim() || undefined;
+    if (typeof modelsPath === "string") updates.modelsPath = modelsPath.trim() || undefined;
+    if (["auto", "models", "chat"].includes(testMode)) updates.testMode = testMode;
+    if (typeof testModel === "string") updates.testModel = testModel.trim() || undefined;
 
     if (node.type === "openai-compatible") {
       updates.apiType = apiType;

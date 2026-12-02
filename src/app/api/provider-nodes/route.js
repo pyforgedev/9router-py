@@ -5,6 +5,16 @@ import { generateId } from "@/shared/utils";
 
 export const dynamic = "force-dynamic";
 
+// Probe settings exist only for compatible nodes. Empty values are dropped so a create call cannot
+// write blank strings over something the user already set.
+export function probeSettings({ modelsPath, testMode, testModel } = {}) {
+  const out = {};
+  if (typeof modelsPath === "string" && modelsPath.trim()) out.modelsPath = modelsPath.trim();
+  if (["auto", "models", "chat"].includes(testMode)) out.testMode = testMode;
+  if (typeof testModel === "string" && testModel.trim()) out.testModel = testModel.trim();
+  return out;
+}
+
 const OPENAI_COMPATIBLE_DEFAULTS = {
   baseUrl: "https://api.openai.com/v1",
 };
@@ -32,7 +42,7 @@ export async function GET() {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { name, prefix, apiType, baseUrl, type, modelId } = body;
+    const { name, prefix, apiType, baseUrl, type, modelId, modelsPath, testMode, testModel } = body;
 
     if (!name?.trim()) {
       return NextResponse.json({ error: "Name is required" }, { status: 400 });
@@ -58,6 +68,7 @@ export async function POST(request) {
         baseUrl: (baseUrl || OPENAI_COMPATIBLE_DEFAULTS.baseUrl).trim(),
         name: name.trim(),
         ...(modelId ? { modelId: String(modelId).trim() } : {}),
+        ...probeSettings({ modelsPath, testMode, testModel }),
       });
       return NextResponse.json({ node }, { status: 201 });
     }

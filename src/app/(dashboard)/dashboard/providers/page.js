@@ -26,7 +26,7 @@ import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useProviderPrefsStore } from "@/store/providerPrefsStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import ProviderPrefsControls, { PinIcon } from "@/shared/components/ProviderPrefsControls";
-import AddCompatibleModal from "./components/AddCompatibleModal";
+import CompatibleNodeModal from "./components/CompatibleNodeModal";
 import { STATUS_FILTER_OPTIONS, matchesStatusFilter } from "./utils";
 
 function getConnectionErrorTag(connection) {
@@ -786,20 +786,22 @@ export default function ProvidersPage() {
         </div>
       )}
 
-      <AddCompatibleModal
+      <CompatibleNodeModal
+        mode="create"
         variant="openai"
         isOpen={showAddCompatibleModal}
         onClose={() => setShowAddCompatibleModal(false)}
-        onCreated={(node) => {
+        onSaved={(node) => {
           setProviderNodes((prev) => [...prev, node]);
           setShowAddCompatibleModal(false);
         }}
       />
-      <AddCompatibleModal
+      <CompatibleNodeModal
+        mode="create"
         variant="anthropic"
         isOpen={showAddAnthropicCompatibleModal}
         onClose={() => setShowAddAnthropicCompatibleModal(false)}
-        onCreated={(node) => {
+        onSaved={(node) => {
           setProviderNodes((prev) => [...prev, node]);
           setShowAddAnthropicCompatibleModal(false);
         }}

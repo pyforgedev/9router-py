@@ -295,7 +295,7 @@ function CompatibleNodeModal({ mode = "create", variant, isOpen, node, onClose, 
           </div>
         </details>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
           <Input
             label={isEdit ? "API Key (optional)" : "API Key"}
             type="password"
@@ -308,9 +308,13 @@ function CompatibleNodeModal({ mode = "create", variant, isOpen, node, onClose, 
                 : "Saved as the first account (named \"default\") when you create the provider."
             }
           />
-          <Button onClick={handleValidate} disabled={!canCheck} variant="secondary" className="sm:w-auto">
-            {validating ? "Checking..." : "Check"}
-          </Button>
+          {/* The hint under the input makes it taller than the control; offsetting by the label row
+              keeps the button level with the field instead of sinking to the hint line. */}
+          <div className="sm:pt-[29px]">
+            <Button onClick={handleValidate} disabled={!canCheck} variant="secondary" className="sm:w-auto">
+              {validating ? "Checking..." : "Check"}
+            </Button>
+          </div>
         </div>
         {renderValidationResult()}
         {error && <span className="text-sm text-red-500">{error}</span>}

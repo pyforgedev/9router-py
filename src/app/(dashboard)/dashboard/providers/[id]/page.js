@@ -33,6 +33,16 @@ import MaterialIcon from "@/shared/components/MaterialIcon";
 
 // Toasts for these handlers. The store is usable outside React, so no hook plumbing needed.
 const toastError = (message) => useNotificationStore.getState().error(String(message));
+
+/**
+ * The test endpoint already clears lastError/lastErrorAt on the server when a connection passes.
+ * The row kept showing the old message because nothing refetched the connection: patch the row in
+ * place so a successful test removes the error banner without a round trip per account.
+ */
+const connectionAfterTest = (connection, result, errorMessage) =>
+  result?.valid
+    ? { ...connection, testStatus: "active", lastError: null, lastErrorAt: null }
+    : { ...connection, testStatus: "error", lastError: errorMessage || result?.error || connection.lastError, lastErrorAt: new Date().toISOString() };
 const toastSuccess = (message) => useNotificationStore.getState().success(String(message));
 const toastInfo = (message) => useNotificationStore.getState().info(String(message));
 
@@ -811,6 +821,8 @@ export default function ProviderDetailPage() {
               error: valid ? null : (data.error || null),
             },
           }));
+          // Same row refresh as the single test, otherwise "Test All" leaves stale error banners.
+          setConnections((prev) => prev.map((c) => (c.id === connection.id ? connectionAfterTest(c, data) : c)));
         } catch (error) {
           failed += 1;
           setOneByOneResults((prev) => ({
@@ -820,6 +832,7 @@ export default function ProviderDetailPage() {
               error: error.message || "Test failed",
             },
           }));
+          setConnections((prev) => prev.map((c) => (c.id === connection.id ? connectionAfterTest(c, { valid: false }, error.message) : c)));
         }
 
         setOneByOneSummary({
@@ -862,6 +875,7 @@ export default function ProviderDetailPage() {
           ? { state: "success", error: null }
           : { state: "failed", error: data.error || null },
       }));
+      setConnections((prev) => prev.map((c) => (c.id === connection.id ? connectionAfterTest(c, data) : c)));
       const label = connection.name || connection.email || connection.id;
       if (data.valid) toastSuccess(`${label} passed`);
       else toastError(`${label} failed${data.error ? `: ${data.error}` : ""}`);
@@ -870,6 +884,7 @@ export default function ProviderDetailPage() {
         ...prev,
         [connection.id]: { state: "failed", error: error.message || "Test failed" },
       }));
+      setConnections((prev) => prev.map((c) => (c.id === connection.id ? connectionAfterTest(c, { valid: false }, error.message) : c)));
       toastError(`${connection.name || connection.id} failed: ${error.message || "test error"}`);
     } finally {
       setTestingConnectionIds((prev) => {

@@ -15,7 +15,7 @@ function getToastStyle(type) {
   return { dot: "bg-primary" };
 }
 
-export default function DashboardLayout({ children }) {
+export default function DashboardLayout({ children, initialBrand = null }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
   const notifications = useNotificationStore((state) => state.notifications);
@@ -41,7 +41,7 @@ export default function DashboardLayout({ children }) {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-bg">
-      <BrandRuntime />
+      <BrandRuntime initial={initialBrand} />
       {/* Toasts: bottom-right stack, one accent dot per message, matching the reference. */}
       <div className="pointer-events-none fixed bottom-5 right-5 z-[80] flex w-[min(92vw,360px)] flex-col items-stretch gap-2">
         {notifications.map((n) => {
@@ -81,7 +81,7 @@ export default function DashboardLayout({ children }) {
 
       {/* Sidebar - Desktop */}
       <div className="hidden lg:flex">
-        <Sidebar />
+        <Sidebar initialBrand={initialBrand} />
       </div>
 
       {/* Sidebar - Mobile */}
@@ -90,7 +90,7 @@ export default function DashboardLayout({ children }) {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <Sidebar onClose={() => setSidebarOpen(false)} />
+        <Sidebar onClose={() => setSidebarOpen(false)} initialBrand={initialBrand} />
       </div>
 
       {/* Main content */}

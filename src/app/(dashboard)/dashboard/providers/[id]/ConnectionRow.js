@@ -7,12 +7,29 @@ import PropTypes from "prop-types";
 import { Toggle, Tooltip, Icon } from "@/shared/components";
 import CooldownTimer from "./CooldownTimer";
 
-export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMoveUp, onMoveDown, onToggleActive, onEnable, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null, isSelected = false, onSelect = null, onTest = null, isTestingConnection = false }) {
+function formatAge(iso) {
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return "now";
+  const seconds = Math.floor(ms / 1000);
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
+
+export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, isLastUsed = false, onMoveUp, onMoveDown, onToggleActive, onEnable, onUpdateProxy, onEdit, onDelete, oneByOneStatus = null, autoPing = null, isSelected = false, onSelect = null, onTest = null, isTestingConnection = false }) {
   const [showProxyDropdown, setShowProxyDropdown] = useState(false);
   const [updatingProxy, setUpdatingProxy] = useState(false);
   const proxyDropdownRef = useRef(null);
   const proxyBtnRef = useRef(null);
   const [proxyDropdownStyle, setProxyDropdownStyle] = useState(null);
+
+  // lastError is a string on the chat path, but older writers stored { status, message }.
+  const lastErrorText = typeof connection.lastError === "string"
+    ? connection.lastError
+    : connection.lastError?.message || "";
 
   const proxyPoolMap = new Map((proxyPools || []).map((pool) => [pool.id, pool]));
   const boundProxyPoolId = connection.providerSpecificData?.proxyPoolId || null;
@@ -257,6 +274,14 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
               demoted
             </span>
           )}
+          {isLastUsed && connection.lastUsedAt && (
+            <span
+              className="inline-flex items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary"
+              title={`Last used by the router at ${new Date(connection.lastUsedAt).toLocaleString()}`}
+            >
+              Last used · {formatAge(connection.lastUsedAt)}
+            </span>
+          )}
           {hasAnyProxy && (
             <span className={mutedPill} title={[proxyDisplayText, maskedProxyUrl, noProxyText && `no_proxy: ${noProxyText}`].filter(Boolean).join(" · ")}>
               <Icon name="network" size={11} />
@@ -272,13 +297,13 @@ export default function ConnectionRow({ connection, proxyPools, isOAuth, isFirst
           {secondaryDisplayName && (
             <span className="truncate text-[11px] text-text-subtle" title={secondaryDisplayName}>{secondaryDisplayName}</span>
           )}
-          {connection.lastError && connection.isActive !== false && (
+          {lastErrorText && connection.isActive !== false && (
             <span
               className="inline-flex min-w-0 max-w-[42ch] items-center gap-1 text-[11px] text-danger"
-              title={connection.lastError}
+              title={lastErrorText}
             >
               <Icon name="triangle-alert" size={11} />
-              <span className="truncate">{connection.lastError}</span>
+              <span className="truncate">{lastErrorText}</span>
             </span>
           )}
         </div>
@@ -392,6 +417,7 @@ ConnectionRow.propTypes = {
   isOAuth: PropTypes.bool.isRequired,
   isFirst: PropTypes.bool.isRequired,
   isLast: PropTypes.bool.isRequired,
+  isLastUsed: PropTypes.bool,
   onMoveUp: PropTypes.func.isRequired,
   onMoveDown: PropTypes.func.isRequired,
   onToggleActive: PropTypes.func.isRequired,

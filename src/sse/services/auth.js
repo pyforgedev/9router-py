@@ -9,6 +9,30 @@ import * as log from "../utils/logger.js";
 // Mutex to prevent race conditions during account selection
 let selectionMutex = Promise.resolve();
 
+// Which account the router picked last, per provider, plus when its row was last written.
+// The `Last used` badge reads `lastUsedAt`, so the write has to happen for every strategy —
+// it used to happen only on the round-robin branch. A write is skipped when the same account
+// keeps serving: 30 s is plenty for a badge, and a limit/error never appears in seconds.
+const LAST_USED_THROTTLE_MS = Number(process.env.LAST_USED_THROTTLE_MS || 30_000);
+const DEADLINE_COOLDOWN_MS = Number(process.env.COMBO_DEADLINE_COOLDOWN_MS || 5_000);
+const lastPickedByProvider = new Map();
+const lastWriteAtByConnection = new Map();
+
+async function recordLastUsed(providerId, connection) {
+  if (!connection?.id) return;
+  const now = Date.now();
+  const changed = lastPickedByProvider.get(providerId) !== connection.id;
+  const lastWrite = lastWriteAtByConnection.get(connection.id) || 0;
+  if (!changed && now - lastWrite < LAST_USED_THROTTLE_MS) return;
+  lastPickedByProvider.set(providerId, connection.id);
+  lastWriteAtByConnection.set(connection.id, now);
+  try {
+    await updateProviderConnection(connection.id, { lastUsedAt: new Date(now).toISOString() });
+  } catch (error) {
+    log.warn("AUTH", `lastUsedAt write failed for ${connection.id.slice(0, 8)}: ${error.message}`);
+  }
+}
+
 const GITHUB_MONTHLY_USAGE_LIMIT = "you've reached your additional usage limit for your plan";
 
 function githubMonthlyResetMs(status, errorText, provider) {
@@ -191,9 +215,9 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
       if (current && current.lastUsedAt && currentCount < stickyLimit) {
         // Stay with current account
         connection = current;
-        // Update lastUsedAt and increment count (await to ensure persistence)
+        // consecutiveUseCount stays here (round-robin stickiness); lastUsedAt is written once
+        // for every strategy by recordLastUsed() below.
         await updateProviderConnection(connection.id, {
-          lastUsedAt: new Date().toISOString(),
           consecutiveUseCount: (connection.consecutiveUseCount || 0) + 1
         });
       } else {
@@ -207,9 +231,8 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
 
         connection = sortedByOldest[0];
 
-        // Update lastUsedAt and reset count to 1 (await to ensure persistence)
+        // Reset count to 1 (await to ensure persistence); lastUsedAt is recordLastUsed()'s job.
         await updateProviderConnection(connection.id, {
-          lastUsedAt: new Date().toISOString(),
           consecutiveUseCount: 1
         });
       }
@@ -217,6 +240,8 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
       // Default: fill-first (already sorted by priority in getProviderConnections)
       connection = orderedConnections[0];
     }
+
+    await recordLastUsed(providerId, connection);
 
     const resolvedProxy = await resolveConnectionProxyConfig(connection.providerSpecificData || {});
 
@@ -263,6 +288,19 @@ export async function getProviderCredentials(provider, excludeConnectionIds = nu
  * @param {string|null} model - The specific model that triggered the error
  * @returns {{ shouldFallback: boolean, cooldownMs: number }}
  */
+/**
+ * A combo attempt ran out of time. The provider never answered, so there is no provider
+ * error to record: no `lastError`, no `errorCode`, no demotion. The account only gets a short
+ * model cooldown so the next request picks a different one instead of retrying the same
+ * silent upstream immediately.
+ */
+export async function markAccountDeadline(connectionId, model, cooldownMs = DEADLINE_COOLDOWN_MS) {
+  if (!connectionId || connectionId === "noauth") return { shouldFallback: false, cooldownMs: 0 };
+  await updateProviderConnection(connectionId, buildModelLockUpdate(model, cooldownMs));
+  log.warn("AUTH", `${connectionId.slice(0, 8)} deadline, locked ${model || "all"} for ${Math.round(cooldownMs / 1000)}s (account not charged)`);
+  return { shouldFallback: true, cooldownMs };
+}
+
 export async function markAccountUnavailable(connectionId, status, errorText, provider = null, model = null, resetsAtMs = null) {
   if (!connectionId || connectionId === "noauth") return { shouldFallback: false, cooldownMs: 0 };
   const connections = await getProviderConnections({ provider });
@@ -290,7 +328,10 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   }
   if (!shouldFallback) return { shouldFallback: false, cooldownMs: 0 };
 
-  const reason = typeof errorText === "string" ? errorText.slice(0, 200) : "Provider error";
+  // The streaming handler formats its error body as `[502]: message`, so the same text used to
+  // be stored and then printed with a second prefix. Keep one.
+  const rawReason = typeof errorText === "string" ? errorText : "Provider error";
+  const reason = rawReason.replace(/^\[\d{3}\]:\s*/, "").slice(0, 200);
   const lockUpdate = buildModelLockUpdate(githubResetAtMs ? null : model, cooldownMs);
 
   // Account-level decision. Three outcomes: cooldown only (as before), demote (move

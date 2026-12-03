@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -19,6 +19,7 @@ import ModelRow from "./ModelRow";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
 import ConnectionRow from "./ConnectionRow";
+import { orderByDemotion } from "open-sse/services/accountFallback.js";
 import AddApiKeyModal from "./AddApiKeyModal";
 import CompatibleNodeModal from "../components/CompatibleNodeModal";
 import AddCustomModelModal from "./AddCustomModelModal";
@@ -1138,9 +1139,24 @@ export default function ProviderDetailPage() {
 
   const isSelected = (connectionId) => selectedConnectionIds.includes(connectionId);
 
+  // Demoted accounts sink to the bottom, the same order the router uses before it picks a
+  // candidate. Display only: the stored priority and the drag handlers are untouched.
+  const displayConnections = useMemo(() => orderByDemotion(connections), [connections]);
+  const originalIndex = useMemo(() => new Map(connections.map((c, i) => [c.id, i])), [connections]);
+  // `Last used` is a fact the backend writes (lastUsedAt), not a prediction: the badge marks
+  // the account the router picked most recently.
+  const lastUsedConnectionId = useMemo(() => {
+    let best = null;
+    for (const c of connections) {
+      if (!c.lastUsedAt) continue;
+      if (!best || new Date(c.lastUsedAt).getTime() > new Date(best.lastUsedAt).getTime()) best = c;
+    }
+    return best?.id || null;
+  }, [connections]);
+
   const connectionsList = (
     <div className="flex max-h-[520px] min-w-0 flex-col gap-2 overflow-y-auto pb-2 pr-1">
-      {connections
+      {displayConnections
         .map((conn, index) => (
           <div key={conn.id} className="flex min-w-0 items-stretch">
             <div className="flex min-w-0 flex-1">
@@ -1148,10 +1164,11 @@ export default function ProviderDetailPage() {
                 connection={conn}
                 proxyPools={proxyPools}
                 isOAuth={isOAuth}
-                isFirst={index === 0}
-                isLast={index === connections.length - 1}
-                onMoveUp={() => handleSwapPriority(index, index - 1)}
-                onMoveDown={() => handleSwapPriority(index, index + 1)}
+                isFirst={index === 0 || Boolean(conn.demotedAt) || Boolean(displayConnections[index - 1]?.demotedAt)}
+                isLast={index === displayConnections.length - 1 || Boolean(conn.demotedAt) || Boolean(displayConnections[index + 1]?.demotedAt)}
+                isLastUsed={conn.id === lastUsedConnectionId}
+                onMoveUp={() => handleSwapPriority(originalIndex.get(conn.id), originalIndex.get(displayConnections[index - 1]?.id))}
+                onMoveDown={() => handleSwapPriority(originalIndex.get(conn.id), originalIndex.get(displayConnections[index + 1]?.id))}
                 onToggleActive={(isActive) => handleUpdateConnectionStatus(conn.id, isActive)}
                 onEnable={() => handleEnableConnection(conn.id)}
                 autoPing={AUTO_PING_SETTINGS_KEYS[providerId] && conn.authType === "oauth" ? {

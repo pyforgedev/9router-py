@@ -52,9 +52,17 @@ const systemItems = [
   { href: "/dashboard/skills", label: "Skills", icon: "extension" },
 ];
 
-export default function Sidebar({ onClose }) {
-  const brandName = useBrandStore((s) => s.name);
-  const brandLogo = useBrandStore((s) => s.logoUrl);
+export default function Sidebar({ onClose, initialBrand = null }) {
+  const storeName = useBrandStore((s) => s.name);
+  const storeLogo = useBrandStore((s) => s.logoUrl);
+  // The store's server snapshot is always its initial state, so the first paint has to come
+  // from the prop the server rendered with; after hydration the store takes over (it is seeded
+  // by BrandRuntime with the same values). Without this the sidebar painted the default logo
+  // for ~460 ms on a hard refresh.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+  const brandName = hydrated ? storeName : (initialBrand?.name || APP_CONFIG.name);
+  const brandLogo = hydrated ? storeLogo : (initialBrand?.logoUrl || "");
   const pathname = usePathname();
   const [mediaOpen, setMediaOpen] = useState(false);
   const [isDisconnected, setIsDisconnected] = useState(false);

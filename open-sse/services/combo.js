@@ -9,6 +9,7 @@ import { parseModel } from "./model.js";
 import { extractTextContent } from "../translator/formats/gemini.js";
 import { peekStreamForContent, reconstructStream, isNoRetryFinish } from "./emptyFailover.js";
 import { COMBO_FIRST_BYTE_MS, COMBO_ATTEMPT_TOTAL_MS } from "../config/runtimeConfig.js";
+import { PROVIDERS } from "../providers/index.js";
 import { startComboTrace, recordAttempt, finishComboTrace, withTraceHeaders } from "./comboTrace.js";
 import { runWithUsageContext } from "../lib/usageContext.js";
 import {
@@ -27,6 +28,25 @@ import {
 // than read off the abort event so the loop can tell "we gave up on this member"
 // from "the provider answered 499 itself". `clear()` must run when the attempt
 // settles, otherwise a first-byte timer would fire during a healthy long stream.
+/**
+ * First-byte budget for one combo member. A provider may declare its own in
+ * `transport.firstByteMs` (slow free tiers need more than the default); anything else
+ * falls back to COMBO_FIRST_BYTE_MS. The model string is `provider/model`, so the
+ * lookup has to tolerate aliases as well as ids.
+ */
+export function firstByteBudgetFor(modelStr) {
+  try {
+    const { provider } = parseModel(modelStr);
+    const entry = PROVIDERS[provider]
+      || Object.values(PROVIDERS).find((p) => p?.alias === provider || p?.aliases?.includes(provider));
+    const ms = entry?.transport?.firstByteMs ?? entry?.firstByteMs;
+    if (Number.isFinite(ms) && ms > 0) return ms;
+  } catch {
+    // fall through to the global default
+  }
+  return COMBO_FIRST_BYTE_MS;
+}
+
 function createAttemptDeadline(ms) {
   const controller = new AbortController();
   let timer = null;
@@ -526,7 +546,7 @@ export async function handleComboChat({
     // body before this await resolves, so cutting it at 30s would kill healthy slow
     // answers. Either way the deadline is cleared as soon as the attempt settles —
     // otherwise the timer would fire mid-stream and abort a working response.
-    const attemptDeadlineMs = body?.stream === false ? COMBO_ATTEMPT_TOTAL_MS : COMBO_FIRST_BYTE_MS;
+    const attemptDeadlineMs = body?.stream === false ? COMBO_ATTEMPT_TOTAL_MS : firstByteBudgetFor(modelStr);
     const attempt = createAttemptDeadline(attemptDeadlineMs);
     const attemptStartedAt = Date.now();
 

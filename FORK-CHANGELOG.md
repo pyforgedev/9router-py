@@ -42,6 +42,25 @@ dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9route
   saved again.
 - The Check button in the create/edit provider dialog sits on the field's centre line.
 
+### Provider accounts & rotation
+
+- A combo attempt that runs out of its deadline is no longer recorded as a provider error: it used to
+  be written onto the account as `[502]: combo attempt deadline 30000ms`, so a single slow provider
+  left every account in the list looking broken. The attempt now gets a 5 s cooldown and the account
+  keeps its real health, and the client sees a `504` with the deadline message.
+- The combo per-attempt first-byte deadline defaults to **90s** (was 30s) and a provider can declare
+  its own via `transport.firstByteMs`, because the time to a first token depends on the request and on
+  how long the model buffers before answering — not something one flat number can cover.
+- The connections list is ordered the way the router orders accounts (demoted last), so the `demoted`
+  badge and the row position finally agree; the reorder arrows are disabled where priority cannot change
+  the position.
+- Each row shows **`Last used · 2m ago`** for the account the router picked most recently. `lastUsedAt`
+  is now written for every strategy (it was written only for round-robin), at most once per 30 s per
+  account — so switching accounts always updates it, while a steady account costs one write per 30 s.
+- A row's error text no longer prints its status code twice (`[502]: [502]: …`).
+- The sidebar logo is rendered by the server with the rest of the page: a hard refresh used to paint the
+  default logo first and swap it in after ~460 ms.
+
 ### Dashboard
 
 - Home (`/dashboard`) shows host telemetry (CPU, RAM, disk) refreshed every three seconds, a KPI

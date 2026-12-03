@@ -80,7 +80,23 @@ function applyFavicon(url) {
   if (document.head.lastElementChild !== injected) document.head.appendChild(injected);
 }
 
-export default function BrandRuntime() {
+export default function BrandRuntime({ initial = null }) {
+  // Seed before the first paint. This component is the first child of the dashboard shell,
+  // so the sidebar (which subscribes to the store) renders with the server's value instead
+  // of the empty default and then swapping when the client fetch lands.
+  if (initial) {
+    const current = useBrandStore.getState();
+    const nextName = initial.name || APP_CONFIG.name;
+    if (!current.loaded || current.name !== nextName || current.logoUrl !== initial.logoUrl || current.faviconUrl !== initial.faviconUrl) {
+      useBrandStore.setState({
+        name: nextName,
+        logoUrl: initial.logoUrl || "",
+        faviconUrl: initial.faviconUrl || "",
+        loaded: true,
+      });
+    }
+  }
+
   const { name, faviconUrl, loaded, load } = useBrandStore();
 
   useEffect(() => {

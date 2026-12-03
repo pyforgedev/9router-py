@@ -428,19 +428,31 @@ export async function handleChatCore({ body, modelInfo, credentials, log, onCred
     }
     reqLogger.logTargetRequest(providerUrl, providerHeaders, finalBody);
   } catch (error) {
+    // A combo attempt deadline is the router giving up, not a bad gateway. It used to fall
+    // through the AbortError test (the abort reason is ComboAttemptTimeout) and surface as 502,
+    // which then got recorded on the account as if the provider had answered with an error.
+    const isDeadline = error?.name === "ComboAttemptTimeout";
+    const failureStatus = isDeadline ? HTTP_STATUS.GATEWAY_TIMEOUT : error.name === "AbortError" ? 499 : HTTP_STATUS.BAD_GATEWAY;
     trackPendingRequest(model, provider, connectionId, false, true);
-    appendRequestLog({ model, provider, connectionId, status: `FAILED ${error.name === "AbortError" ? 499 : HTTP_STATUS.BAD_GATEWAY}` }).catch(() => { });
+    appendRequestLog({ model, provider, connectionId, status: `FAILED ${failureStatus}` }).catch(() => { });
     saveRequestDetail(buildRequestDetail({
       provider, model, connectionId,
       latency: { ttft: 0, total: Date.now() - requestStartTime },
       tokens: { prompt_tokens: 0, completion_tokens: 0 },
       request: extractRequestConfig(body, stream),
       providerRequest: translatedBody || null,
-      response: { error: error.message || String(error), status: error.name === "AbortError" ? 499 : 502, thinking: null },
+      response: { error: error.message || String(error), status: failureStatus, thinking: null },
       pxpipe: pxpipeSummary,
       status: "error"
     })).catch(() => { });
 
+    if (isDeadline) {
+      const deadlineResult = createErrorResult(HTTP_STATUS.GATEWAY_TIMEOUT, "No response within the attempt deadline");
+      // The caller must not charge this to the account: the provider never answered, so there is
+      // no provider error to record. It only needs a short cooldown so the next request rotates.
+      deadlineResult.deadline = true;
+      return deadlineResult;
+    }
     if (error.name === "AbortError") {
       streamController.handleError(error);
       return createErrorResult(499, "Request aborted");

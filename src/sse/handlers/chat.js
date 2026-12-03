@@ -3,6 +3,7 @@ import "open-sse/index.js";
 import {
   getProviderCredentials,
   markAccountUnavailable,
+  markAccountDeadline,
   clearAccountError,
   extractApiKey,
   isValidApiKey,
@@ -386,9 +387,13 @@ async function handleSingleModelChatImpl(body, modelStr, clientRawRequest = null
 
     // Exhausted Antigravity model is blocked only in RAM cache until upstream resetAt.
     // Do not persist a modelLock_* for this path.
+    // A combo deadline is the router's own timer, not the provider's answer: charge the account
+    // with a short cooldown instead of writing a provider error onto it.
     const shouldFallback = provider === "antigravity" && quotaResetMs
       ? true
-      : (await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, resetsAtMs)).shouldFallback;
+      : result.deadline
+        ? (await markAccountDeadline(credentials.connectionId, model)).shouldFallback
+        : (await markAccountUnavailable(credentials.connectionId, result.status, result.error, provider, model, resetsAtMs)).shouldFallback;
 
     if (shouldFallback) {
       log.warn("FALLBACK", `⇄ ACC:${credentials.connectionName} UNAVAILABLE (${result.status}) → NEXT ACCOUNT`);

@@ -24,7 +24,10 @@ export { ERROR_TYPES, DEFAULT_ERROR_MESSAGES, BACKOFF_CONFIG, COOLDOWN_MS } from
 // arriving means the provider is alive; the existing stream stall timeout covers
 // the rest); non-streaming members need the whole body, so they get the longer
 // total. Env: COMBO_FIRST_BYTE_MS / COMBO_ATTEMPT_TOTAL_MS.
-export const COMBO_FIRST_BYTE_MS = envMs("COMBO_FIRST_BYTE_MS", 30 * 1000);
+// 30s proved too tight for providers that buffer their first token: tokenharbor measured
+// 2.7-11.7s solo and longer under load, so an attempt that was merely slow got recorded as a
+// failure. The default is now 90s; a provider entry can override it with `transport.firstByteMs`.
+export const COMBO_FIRST_BYTE_MS = envMs("COMBO_FIRST_BYTE_MS", 90 * 1000);
 export const COMBO_ATTEMPT_TOTAL_MS = envMs("COMBO_ATTEMPT_TOTAL_MS", 120 * 1000);
 
 // Cache TTLs (seconds)

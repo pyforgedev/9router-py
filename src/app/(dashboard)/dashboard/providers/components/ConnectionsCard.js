@@ -93,6 +93,10 @@ function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMov
   const autoDisabled = connection.autoDisabled || null;
   const autoDisabledActive = Boolean(autoDisabled) && (!autoDisabled.until || new Date(autoDisabled.until).getTime() > Date.now());
   const demoted = Boolean(connection.demotedAt);
+  // lastError is a string on the chat path, but older writers stored { status, message }.
+  const lastErrorText = typeof connection.lastError === "string"
+    ? connection.lastError
+    : connection.lastError?.message || "";
 
   const getStatusVariant = () => getConnectionStatusVariant(connection.isActive, effectiveStatus);
 
@@ -140,8 +144,8 @@ function ConnectionRow({ connection, proxyPools, isOAuth, isFirst, isLast, onMov
             )}
             {hasAnyProxy && <Badge variant={proxyBadgeVariant} size="sm">Proxy</Badge>}
             {isCooldown && connection.isActive !== false && <CooldownTimer until={modelLockUntil} />}
-            {connection.lastError && connection.isActive !== false && (
-              <span className="text-xs text-red-500 truncate max-w-[300px]" title={connection.lastError}>{connection.lastError}</span>
+            {lastErrorText && connection.isActive !== false && (
+              <span className="text-xs text-red-500 truncate max-w-[300px]" title={lastErrorText}>{lastErrorText}</span>
             )}
             <span className="text-xs text-text-muted">#{connection.priority}</span>
           </div>

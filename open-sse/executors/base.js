@@ -180,8 +180,10 @@ export class BaseExecutor {
         lastError = error;
         const isConnectTimeout = connectCtrl.signal.aborted && error.name === "AbortError";
         dbg("FETCH", `${this.provider.toUpperCase()} ✖ ${error.name}: ${error.message}${isConnectTimeout ? " (connect timeout)" : ""}`);
-        // Connect timeout is internal — convert to retryable network error, don't propagate AbortError
-        if (error.name === "AbortError" && !isConnectTimeout) throw error;
+        // Connect timeout is internal — convert to retryable network error, don't propagate
+        // AbortError. A combo attempt deadline is fatal too: retrying it would re-arm a fetch
+        // whose signal is already aborted and delay the cooldown the caller needs to record.
+        if ((error.name === "AbortError" || error.name === "ComboAttemptTimeout") && !isConnectTimeout) throw error;
 
         // Map network/fetch exceptions to 502 retry config; force a fresh socket on retry
         // so a silently-dropped keep-alive socket is never reused from the pool.

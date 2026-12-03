@@ -73,7 +73,9 @@ export default function Sidebar({ onClose, initialBrand = null }) {
   const [enableTranslator, setEnableTranslator] = useState(false);
   const { copied, copy } = useCopyToClipboard(2000);
 
-  const INSTALL_CMD = UPDATER_CONFIG.installCmdLatest;
+  // Per install source (docker / npm CLI / source checkout). Falls back to the docker
+  // command only until /api/version answers, which is what every install used to get.
+  const INSTALL_CMD = updateInfo?.install?.cmd || UPDATER_CONFIG.installCmdLatest;
 
   useEffect(() => {
     useSettingsStore.getState().fetchSettings().then((data) => {

@@ -77,6 +77,9 @@ dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9route
 - The *Donate* button in the header is gone.
 - The *Theme* entry in the menu is gone — the light/dark toggle in the header stays.
 - The *Change Log* dialog reads this fork changelog first, then the upstream notes.
+- The update banner names the command for **your** install: `docker compose pull && docker compose
+  up -d` for the image, `npm i -g 9router-py@latest` for the npm CLI, `git pull && npm ci && npm run
+  build` for a source checkout. Before this it told every install to pull the docker image.
 
 ### API keys
 

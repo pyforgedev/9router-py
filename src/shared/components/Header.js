@@ -143,8 +143,8 @@ const getPageInfo = (pathname) => {
     };
   if (pathname.includes("/endpoint"))
     return {
-      title: "Endpoint",
-      description: "API endpoint configuration",
+      title: "Endpoint & Key",
+      description: "API endpoint, local keys and remote channel status",
       icon: "api",
       breadcrumbs: [],
     };
@@ -169,11 +169,12 @@ const getPageInfo = (pathname) => {
       icon: "monitor",
       breadcrumbs: [],
     };
+  // /dashboard is Home; it used to be the Endpoint page, and this branch kept that title.
   if (pathname === "/dashboard")
     return {
-      title: "Endpoint",
-      description: "API endpoint configuration",
-      icon: "api",
+      title: "Dashboard",
+      description: "Usage, routing health and activity at a glance",
+      icon: "data_usage",
       breadcrumbs: [],
     };
   return { title: "", description: "", breadcrumbs: [] };

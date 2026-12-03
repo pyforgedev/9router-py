@@ -152,9 +152,9 @@ export default function Sidebar({ onClose }) {
               )}
             </div>
             <div className="flex flex-col">
-              <h1 className="text-lg font-semibold tracking-tight text-text-main">
+              <span className="text-lg font-semibold tracking-tight text-text-main">
                 {brandName || APP_CONFIG.name}
-              </h1>
+              </span>
               <span className="text-xs text-text-muted">
                 v{APP_CONFIG.version}
                 {updateInfo?.build && updateInfo.build !== APP_CONFIG.version

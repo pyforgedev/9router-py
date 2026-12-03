@@ -1,5 +1,6 @@
 import https from "https";
 import pkg from "../../../../package.json" with { type: "json" };
+import { detectInstallSource } from "@/lib/installSource";
 
 // Fork build channel: our own tags. Upstream channel: the npm package the
 // parent project publishes. Both are advisory — nothing here can update a
@@ -99,6 +100,9 @@ export async function GET() {
     hasUpdate: forkHasUpdate,
     fork: { latest: forkLatest, hasUpdate: forkHasUpdate },
     upstream: { latest: upstreamLatest, hasUpdate: upstreamHasUpdate },
+    // How this instance was installed, so the banner can name the right update command
+    // instead of assuming docker.
+    install: detectInstallSource(),
   });
 }
 

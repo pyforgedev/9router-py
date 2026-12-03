@@ -671,7 +671,9 @@ function startServer(updatePromise) {
       env: {
         ...buildEnvWithRuntime(process.env),
         PORT: port.toString(),
-        HOSTNAME: host
+        HOSTNAME: host,
+        // Lets the app name the npm update command instead of the docker one.
+        NINE_INSTALL: "cli"
       }
     });
     if (!showLog && child.stderr) {

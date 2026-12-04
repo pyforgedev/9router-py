@@ -37,6 +37,9 @@ export function getProviderCustomModelRows({
       fullModel,
       source: "custom",
       type: rowType,
+      // The capability ticks the user saved with the model. Dropping them here made every
+      // renderer fall back to the catalog, so a ticked Vision/Reasoning never showed up.
+      ...(model.caps ? { caps: model.caps } : {}),
     });
   }
 

@@ -4,6 +4,7 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import ModelRow from "./ModelRow";
 import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
+import { useModelCaps } from "@/shared/hooks/useModelCaps";
 
 /**
  * Compatible-node model list. Adding and importing live on the card header (the built-in
@@ -12,6 +13,7 @@ import { getProviderCustomModelRows } from "@/shared/utils/providerCustomModels"
 export default function CompatibleModelsSection({ providerStorageAlias, providerDisplayAlias, modelAliases, customModels, copied, onCopy, onDeleteAlias, onDeleteCustomModel, connections }) {
   const [testingModelId, setTestingModelId] = useState(null);
   const [modelTestResults, setModelTestResults] = useState({});
+  const { getCaps } = useModelCaps();
 
   const handleTestModel = async (modelId) => {
     if (testingModelId) return;
@@ -48,18 +50,19 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
 
   return (
     <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-      {allModels.map(({ id, alias, source }) => (
+      {allModels.map((row) => (
         <ModelRow
-          key={`${source}-${providerStorageAlias}/${id}`}
-          model={{ id }}
-          fullModel={`${providerDisplayAlias}/${id}`}
+          key={`${row.source}-${providerStorageAlias}/${row.id}`}
+          model={{ id: row.id, name: row.name }}
+          fullModel={`${providerDisplayAlias}/${row.id}`}
+          caps={row.caps || getCaps(`${providerStorageAlias}/${row.id}`)}
           copied={copied}
           onCopy={onCopy}
-          testStatus={modelTestResults[id]}
+          testStatus={modelTestResults[row.id]}
           isCustom
-          onDeleteAlias={() => source === "custom" ? onDeleteCustomModel(id) : onDeleteAlias(alias)}
-          onTest={connections.length > 0 ? () => handleTestModel(id) : undefined}
-          isTesting={testingModelId === id}
+          onDeleteAlias={() => row.source === "custom" ? onDeleteCustomModel(row.id) : onDeleteAlias(row.alias)}
+          onTest={connections.length > 0 ? () => handleTestModel(row.id) : undefined}
+          isTesting={testingModelId === row.id}
         />
       ))}
     </div>

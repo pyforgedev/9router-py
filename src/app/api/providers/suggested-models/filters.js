@@ -7,6 +7,14 @@ const KNOWN_FREE_OPENCODE_MODELS = ["big-pickle"];
 const DEAD_FREE_OPENCODE_MODELS = new Set(["deepseek-v4-flash-free"]);
 
 export const FILTERS = {
+  // Generic OpenAI-shaped /models: every id in the payload is selectable. Registry entries that
+  // declare `type: "openai"` had no key here, so the route answered 400 "Unknown filter type" and
+  // the UI silently fell back to an empty suggestion list.
+  "openai": (models) =>
+    (Array.isArray(models) ? models : [])
+      .filter((m) => typeof m?.id === "string" && m.id.trim() !== "")
+      .map((m) => ({ id: m.id, name: m.name || m.id })),
+
   "openrouter-free": (models) =>
     models
       .filter(

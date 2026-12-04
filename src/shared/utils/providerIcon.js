@@ -21,15 +21,32 @@ const ICON_ALIASES = {
 // Runtime only — first 404 remembers id for the whole session
 const failedIds = new Set();
 
+// A custom node has no brand PNG: its id is `openai-compatible-chat-<uuid>` and friends, so the
+// request always 404s and every picker falls back to initials. Point those ids at the generic icons
+// the providers page already uses. Longest prefix first — `openai-compatible-` also matches the
+// responses variant.
+const COMPATIBLE_ICONS = [
+  ["openai-compatible-responses-", "oai-r"],
+  ["openai-compatible-", "oai-cc"],
+  ["anthropic-compatible-", "anthropic-m"],
+];
+
 function normalizeId(providerId) {
   if (!providerId || typeof providerId !== "string") return "";
   return providerId.trim().toLowerCase();
+}
+
+function compatibleIcon(id) {
+  const hit = COMPATIBLE_ICONS.find(([prefix]) => id.startsWith(prefix));
+  return hit ? hit[1] : "";
 }
 
 /** Resolve icon file id (after alias). Empty if previously failed this session. */
 export function resolveProviderIconId(providerId) {
   const id = normalizeId(providerId);
   if (!id) return "";
+  const compatible = compatibleIcon(id);
+  if (compatible) return compatible;
   if (failedIds.has(id)) return "";
   const aliased = ICON_ALIASES[id] || id;
   if (failedIds.has(aliased)) return "";

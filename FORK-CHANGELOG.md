@@ -35,6 +35,9 @@ dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9route
 - A custom provider shows its generic brand icon (`oai-cc`, `oai-r`, `anthropic-m`) in the model
   pickers. Its node id has no PNG of its own, so the picker used to request a file that does not
   exist and fall back to initials.
+- The **Vision**/**Reasoning** ticks saved with a custom model now show on its tile. They were
+  stored all along but dropped on the way to the tile, so a ticked model looked unsaved; the
+  catalog remains the fallback for models that were never ticked.
 
 ### Endpoint & Keys
 

@@ -28,6 +28,13 @@ dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9route
 - *Import* on a compatible provider is **stoppable** and runs in batches (33 models in ~2.6s instead
   of one round trip per model). A model already stored under any of the provider's aliases is skipped,
   so `openai/gpt-6-luna` cannot be added twice while `codex/gpt-6-luna` stays a separate model.
+- Suggested models load again for the providers that publish a plain OpenAI-shaped `/v1/models`
+  (`perplexity-agent`, `venice`, `vercel-ai-gateway`, `tokenrouter`, `tokenharbor`, `dahl`, `bai`).
+  The route answered `400 Unknown filter type` for them and the UI silently read that as "no
+  suggestions", so those providers offered no catalogue at all.
+- A custom provider shows its generic brand icon (`oai-cc`, `oai-r`, `anthropic-m`) in the model
+  pickers. Its node id has no PNG of its own, so the picker used to request a file that does not
+  exist and fall back to initials.
 
 ### Endpoint & Keys
 
@@ -40,6 +47,8 @@ dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9route
   and afterwards only the copy action is offered.
 - A passing account test clears the error banner immediately; it used to stay until the provider was
   saved again.
+- The page renders again. Its tooltip and security banner used the icon component without importing
+  it, which threw while rendering and replaced the whole route with *This page couldn't load*.
 - The Check button in the create/edit provider dialog sits on the field's centre line.
 
 ### Provider accounts & rotation

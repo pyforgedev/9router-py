@@ -1,5 +1,7 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
+
 /** Security warning banner with optional action link */
 export default function SecurityWarning({ message, action }) {
   return (

@@ -50,4 +50,16 @@ describe("Icon names resolve to a drawn path", () => {
       expect(available.has(name), `${name} is missing from PATHS`).toBe(true);
     }
   });
+
+  // A splice that swaps a Material span for <MaterialIcon> must carry the import with it. Missing one
+  // builds fine and only fails at runtime, where the whole page renders "This page couldn't load".
+  it("every file using <MaterialIcon> imports it", () => {
+    const missing = walk(ROOT)
+      .filter((file) => {
+        const source = readFileSync(file, "utf-8");
+        return source.includes("<MaterialIcon") && !/import\s+MaterialIcon\s+from/.test(source);
+      })
+      .map((file) => file.replace(`${ROOT}/`, ""));
+    expect(missing, `files using <MaterialIcon> without importing it: ${missing.join(", ")}`).toEqual([]);
+  });
 });

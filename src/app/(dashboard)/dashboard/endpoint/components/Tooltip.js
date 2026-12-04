@@ -1,5 +1,7 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
+
 /** Inline tooltip, Claude Code CLI style */
 export default function Tooltip({ text }) {
   return (

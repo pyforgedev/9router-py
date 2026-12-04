@@ -38,6 +38,18 @@ dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9route
 - The **Vision**/**Reasoning** ticks saved with a custom model now show on its tile. They were
   stored all along but dropped on the way to the tile, so a ticked model looked unsaved; the
   catalog remains the fallback for models that were never ticked.
+- *Add Model* on a provider is one fixed **Chat / LLM** form: the model-type select and its
+  *Speech to text (STT)* branch are gone, because a compatible node has no STT endpoint and the row
+  it produced could never be called. STT models are added from **Media Providers → STT**, which
+  writes the same record.
+- The dialog follows the reference: the test result is a contained banner with a *Details* toggle
+  for the raw provider error, and the capabilities are three cards (Vision, Reasoning, **Audio**)
+  with an enabled count.
+- **Audio** is a real capability now: a ticked model advertises `audioInput` in `/api/models` and
+  the models that declare audio in models.dev show the badge too (826 entries), and the tick reaches
+  the request path — the combo **Vision & Audio Adapter** can select a custom model for audio input
+  instead of only drawing its badge. Ticks are additive: a saved `false` never strips a capability
+  the catalog declares.
 
 ### Endpoint & Keys
 

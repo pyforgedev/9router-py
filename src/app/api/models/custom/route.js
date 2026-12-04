@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
 import { getCustomModels, addCustomModel, deleteCustomModel } from "@/models";
 import { CAPACITY_META, isSttTransport } from "@/shared/constants/models";
+import { refreshCustomCaps } from "@/lib/customCaps.js";
 
 export const dynamic = "force-dynamic";
 
-// Whitelist capability keys to boolean values — ignore anything else
+// Whitelist capability keys to the ones actually set. Only `true` is stored:
+// the ticks are additive claims ("this model reads audio"), and a stored false
+// would otherwise suppress a capability the catalog or the tables declare.
 function sanitizeCaps(caps) {
   if (!caps || typeof caps !== "object") return null;
   const clean = {};
   for (const key of Object.keys(CAPACITY_META)) {
-    if (typeof caps[key] === "boolean") clean[key] = caps[key];
+    if (caps[key] === true) clean[key] = true;
   }
   return Object.keys(clean).length ? clean : null;
 }
@@ -61,6 +64,7 @@ export async function POST(request) {
       ...(cleanTransport ? { transport: cleanTransport } : {}),
       ...(cleanUpstreamModelId ? { upstreamModelId: cleanUpstreamModelId } : {}),
     });
+    await refreshCustomCaps();
     return NextResponse.json({ success: true, added });
   } catch (error) {
     console.log("Error adding custom model:", error);
@@ -79,6 +83,7 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "providerAlias and id required" }, { status: 400 });
     }
     await deleteCustomModel({ providerAlias, id, type });
+    await refreshCustomCaps();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.log("Error deleting custom model:", error);

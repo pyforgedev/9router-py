@@ -36,6 +36,7 @@ export async function GET() {
             vision: c.vision,
             search: c.search,
             reasoning: c.reasoning,
+            audioInput: c.audioInput,
             contextWindow: c.contextWindow,
             maxOutput: c.maxOutput,
           },
@@ -75,9 +76,12 @@ export async function GET() {
           vision: c.vision,
           search: c.search,
           reasoning: c.reasoning,
+          audioInput: c.audioInput,
           contextWindow: c.contextWindow,
           maxOutput: c.maxOutput,
-          ...(m.caps || {}),
+          // Only true keys: a legacy row that stored `false` must not suppress a
+          // capability the catalog declares.
+          ...(m.caps ? Object.fromEntries(Object.entries(m.caps).filter(([, v]) => v === true)) : {}),
         },
       });
     }

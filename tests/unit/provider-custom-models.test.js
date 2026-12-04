@@ -91,6 +91,19 @@ describe("provider custom model rows", () => {
     ]);
   });
 
+  it("carries the saved caps on the row so the tile can draw the badges", () => {
+    const rows = getProviderCustomModelRows({
+      customModels: [
+        { providerAlias: "oc", id: "vision-model", type: "llm", name: "Vision Model", caps: { vision: true, reasoning: true } },
+        { providerAlias: "oc", id: "plain-model", type: "llm" },
+      ],
+      providerAlias: "oc",
+    });
+
+    expect(rows.find((row) => row.id === "vision-model").caps).toEqual({ vision: true, reasoning: true });
+    expect(rows.find((row) => row.id === "plain-model").caps).toBeUndefined();
+  });
+
   it("filters built-in models and typed custom models", () => {
     const rows = getProviderCustomModelRows({
       customModels: [

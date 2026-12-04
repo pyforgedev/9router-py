@@ -825,6 +825,26 @@ function getCatalogSource() {
   return globalThis.__9rCatalogSource || null;
 }
 
+// Capability ticks the user saved on a custom model (Vision / Audio / …). Same
+// globalThis slot as the catalog: the server installs a reader, the browser
+// bundle never gets one. Applied last and additively, so a ticked Audio reaches
+// the combo capacity adapter at call time instead of stopping at the badge.
+let userCapsSource = null;
+
+/**
+ * Install the user-declared capability reader (server only).
+ * @param {{ getCaps: (provider: string, model: string) => object|null } | null} source
+ */
+export function setUserCapsSource(source) {
+  userCapsSource = source;
+  if (typeof globalThis !== "undefined") globalThis.__9rUserCapsSource = source;
+}
+
+function getUserCapsSource() {
+  if (typeof globalThis === "undefined") return userCapsSource;
+  return globalThis.__9rUserCapsSource || null;
+}
+
 // Apply the synced catalog + name heuristic on top of a table-resolved result.
 // Strictly additive: a capability already true stays true, and a false one only
 // flips when an outside source positively declares support.
@@ -844,6 +864,16 @@ function refine(base, provider, model) {
     if (limits) {
       if (limits.contextWindow > 0) result.contextWindow = limits.contextWindow;
       if (limits.maxOutput > 0) result.maxOutput = limits.maxOutput;
+    }
+  }
+
+  // Input modalities the user ticked on the custom model. Additive for the same
+  // reason the catalog is: a stored `false` must not silently strip a capability
+  // the tables (or the vendor) declare.
+  const declared = getUserCapsSource()?.getCaps(provider, model);
+  if (declared) {
+    for (const key of MODALITY_KEYS) {
+      if (declared[key] === true) result[key] = true;
     }
   }
 

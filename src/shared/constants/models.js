@@ -44,6 +44,9 @@ export const CAPACITY_META = {
   vision: { icon: "visibility", label: "Vision", desc: "Supports image input", color: "text-blue-500" },
   // search: temporarily hidden (feature not wired yet)
   reasoning: { icon: "neurology", label: "Reasoning", desc: "Supports reasoning / thinking", color: "text-amber-500" },
+  // Input modality keyed by the engine's own vocabulary (capabilities.js
+  // `audioInput`), so a ticked Audio reaches the combo capacity adapter as-is.
+  audioInput: { icon: "graphic_eq", label: "Audio", desc: "Supports audio input", color: "text-violet-500" },
 };
 
 // Realtime STT transport markers accepted on custom models — single source of

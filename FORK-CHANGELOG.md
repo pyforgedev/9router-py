@@ -3,7 +3,21 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
-## Unreleased
+## v0.5.128-py.1 (2026-12-05)
+
+First fork build on upstream **v0.5.128** (base moved from v0.5.123). Everything below ships with it,
+including the py.9/py.10 fixes that were still under *Unreleased*.
+
+### Upstream base
+
+- **Reconnect** on an OAuth connection: reruns the login and writes the new tokens onto the same row.
+- RTK: `pytest` and `go test -json` filters keep failures verbatim, ANSI/OSC and CR normalisation, and
+  Read/read_file results are exempt.
+- Claude: one device/account uuid per connection, native tool names, published-rate billing.
+- Command Code: `zai-org/GLM-5.4` seeded with its real 200K output cap.
+- Kiro: `auto` counts as vision-capable; provider aliases resolve in the capacity adapter.
+- Model catalog schema **v3**, rebuilt on first boot — 325 providers, limits for custom catalog gateways.
+- TLS default curve list widened to `X25519:P-256:P-384`; Azure deployment pools; Ollama NDJSON streaming.
 
 ### Providers
 

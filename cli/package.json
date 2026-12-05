@@ -1,6 +1,6 @@
 {
   "name": "9router-py",
-  "version": "0.5.123",
+  "version": "0.5.128",
   "description": "Unofficial fork of 9Router — OpenAI-compatible gateway for many AI providers (arm64 image upstream, x86-friendly npm package)",
   "bin": {
     "9router-py": "./cli.js"

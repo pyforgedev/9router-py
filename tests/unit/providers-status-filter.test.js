@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   STATUS_FILTER_OPTIONS,
   getConnectionStatus,
+  getProviderStatusLine,
   matchesStatusFilter,
 } from "@/app/(dashboard)/dashboard/providers/utils.js";
 
@@ -48,5 +49,31 @@ describe("providers status filter", () => {
     expect(matchesStatusFilter("inactive", disabledStats)).toBe(true);
     expect(matchesStatusFilter("active", disabledStats)).toBe(false);
     expect(matchesStatusFilter("none", disabledStats)).toBe(false);
+  });
+});
+
+describe("providers card status line", () => {
+  it("reads Ready for a noAuth provider that has no stored connection", () => {
+    expect(getProviderStatusLine({ total: 0, allDisabled: false }, true)).toEqual({
+      text: "Ready",
+      tone: "ok",
+    });
+  });
+
+  it("still reads Not connected for an auth provider without connections", () => {
+    expect(getProviderStatusLine({ total: 0, allDisabled: false })).toEqual({
+      text: "Not connected",
+      tone: "muted",
+    });
+  });
+
+  it("reports paused and error states", () => {
+    expect(getProviderStatusLine({ connected: 2, total: 2, allDisabled: true })).toEqual({
+      text: "2 connected · Paused",
+      tone: "warn",
+    });
+    expect(
+      getProviderStatusLine({ connected: 1, error: 1, errorCode: 401, total: 2, allDisabled: false }),
+    ).toEqual({ text: "1 connected · 1 error (401)", tone: "error" });
   });
 });

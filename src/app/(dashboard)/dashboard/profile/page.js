@@ -10,6 +10,7 @@ import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG } from "@/shared/constants/config";
 import { getPreferredLocale } from "@/i18n/preference";
 import LocaleFlag from "@/shared/components/LocaleFlag";
+import { useBrandStore } from "@/store/brandStore";
 
 export default function ProfilePage() {
   const { theme, setTheme, isDark } = useTheme();

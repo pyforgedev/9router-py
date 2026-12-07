@@ -47,6 +47,19 @@ export function resolveDefaultProfileArn(authMethod) {
   return social ? KIRO_DEFAULT_PROFILE_ARNS.social : KIRO_DEFAULT_PROFILE_ARNS["builder-id"];
 }
 
+// Which profileArn to send to CodeWhisperer. A stored ARN always wins; an ARN
+// resolved from ListAvailableProfiles is account-owned and safe for any auth
+// method; the shared public ARNs are only valid for builder-id/social sign-ins
+// (IdC and imported tokens 403 against a foreign profile).
+export function pickProfileArn({ storedArn, liveArn, authMethod } = {}) {
+  if (storedArn) return storedArn;
+  if (liveArn) return liveArn;
+  if (authMethod === "builder-id" || authMethod === "google" || authMethod === "github") {
+    return resolveDefaultProfileArn(authMethod);
+  }
+  return "";
+}
+
 export const KIRO_THINKING_BUDGET_DEFAULT = 16000;
 
 /**

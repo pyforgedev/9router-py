@@ -131,6 +131,33 @@ function formatDisplayName(modelName, modelId, rateMultiplier) {
 }
 
 /**
+ * Resolve a usable profileArn for the catalog request.
+ *
+ * ListAvailableModels rejects the call with `400 Invalid profileArn` when the
+ * parameter is missing, so a connection that never had one stored (every IdC
+ * login, where the ARN is not part of the token response) silently lost its
+ * live catalog and fell back to the static list. Order: stored ARN → the
+ * account's own ARN via ListAvailableProfiles → the shared public ARN, and
+ * only for builder-id/social sign-ins: those profiles are account-agnostic,
+ * while an IdC/import token pointed at a foreign ARN is rejected upstream.
+ */
+async function resolveProfileArn(credentials, log) {
+  const psd = credentials?.providerSpecificData || {};
+  if (psd.profileArn) return psd.profileArn;
+
+  const authMethod = psd.authMethod;
+  const { fetchKiroProfileArn } = await import("../../src/lib/oauth/providerHelpers.js");
+  const live = await fetchKiroProfileArn(credentials?.accessToken).catch(() => null);
+  const { pickProfileArn } = await import("../config/kiroConstants.js");
+  const arn = pickProfileArn({ storedArn: "", liveArn: live, authMethod });
+
+  if (live) log?.info?.("KIRO_MODELS", `Resolved profileArn via ListAvailableProfiles (${authMethod || "unknown"})`);
+  else if (arn) log?.info?.("KIRO_MODELS", `Using shared ${authMethod} profileArn`);
+
+  return arn;
+}
+
+/**
  * Fetch the raw model catalog from Kiro. Returns the array under `.models`
  * from the API response, or throws on network/HTTP error.
  */
@@ -227,18 +254,29 @@ export async function resolveKiroModels(credentials, options = {}) {
   }
 
   let raw;
+  // API-key tokens need no ARN at all; builder-id/social logins need the shared
+  // one, and IdC/import logins can only use an ARN the account itself owns.
+  const resolvedArn = await resolveProfileArn(credentials, options.log);
+  const effective = resolvedArn && !credentials?.providerSpecificData?.profileArn
+    ? {
+        ...credentials,
+        providerSpecificData: { ...(credentials.providerSpecificData || {}), profileArn: resolvedArn },
+      }
+    : credentials;
   try {
-    raw = await fetchKiroCatalogRaw(credentials, options.signal);
+    raw = await fetchKiroCatalogRaw(effective, options.signal);
   } catch (err) {
-    if (err && err.status === 401 && credentials.refreshToken) {
-      options.log?.info?.("KIRO_MODELS", "Got 401 from Kiro; refreshing token");
+    // Kiro answers 401 for an expired token on most routes but 403
+    // "Invalid token" on the catalog route, so both must trigger a refresh.
+    if (err && (err.status === 401 || err.status === 403) && credentials.refreshToken) {
+      options.log?.info?.("KIRO_MODELS", `Got ${err.status} from Kiro; refreshing token`);
       const refreshed = await refreshKiroToken(
         credentials.refreshToken,
         credentials.providerSpecificData,
         options.log
       );
       if (refreshed?.accessToken) {
-        const next = { ...credentials, ...refreshed };
+        const next = { ...effective, ...refreshed };
         if (typeof options.onCredentialsRefreshed === "function") {
           try { await options.onCredentialsRefreshed(refreshed); } catch (e) {
             options.log?.warn?.("KIRO_MODELS", `onCredentialsRefreshed failed: ${e?.message || e}`);

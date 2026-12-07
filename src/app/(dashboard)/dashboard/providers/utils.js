@@ -17,3 +17,17 @@ export function matchesStatusFilter(statusFilter, stats, isNoAuth = false) {
   if (statusFilter === "all") return true;
   return getConnectionStatus(stats, isNoAuth) === statusFilter;
 }
+
+// Footer line of a provider card: the human-readable counterpart of
+// getConnectionStatus. noAuth lanes (OpenCode Free, mimo-free, …) have no
+// connection record by design, so they read "Ready" instead of "Not connected".
+export function getProviderStatusLine(stats, isNoAuth = false) {
+  const { connected = 0, error = 0, errorCode = null, total = 0, allDisabled = false } = stats || {};
+  if (isNoAuth) return { text: "Ready", tone: "ok" };
+  if (!total) return { text: "Not connected", tone: "muted" };
+  if (allDisabled) return { text: `${connected} connected · Paused`, tone: "warn" };
+
+  const parts = [`${connected} connected`];
+  if (error > 0) parts.push(`${error} error${errorCode ? ` (${errorCode})` : ""}`);
+  return { text: parts.join(" · "), tone: error > 0 ? "error" : "ok" };
+}

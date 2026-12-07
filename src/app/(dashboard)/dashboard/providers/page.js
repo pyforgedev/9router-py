@@ -27,7 +27,7 @@ import { useProviderPrefsStore } from "@/store/providerPrefsStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import ProviderPrefsControls, { PinIcon } from "@/shared/components/ProviderPrefsControls";
 import CompatibleNodeModal from "./components/CompatibleNodeModal";
-import { STATUS_FILTER_OPTIONS, matchesStatusFilter } from "./utils";
+import { STATUS_FILTER_OPTIONS, matchesStatusFilter, getProviderStatusLine } from "./utils";
 
 function getConnectionErrorTag(connection) {
   if (!connection) return null;
@@ -868,15 +868,8 @@ const DOT_TONES = {
   error: "#DC2626",
 };
 
-// Satu baris status di kaki kartu.
-function statusLine({ connected, error, errorCode, total, allDisabled }) {
-  if (!total) return { text: "Not connected", tone: "muted" };
-  if (allDisabled) return { text: `${connected} connected · Paused`, tone: "warn" };
-
-  const parts = [`${connected} connected`];
-  if (error > 0) parts.push(`${error} error${errorCode ? ` (${errorCode})` : ""}`);
-  return { text: parts.join(" · "), tone: error > 0 ? "error" : "ok" };
-}
+// Satu baris status di kaki kartu — logikanya di utils supaya bisa diuji.
+const statusLine = getProviderStatusLine;
 
 function ProviderTile({
   providerId,
@@ -891,7 +884,7 @@ function ProviderTile({
   const isHiddenMode = mode === "hidden";
   const { connected, error, errorCode, errorTime, allDisabled, total } = stats;
   const { tag, protocol } = providerMeta(providerId, provider, authType);
-  const status = statusLine(stats);
+  const status = statusLine(stats, !!provider.noAuth);
   const dot = DOT_TONES[status.tone];
   const hasConnections = total > 0;
   const isPaused = hasConnections && allDisabled;

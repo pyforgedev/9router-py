@@ -3,6 +3,36 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.5.128-py.2 (2026-12-07)
+
+Patch release: four crashes that only fired inside conditional branches, a wrong status label on
+free lanes, and the Kiro live model catalog coming back empty.
+
+### Dashboard
+
+- **Four undefined identifiers** crashed pages that the build could not catch, because each lived
+  behind a condition: `onEnable` missing from a destructure (any provider page with an
+  auto-disabled connection — `media-providers/tts/gemini` showed *This page couldn't load*),
+  `useBrandStore` never imported (`/dashboard/profile` returned 500), `setVisibleKeys` called on
+  state that never existed (deleting an API key), and `provider` read out of scope in the Qoder
+  validation switch. A `no-undef` sweep of `src` now returns zero findings.
+
+### Providers
+
+- **OpenCode Free reads Ready instead of Not connected.** `noAuth` lanes never store a connection
+  record, so the card footer called them disconnected while the status filter already treated them
+  as active. The label logic moved next to the filter (`providers/utils.js`) so the two cannot drift.
+
+### Kiro
+
+- **The live model catalog loads again.** `ListAvailableModels` answers `400 Invalid profileArn`
+  when the parameter is missing, and builder-id logins never store one, so every Kiro connection
+  fell back to the static list. The ARN is now resolved stored → account-owned
+  (`ListAvailableProfiles`) → the shared public profile for builder-id/social sign-ins only.
+- **Expired tokens refresh.** Kiro answers `403 Invalid token` on the catalog route (not 401), which
+  the refresh path ignored; it now triggers on both. On the preview data all 11 connections return
+  30 models (8 upstream × thinking/agentic variants).
+
 ## v0.5.128-py.1 (2026-12-05)
 
 First fork build on upstream **v0.5.128** (base moved from v0.5.123). Everything below ships with it,

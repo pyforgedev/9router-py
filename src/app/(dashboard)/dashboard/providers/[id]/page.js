@@ -1654,9 +1654,25 @@ export default function ProviderDetailPage() {
         type: "llm",
       })
     : [];
+  // Active = what the provider can serve right now: llm models that are not
+  // disabled, kilo-free and custom rows included (the rows listed above the
+  // section's "Disabled models" group).
+  const offeredLlmModels = [
+    ...models,
+    ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
+  ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; });
   const activeModelCount = isCompatible
     ? compatibleModelRows.length
-    : models.filter((m) => !disabledModelIds.includes(m.id)).length;
+    : offeredLlmModels.filter((m) => !disabledModelIds.includes(m.id)).length +
+      getProviderCustomModelRows({
+        customModels,
+        modelAliases,
+        providerAlias: providerStorageAlias,
+        builtInModels: models,
+        type: "llm",
+      }).length;
+  const activeConnectionCount = connections.filter((conn) => conn.isActive !== false).length;
+  const disabledConnectionCount = connections.length - activeConnectionCount;
 
   return (
     <div className="flex min-w-0 flex-col gap-6 px-1 sm:px-0">
@@ -1707,9 +1723,13 @@ export default function ProviderDetailPage() {
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-text-muted">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className={`size-1.5 rounded-full ${connections.length > 0 ? "bg-success" : "bg-text-subtle"}`} />
+                    <span className={`size-1.5 rounded-full ${activeConnectionCount > 0 ? "bg-success" : "bg-text-subtle"}`} />
                     {connections.length} connection{connections.length === 1 ? "" : "s"}
                   </span>
+                  <span className="text-text-subtle">&bull;</span>
+                  <span>{activeConnectionCount} active</span>
+                  <span className="text-text-subtle">&bull;</span>
+                  <span>{disabledConnectionCount} disabled</span>
                   <span className="text-text-subtle">&bull;</span>
                   <span>{activeModelCount} active model{activeModelCount === 1 ? "" : "s"}</span>
                 </div>

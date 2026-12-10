@@ -88,20 +88,22 @@ async function inworld({ baseUrl, apiKey, text, modelId, voiceId }) {
   return { base64: data.audioContent, format: "mp3" };
 }
 
-// Cartesia: X-API-Key header
-async function cartesia({ baseUrl, apiKey, text, modelId, voiceId }) {
+// Cartesia: Bearer auth, version-pinned. `language` is optional and must be sent alone
+// (never together with `locale`). Voice is a plain id; the registry supplies a default.
+async function cartesia({ baseUrl, apiKey, text, modelId, voiceId, language }) {
   const res = await fetch(baseUrl, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-API-Key": apiKey,
-      "Cartesia-Version": "2024-06-10",
+      "Authorization": `Bearer ${apiKey}`,
+      "Cartesia-Version": "2026-08-14",
     },
     body: JSON.stringify({
-      model_id: modelId || "sonic-2",
+      model_id: modelId || "sonic-3.6",
       transcript: text,
-      ...(voiceId ? { voice: { mode: "id", id: voiceId } } : {}),
+      voice: voiceId || "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4",
       output_format: { container: "mp3", bit_rate: 128000, sample_rate: 44100 },
+      ...(language ? { language } : {}),
     }),
   });
   if (!res.ok) await throwUpstreamError(res);

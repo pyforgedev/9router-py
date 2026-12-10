@@ -953,6 +953,26 @@ case "llm7": {
             : `SenseNova API error (${res.status})`,
         };
       }
+      case "cartesia": {
+        // Media provider: the voices endpoint validates the key and spends no TTS credits.
+        // Without this case every Test fell through to "Provider test not supported",
+        // which marked a working key as failed.
+        const res = await fetchWithConnectionProxy(
+          "https://api.cartesia.ai/voices?limit=1",
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json",
+              Authorization: `Bearer ${connection.apiKey}`,
+              "Cartesia-Version": "2026-08-14",
+            },
+          },
+          effectiveProxy,
+        );
+        if (res.ok) return { valid: true, error: null };
+        if (res.status === 401 || res.status === 403) return { valid: false, error: "Invalid API key" };
+        return { valid: false, error: `Cartesia API error (${res.status})` };
+      }
       case "kimchi": {
         // Dual-auth: same validation endpoint as the OAuth flow — the token (API key
         // or OAuth access token) is sent as Authorization: Bearer.

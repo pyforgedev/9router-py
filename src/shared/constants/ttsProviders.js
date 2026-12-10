@@ -96,9 +96,13 @@ export const TTS_PROVIDER_CONFIG = {
   },
   "cartesia": {
     hasModelSelector: true,
-    hasBrowseButton: false,
+    // Live voice library grouped by language; the ID field stays for manual entry.
+    hasBrowseButton: true,
     hasVoiceIdInput: true,
-    voiceSource: "config",
+    voiceSource: "api-language",
+    apiEndpoint: "/api/media-providers/tts/cartesia/voices",
+    // models live on the provider entry (`models`), so the selector can read them
+    modelKey: "cartesia",
   },
   "playht": {
     hasModelSelector: true,

@@ -3,6 +3,47 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.5.131-py.1 (2026-12-10)
+
+Synced to upstream `4dc4d3d2` (v0.5.131) — 21 upstream commits, 21 conflicted files resolved by hand.
+The fork keeps its own release notes here; upstream's `CHANGELOG.md` is now taken verbatim on every
+sync, so a release no longer conflicts on that file.
+
+### What the sync brings
+
+- Claude Code TLS wire and xAI Grok speech + file transcription (upstream registers its own TTS
+  adapter, which the fork's config-driven dispatcher now runs alongside Cartesia).
+- Desearch web search, HuggingFace fal JSON fixes, Kiro `TokenType` handling, mistral/muse/codex
+  fixes, proxy keep-alive.
+- GLM-5.4 capabilities now declare vision, video and PDF input — without them
+  `stripUnsupportedModalities` silently dropped images.
+- Typed pickers show user-declared custom models, and fallback quota wording is clearer.
+
+### Fork behaviour preserved through the merge
+
+- **Lane filters survive.** `kind: "tts"` / `kind: "stt"` credential selection stays; xAI additionally
+  requires `authType: "apikey"`, since its speech endpoint rejects OAuth connections.
+- **Cartesia keeps working.** `synthesizeViaConfig()` still falls back to `ttsConfig.models` when the
+  shared model table has no TTS rows (that empty table was what turned a model id into a voice id),
+  still applies `cfg.defaultVoice`, and now also forwards `body.voice` like every other provider.
+- **Custom caps consolidated.** Upstream's `customCapsOverride.js` (`setCustomCapsSource` /
+  `getDeclaredCaps`, 5 s TTL) replaces the fork's `src/lib/customCaps*.js` modules; the custom-model
+  write path calls `reloadCustomCaps()` so an edit is still visible immediately instead of after the TTL.
+- **Error severity model intact.** Upstream's four new quota wordings (`rate_limit_exceeded`, tokens per
+  minute, requests per minute, "exceeded your current quota") were added as `severity: "demote"` rules
+  on top of the fork's demote/disable table.
+- **Media provider UI** (header carries the config, connection states split from available models) is
+  unchanged by the sync.
+
+### Fix on the way through
+
+- **`api_key` Kiro connections no longer resolve a `profileArn`.** The lookup cost an extra
+  `ListAvailableProfiles` call and upstream rejects a foreign ARN on the catalog request (#6000);
+  the resolution stays for the builder-id and social logins that actually need it.
+
+`npm test`: 482 files, 5,064 tests. Build and postbuild clean; preview sweep over nine dashboard
+routes reports no uncaught error; Cartesia `/v1/audio/speech` returns 43 KB of audio in 0.9 s.
+
 ## v0.5.128-py.3 (2026-12-10)
 
 Cartesia TTS is usable end to end, and the media provider pages lost their read-only config card in

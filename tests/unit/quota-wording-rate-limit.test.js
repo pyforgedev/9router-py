@@ -38,7 +38,7 @@ describe("checkFallbackError — provider quota wording (issues #5981/#5982)", (
     expect(result.cooldownMs).toBe(2000);
     // Backoff must escalate like every other rate limit.
     expect(checkFallbackError(status, message, 1)).toEqual({
-      shouldFallback: true, cooldownMs: 4000, newBackoffLevel: 2,
+      shouldFallback: true, cooldownMs: 4000, newBackoffLevel: 2, severity: "demote",
     });
   });
 

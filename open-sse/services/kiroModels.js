@@ -146,6 +146,10 @@ async function resolveProfileArn(credentials, log) {
   if (psd.profileArn) return psd.profileArn;
 
   const authMethod = psd.authMethod;
+  // API-key credentials are account-bound with a null profileArn by design (#6000):
+  // resolving one costs an extra ListAvailableProfiles round-trip and upstream rejects
+  // the catalog call when an api_key request carries a foreign ARN.
+  if (authMethod === "api_key") return null;
   const { fetchKiroProfileArn } = await import("../../src/lib/oauth/providerHelpers.js");
   const live = await fetchKiroProfileArn(credentials?.accessToken).catch(() => null);
   const { pickProfileArn } = await import("../config/kiroConstants.js");

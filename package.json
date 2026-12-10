@@ -1,6 +1,6 @@
 {
   "name": "9router-app",
-  "version": "0.5.128",
+  "version": "0.5.131",
   "description": "9Router PyForge \u2014 AI gateway dashboard (fork of decolua/9router)",
   "license": "MIT",
   "private": true,
@@ -72,7 +72,7 @@
     "playwright-core": "^1.62.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^4",
-    "wreq-js": "^3.2.0"
+    "wreq-js": "^3.3.0"
   },
   "overrides": {
     "dompurify": "^3.4.17",

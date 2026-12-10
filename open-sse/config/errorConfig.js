@@ -69,6 +69,7 @@ export const ERROR_RULES = [
   { text: "request not allowed",      cooldownMs: COOLDOWN.short },
   { text: "improperly formed request", cooldownMs: COOLDOWN.long },
 
+
   // --- Dead credential: the key will not start working again on its own ---
   // Text rules sit above the status rules so a 403 carrying "quota" or "suspended"
   // is read for what it says instead of falling into the generic 403 cooldown.
@@ -94,6 +95,17 @@ export const ERROR_RULES = [
   { text: "too many requests",        backoff: true, severity: "demote" },
   { text: "capacity",                 backoff: true, severity: "demote" },
   { text: "overloaded",               backoff: true, severity: "demote" },
+  // Groq reports a per-minute token quota (TPM) as HTTP 413 with its own
+  // `rate_limit_exceeded` code in the body; without these rules the 413 fell through to
+  // the request-scoped branch (no model lock, no backoff) and the fallback retried the
+  // same member first for the whole quota window. Provider classification wins.
+  { text: "rate_limit_exceeded",      backoff: true, severity: "demote" },
+  { text: "tokens per minute",        backoff: true, severity: "demote" },
+  { text: "requests per minute",      backoff: true, severity: "demote" },
+  // "quota exceeded" never matched "You exceeded your current quota", so a quota error
+  // inside the all-accounts-locked 503 envelope only got the generic transient cooldown.
+  { text: "exceeded your current quota", backoff: true, severity: "demote" },
+
 
   // --- Status-based rules (fallback when text doesn't match) ---
   { status: 401, cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "key revoked" },

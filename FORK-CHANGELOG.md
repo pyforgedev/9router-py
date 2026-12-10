@@ -3,6 +3,39 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.5.128-py.3 (2026-12-10)
+
+Cartesia TTS is usable end to end, and the media provider pages lost their read-only config card in
+favour of a header that carries the same information.
+
+### TTS — Cartesia
+
+- **The provider works again.** It shipped hidden and pointed at `sonic-2`, which Cartesia has
+  sunsetted (`400 Model sunsetted`), so every request failed. Models are now `sonic-3.6`, `sonic-3.5`,
+  `sonic-3` and `sonic-latest`, with `sonic-3.6` as the default, and the request uses Bearer auth with
+  `Cartesia-Version: 2026-08-14`.
+- **Voices are browsable.** New `GET /api/media-providers/tts/cartesia/voices` lists the live library
+  (~980 voices, 49 languages, 10-minute cache) grouped by language; the picker shows ten at a time with
+  *Load 10 more* / *Load all*, pins the selected voice first, searches both languages and voices, and
+  explains the `F`/`M`/`N` gender letters.
+- **Test connection works.** The provider switch in `testUtils.js` had no media branch, so every Test
+  answered "Provider test not supported" and marked a healthy key as failed; it now probes
+  `GET /voices` (no TTS credits spent).
+- **Voice resolution fixed.** Media providers declare models on the provider entry, not in
+  `PROVIDER_MODELS`, so the resolver's model table was empty and a bare model id leaked into `voice`.
+  The resolver now falls back to the entry's own models and to a default voice.
+- Indonesian voices (Galang, Intan, Anisa, Safira, Ratna, Risa, Citra, Siti) verified against the
+  free tier: 20K credits/month, 1 credit per character, commercial use needs a paid plan.
+
+### Dashboard — media providers
+
+- The read-only `<Kind> Config` card (`ProviderInfoCard`) is gone for every media kind. Its fields now
+  live in a header card that matches the LLM provider page: identity, divider, then a footer row with
+  the config chips (`Mode`, `Model`, `Free tier`, `Cost/call`, `Free quota`, `Types`, `Formats`,
+  `Max results`, `Max chars`), a `Pricing View pricing ↗` link, the endpoint in mono and **Copy URL**.
+- The notice banner stays (it already carried *Get API Key*); the duplicated `Notice` row disappeared
+  with the card.
+
 ## v0.5.128-py.2 (2026-12-07)
 
 Patch release: four crashes that only fired inside conditional branches, a wrong status label on

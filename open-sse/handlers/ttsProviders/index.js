@@ -31,7 +31,7 @@ export function getTtsAdapter(provider) {
 }
 
 // Generic config-driven dispatcher (uses ttsConfig.format)
-export async function synthesizeViaConfig(provider, text, model, credentials) {
+export async function synthesizeViaConfig(provider, text, model, credentials, { language = "" } = {}) {
   const { AI_PROVIDERS } = await import("@/shared/constants/providers");
   const cfg = AI_PROVIDERS[provider]?.ttsConfig;
   if (!cfg) return null;
@@ -40,10 +40,14 @@ export async function synthesizeViaConfig(provider, text, model, credentials) {
   const apiKey = credentials?.apiKey;
   if (cfg.authType !== "none" && !apiKey) throw new Error(`${provider} API key required`);
   const { PROVIDER_MODELS } = await import("open-sse/config/providerModels.js");
-  const ttsModels = (PROVIDER_MODELS[provider] || []).filter(m => (m.kind || m.type) === "tts");
+  const knownTts = (PROVIDER_MODELS[provider] || []).filter(m => (m.kind || m.type) === "tts");
+  // Media-only providers declare their models in the registry, not in PROVIDER_MODELS,
+  // so fall back to `ttsConfig.models` — otherwise the table is empty and parseModelVoice
+  // treats a bare model id as the voice id too.
+  const ttsModels = knownTts.length ? knownTts : (cfg.models || []).map(m => ({ ...m, type: "tts" }));
   const defaultModel = ttsModels[0]?.id || "";
-  const { modelId, voiceId } = parseModelVoice(model, defaultModel, "", ttsModels);
-  return handler({ baseUrl: cfg.baseUrl, apiKey, text, modelId, voiceId });
+  const { modelId, voiceId } = parseModelVoice(model, defaultModel, cfg.defaultVoice || "", ttsModels);
+  return handler({ baseUrl: cfg.baseUrl, apiKey, text, modelId, voiceId, language });
 }
 
 // Voice fetchers (used by /api/media-providers/tts/voices route)

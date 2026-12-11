@@ -24,6 +24,7 @@ import { resolveConnectionProxyConfig } from "@/lib/network/connectionProxy";
 import { capabilitiesFromServiceKind, getCapabilitiesForModel, aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
+import { readModelContextWindow } from "@/shared/utils/modelContextWindow.js";
 
 // Qoder shares one live resolver across intl (qoder) and CN (qoder-cn); the
 // credentials carry the provider id so qoderModels picks the right region's
@@ -246,7 +247,53 @@ function inferKindFromUnknownModelId(modelId) {
   return LLM_KIND;
 }
 
-async function fetchCompatibleModelIds(connection) {
+// Context windows a registry provider declares for its own catalogue.
+//
+// Aggregators ship the number in the catalogue endpoint they already declare
+// (`modelsFetcher.url`, e.g. tokenharbor's /v1/models → context_length 1048576). The
+// static capabilities table has no row for a user-added aggregator model, so it answered
+// with its 200k floor and /v1/models published a fifth of the real window. Cached: the
+// catalogue is large and stable, and this sits in the /v1/models request path.
+const DECLARED_CONTEXT_TTL_MS = 15 * 60 * 1000;
+const declaredContextCache = new Map();
+
+async function fetchDeclaredContextWindows(providerId, connection) {
+  const url = AI_PROVIDERS[providerId]?.modelsFetcher?.url;
+  const apiKey = connection?.apiKey;
+  if (!url || !apiKey) return null;
+
+  const cached = declaredContextCache.get(providerId);
+  if (cached && Date.now() < cached.expiresAt) return cached.map;
+
+  const map = new Map();
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const response = await fetch(url, {
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    if (response.ok) {
+      for (const model of parseOpenAIStyleModels(await response.json())) {
+        const id = model?.id || model?.name || model?.model;
+        const contextWindow = readModelContextWindow(model);
+        if (typeof id === "string" && id.trim() && contextWindow) map.set(id, contextWindow);
+      }
+    }
+  } catch {
+    // Provider unreachable: keep whatever the static table knows.
+  }
+  // Only a real answer is cached, so one failed call does not pin an empty map for the TTL.
+  if (map.size > 0) declaredContextCache.set(providerId, { map, expiresAt: Date.now() + DECLARED_CONTEXT_TTL_MS });
+  return map;
+}
+
+// Compatible-provider model list: id plus the context window the provider declares. The
+// window rides along on the same fetch — `parseOpenAIStyleModels` already holds the full
+// payload, and throwing it away is what left /v1/models publishing the 200k floor.
+async function fetchCompatibleModels(connection) {
   if (!connection?.apiKey) return [];
 
   const baseUrl = typeof connection?.providerSpecificData?.baseUrl === "string"
@@ -291,13 +338,16 @@ async function fetchCompatibleModelIds(connection) {
     const data = await response.json();
     const rawModels = parseOpenAIStyleModels(data);
 
-    return Array.from(
-      new Set(
-        rawModels
-          .map((model) => model?.id || model?.name || model?.model)
-          .filter((modelId) => typeof modelId === "string" && modelId.trim() !== "")
-      )
-    );
+    const seen = new Set();
+    const models = [];
+    for (const model of rawModels) {
+      const id = model?.id || model?.name || model?.model;
+      if (typeof id !== "string" || !id.trim() || seen.has(id)) continue;
+      seen.add(id);
+      const contextWindow = readModelContextWindow(model);
+      models.push(contextWindow ? { id, contextWindow } : { id });
+    }
+    return models;
   } catch {
     return [];
   }
@@ -519,6 +569,9 @@ export async function buildModelsList(kindFilter, options = {}) {
       );
       let liveModelKindById = new Map();
       let liveCapabilitiesById = new Map();
+      // Context window the provider itself declared, keyed by model id. It beats the
+      // static capabilities floor (200k) because the provider serves the model.
+      const providerContextById = new Map();
 
       let rawModelIds = hasExplicitEnabledModels
         ? Array.from(
@@ -531,7 +584,26 @@ export async function buildModelsList(kindFilter, options = {}) {
         : providerModels.map((model) => model.id);
 
       if (isCompatibleProvider && rawModelIds.length === 0 && !skipDynamicFetch) {
-        rawModelIds = await fetchCompatibleModelIds(conn);
+        const liveModels = await fetchCompatibleModels(conn);
+        rawModelIds = liveModels.map((model) => model.id);
+        for (const model of liveModels) {
+          if (Number.isFinite(model.contextWindow)) providerContextById.set(model.id, model.contextWindow);
+        }
+      }
+
+      // Registry aggregators (tokenharbor, …) declare their catalogue in modelsFetcher and
+      // answer 401 without a key, so this uses the active connection's credential. A
+      // user-added aggregator model has no row in the static table and would keep its 200k
+      // floor even when the provider advertises 1M. Only asked for when the ids in play go
+      // beyond the curated seed, so a normal provider costs no extra round trip.
+      const curatedModelIds = new Set((AI_PROVIDERS[providerId]?.models || []).map((m) => m.id));
+      if (!isCompatibleProvider && !skipDynamicFetch && rawModelIds.some((id) => !curatedModelIds.has(id))) {
+        const declared = await fetchDeclaredContextWindows(providerId, conn);
+        if (declared) {
+          for (const [id, contextWindow] of declared) {
+            if (!providerContextById.has(id)) providerContextById.set(id, contextWindow);
+          }
+        }
       }
 
       // Config-driven live catalog override (e.g. Kiro returns dynamic
@@ -639,7 +711,8 @@ export async function buildModelsList(kindFilter, options = {}) {
         const liveCaps = liveCapabilitiesById.get(modelId);
         const serviceCaps = capabilitiesFromServiceKind(customKind || liveKind);
         const caps = liveCaps || serviceCaps || (kind === LLM_KIND ? getCapabilitiesForModel(providerId, modelId, catalogProvider) : null);
-        if (caps) model.capabilities = caps;
+        // Assigned after the token limits resolve below, so the nested camelCase block
+        // carries the same window as the top-level `context_length`.
         // Token limits under the snake_case names the OpenAI/OpenRouter
         // convention uses. `capabilities.contextWindow` is camelCase and nested,
         // so clients matching context_length find nothing, fall back to guessing
@@ -648,7 +721,8 @@ export async function buildModelsList(kindFilter, options = {}) {
         // Emitted at top level because not every client recurses into nested
         // objects; the camelCase `capabilities` block stays for compatibility.
         if (kind === LLM_KIND || allowAsLlm) {
-          let contextWindow = caps?.contextWindow;
+          const providerContext = providerContextById.get(modelId);
+          let contextWindow = Number.isFinite(providerContext) ? providerContext : caps?.contextWindow;
           let maxOutput = caps?.maxOutput;
           // Live-catalog and service-kind capabilities are usually partial
           // (often just { tools: true }), so fill the gaps from the static
@@ -660,12 +734,16 @@ export async function buildModelsList(kindFilter, options = {}) {
           }
           if (Number.isFinite(contextWindow)) model.context_length = contextWindow;
           if (Number.isFinite(maxOutput)) model.max_completion_tokens = maxOutput;
+          // Nested camelCase block, kept in sync with the top-level pair above.
+          if (caps) model.capabilities = { ...caps, ...(Number.isFinite(contextWindow) ? { contextWindow } : {}) };
           // Selectable reasoning levels (the set the dashboard picker shows) so clients
           // can build their effort selector from the gateway instead of keeping a
           // per-model table. Omitted when the model has no reasoning.
           const thinkingLevels = getThinkingLevels(providerId, modelId);
           if (Array.isArray(thinkingLevels) && thinkingLevels.length > 0) model.thinking_levels = thinkingLevels;
         }
+        // Non-LLM kinds (tts/stt/image/embedding) publish their capabilities untouched.
+        if (!model.capabilities && caps) model.capabilities = caps;
         models.push(model);
       }
 

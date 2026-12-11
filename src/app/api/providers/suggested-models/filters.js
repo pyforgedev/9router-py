@@ -1,4 +1,5 @@
 import { normalizeNousFreeModels } from "open-sse/services/nous.js";
+import { readModelContextWindow } from "@/shared/utils/modelContextWindow.js";
 
 // Free OpenCode models that don't use the "-free" id suffix
 const KNOWN_FREE_OPENCODE_MODELS = ["big-pickle"];
@@ -9,11 +10,13 @@ const DEAD_FREE_OPENCODE_MODELS = new Set(["deepseek-v4-flash-free"]);
 export const FILTERS = {
   // Generic OpenAI-shaped /models: every id in the payload is selectable. Registry entries that
   // declare `type: "openai"` had no key here, so the route answered 400 "Unknown filter type" and
-  // the UI silently fell back to an empty suggestion list.
+  // the UI silently fell back to an empty suggestion list. The context window travels with the
+  // row too: tokenharbor reports context_length here, and dropping it left the "Add model" list
+  // showing no window while the caps table answered with its 200k floor.
   "openai": (models) =>
     (Array.isArray(models) ? models : [])
       .filter((m) => typeof m?.id === "string" && m.id.trim() !== "")
-      .map((m) => ({ id: m.id, name: m.name || m.id })),
+      .map((m) => ({ id: m.id, name: m.name || m.id, contextLength: readModelContextWindow(m) })),
 
   "openrouter-free": (models) =>
     models

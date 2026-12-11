@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+
+import { readModelContextWindow } from "../../src/shared/utils/modelContextWindow.js";
+import { FILTERS } from "../../src/app/api/providers/suggested-models/filters.js";
+import { getCapabilitiesForModel } from "../../open-sse/providers/capabilities.js";
+
+// tokenharbor's own /v1/models declares 1048576 for muse-ember-1.1:free, but the
+// model catalog has no row for that provider+model, so the capabilities table fell
+// back to its 200000 floor and /v1/models published 200k for a 1M model. The
+// OpenAI-compatible fetch only read camelCase `contextLength`, and the provider
+// sends snake_case `context_length` — the declared window never reached either path.
+describe("provider-declared context window", () => {
+  it("reads the field names providers actually send", () => {
+    expect(readModelContextWindow({ id: "muse-ember-1.1:free", context_length: 1048576 })).toBe(1048576);
+    expect(readModelContextWindow({ contextLength: 200000 })).toBe(200000);
+    expect(readModelContextWindow({ context_window: 262144 })).toBe(262144);
+    expect(readModelContextWindow({ contextWindow: 500000 })).toBe(500000);
+    expect(readModelContextWindow({ limit: { context: 1000000 } })).toBe(1000000);
+  });
+
+  it("accepts numeric strings and rejects values that are not a positive window", () => {
+    expect(readModelContextWindow({ context_length: "1048576" })).toBe(1048576);
+    for (const bad of [{ context_length: 0 }, { context_length: -1 }, { context_length: "abc" },
+                       { context_length: null }, { context_length: NaN }, { limit: { context: 0 } }, {}]) {
+      expect(readModelContextWindow(bad)).toBeUndefined();
+    }
+    expect(readModelContextWindow(null)).toBeUndefined();
+    expect(readModelContextWindow(undefined)).toBeUndefined();
+  });
+
+  it("prefers the camelCase key, then falls through to the others", () => {
+    expect(readModelContextWindow({ contextLength: 111, context_length: 222 })).toBe(111);
+    expect(readModelContextWindow({ context_length: 222, context_window: 333 })).toBe(222);
+  });
+});
+
+describe("context resolution order for compatible providers", () => {
+  const caps = getCapabilitiesForModel("tokenharbor", "muse-ember-1.1:free");
+
+  it("still documents the 200k floor the catalog produces for this model", () => {
+    expect(caps.contextWindow).toBe(200000);
+  });
+
+  it("prefers the provider's declared window, as /v1/models now resolves it", () => {
+    const declared = readModelContextWindow({ id: "muse-ember-1.1:free", context_length: 1048576 });
+    const contextWindow = Number.isFinite(declared) ? declared : caps.contextWindow;
+    expect(contextWindow).toBe(1048576);
+    // The static table stays the source for everything else.
+    expect(caps.maxOutput).toBe(64000);
+  });
+
+  it("falls back to the capabilities table when the provider declares nothing", () => {
+    const declared = readModelContextWindow({ id: "muse-ember-1.1:free" });
+    const contextLength = declared ?? caps.contextWindow;
+    expect(contextLength).toBe(200000);
+  });
+});
+
+describe("the catalogue filter the dashboard imports models with", () => {
+  it("carries the provider's context window into the suggestion rows", () => {
+    const rows = FILTERS["openai"]([
+      { id: "muse-ember-1.1:free", object: "model", context_length: 1048576 },
+      { id: "grok-4.7", object: "model", context_length: 500000 },
+      { id: "no-window-model", object: "model" },
+    ]);
+    expect(rows).toEqual([
+      { id: "muse-ember-1.1:free", name: "muse-ember-1.1:free", contextLength: 1048576 },
+      { id: "grok-4.7", name: "grok-4.7", contextLength: 500000 },
+      { id: "no-window-model", name: "no-window-model", contextLength: undefined },
+    ]);
+  });
+});

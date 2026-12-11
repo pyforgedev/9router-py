@@ -1401,7 +1401,7 @@ export default function APIPageClient({ machineId }) {
         onClose={() => setShowEnableTunnelModal(false)}
       >
         <div className="flex flex-col gap-4">
-          <div className="bg-surface-2 border border-border-subtle rounded-lg p-4">
+          <div className="rounded-[14px] lg-inset p-4">
             <div className="flex items-start gap-3">
               <MaterialIcon name="cloud_upload" size={16} className="text-primary" />
               <div>

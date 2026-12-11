@@ -174,6 +174,17 @@ select {
   --color-warning: var(--color-warning);
   --color-info: var(--color-info);
 
+  /* Upstream v0.6.1 component names, mapped onto this palette. The merged upstream files use
+     bg-background, text-text-primary, bg-bg-secondary, bg-bg-tertiary, bg-surface-secondary and
+     text-error/bg-error; without these aliases those utilities do not exist and the elements
+     silently lose their colour. */
+  --color-background: var(--color-bg);
+  --color-text-primary: var(--color-text-main);
+  --color-bg-secondary: var(--color-surface-2);
+  --color-bg-tertiary: var(--color-surface-3);
+  --color-surface-secondary: var(--color-surface-2);
+  --color-error: var(--color-danger);
+
   /* Static fallbacks (explicit per-mode usage if needed) */
   --color-bg-light: #FCFBF9;
   --color-bg-dark: #1a1a1a;
@@ -841,6 +852,89 @@ button:disabled,
 
 .dark {
   --lg-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   Liquid Glass tokens — Apple design language (2025)
+   Ported verbatim from upstream v0.6.1. The v0.6.1 merge brought the
+   .lg-* rules across but dropped this token block, so every declaration
+   reading them (border: 1px solid var(--lg-border), background-color:
+   var(--lg-tint), box-shadow: var(--lg-shadow), backdrop-filter:
+   blur(var(--lg-blur)), the --lg-ease-spring timing) fell back to
+   currentColor / unset: panes and cards showed a solid 1px outline and
+   no glass fill, blur or shadow.
+   ============================================================ */
+:root {
+  --lg-tint: rgba(255, 255, 255, 0.46);
+  --lg-tint-strong: rgba(255, 255, 255, 0.62);
+  --lg-tint-clear: rgba(255, 255, 255, 0.22);
+  --lg-blur: 22px;
+  --lg-blur-strong: 34px;
+  --lg-saturate: 170%;
+  --lg-brightness: 1.05;
+  --lg-border: rgba(15, 23, 42, 0.08);
+  --lg-border-strong: rgba(15, 23, 42, 0.10);
+  --lg-rim-top: rgba(255, 255, 255, 0.90);
+  --lg-rim-bottom: rgba(15, 23, 42, 0.06);
+  --lg-rim-side: rgba(255, 255, 255, 0.55);
+  --lg-sheen:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.10) 34%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(130% 90% at 16% 0%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 58%);
+  --lg-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 10px 30px -18px rgba(15, 23, 42, 0.30);
+  --lg-shadow-lift:
+    0 1px 3px rgba(15, 23, 42, 0.08),
+    0 16px 40px -20px rgba(15, 23, 42, 0.36);
+  --lg-inset-bg: rgba(15, 23, 42, 0.045);
+  --lg-inset-rim:
+    inset 0 1px 2px rgba(15, 23, 42, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+  --lg-glow: rgba(229, 106, 74, 0.20);
+  --lg-surface-tint: rgba(255, 255, 255, 0.78);
+  --lg-pane-tint: rgba(255, 255, 255, 0.70);
+  --lg-pane-flow-tint: rgba(255, 255, 255, 0.40);
+  --lg-surface-border: rgba(15, 23, 42, 0.07);
+  --lg-surface-border-hover: rgba(15, 23, 42, 0.11);
+  --lg-edge: rgba(255, 255, 255, 0.38);
+  --lg-sheen-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 46%, rgba(255, 255, 255, 0) 70%);
+  --lg-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.dark {
+  --lg-tint: rgba(44, 44, 46, 0.55);
+  --lg-tint-strong: rgba(32, 32, 34, 0.74);
+  --lg-tint-clear: rgba(44, 44, 46, 0.30);
+  --lg-blur: 24px;
+  --lg-blur-strong: 36px;
+  --lg-saturate: 155%;
+  --lg-brightness: 1.0;
+  --lg-border: rgba(255, 255, 255, 0.085);
+  --lg-border-strong: rgba(255, 255, 255, 0.115);
+  --lg-rim-top: rgba(255, 255, 255, 0.16);
+  --lg-rim-bottom: rgba(0, 0, 0, 0.35);
+  --lg-rim-side: rgba(255, 255, 255, 0.06);
+  --lg-sheen:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0) 66%),
+    radial-gradient(130% 90% at 16% 0%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 58%);
+  --lg-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.40),
+    0 14px 34px -18px rgba(0, 0, 0, 0.60);
+  --lg-shadow-lift:
+    0 2px 6px rgba(0, 0, 0, 0.45),
+    0 20px 44px -20px rgba(0, 0, 0, 0.70);
+  --lg-inset-bg: rgba(0, 0, 0, 0.24);
+  --lg-inset-rim:
+    inset 0 1px 2px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  --lg-glow: rgba(229, 106, 74, 0.26);
+  --lg-surface-tint: rgba(44, 44, 46, 0.84);
+  --lg-pane-tint: rgba(44, 44, 46, 0.70);
+  --lg-pane-flow-tint: rgba(44, 44, 46, 0.40);
+  --lg-surface-border: rgba(255, 255, 255, 0.045);
+  --lg-surface-border-hover: rgba(255, 255, 255, 0.075);
+  --lg-edge: rgba(255, 255, 255, 0.10);
+  --lg-sheen-soft: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 46%, rgba(255, 255, 255, 0) 70%);
 }
 
 

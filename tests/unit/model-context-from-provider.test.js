@@ -70,3 +70,34 @@ describe("the catalogue filter the dashboard imports models with", () => {
     ]);
   });
 });
+
+describe("the provider catalogue fetch shared by /v1/models and /api/models", () => {
+  it("maps ids to the windows the catalogue declares", async () => {
+    const { getDeclaredContextWindows } = await import("../../src/lib/declaredModelContext.js");
+    const original = global.fetch;
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        data: [
+          { id: "muse-ember-1.1:free", object: "model", context_length: 1048576 },
+          { id: "grok-4.7", object: "model", context_length: 500000 },
+          { id: "no-window", object: "model" },
+        ],
+      }),
+    });
+    try {
+      const map = await getDeclaredContextWindows("tokenharbor", { apiKey: "test-key" });
+      expect(map.get("muse-ember-1.1:free")).toBe(1048576);
+      expect(map.get("grok-4.7")).toBe(500000);
+      expect(map.has("no-window")).toBe(false);
+    } finally {
+      global.fetch = original;
+    }
+  });
+
+  it("returns null when the provider declares no catalogue or no credential is available", async () => {
+    const { getDeclaredContextWindows } = await import("../../src/lib/declaredModelContext.js");
+    expect(await getDeclaredContextWindows("tokenharbor", {})).toBeNull();
+    expect(await getDeclaredContextWindows("openai", { apiKey: "k" })).toBeNull();
+  });
+});

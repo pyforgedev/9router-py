@@ -9,6 +9,7 @@ import {
 } from "@/shared/constants/providers";
 import { getProviderConnections, getCombos, getCustomModels, getModelAliases } from "@/lib/localDb";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
+import { getDeclaredContextWindows } from "@/lib/declaredModelContext.js";
 import { getKeyAccessContext, filterModelsListForKey } from "@/sse/services/keyAccess.js";
 import { resolveKiroModels } from "open-sse/services/kiroModels.js";
 import { resolveKimchiModels } from "open-sse/services/kimchiModels.js";
@@ -247,48 +248,9 @@ function inferKindFromUnknownModelId(modelId) {
   return LLM_KIND;
 }
 
-// Context windows a registry provider declares for its own catalogue.
-//
-// Aggregators ship the number in the catalogue endpoint they already declare
-// (`modelsFetcher.url`, e.g. tokenharbor's /v1/models → context_length 1048576). The
-// static capabilities table has no row for a user-added aggregator model, so it answered
-// with its 200k floor and /v1/models published a fifth of the real window. Cached: the
-// catalogue is large and stable, and this sits in the /v1/models request path.
-const DECLARED_CONTEXT_TTL_MS = 15 * 60 * 1000;
-const declaredContextCache = new Map();
-
-async function fetchDeclaredContextWindows(providerId, connection) {
-  const url = AI_PROVIDERS[providerId]?.modelsFetcher?.url;
-  const apiKey = connection?.apiKey;
-  if (!url || !apiKey) return null;
-
-  const cached = declaredContextCache.get(providerId);
-  if (cached && Date.now() < cached.expiresAt) return cached.map;
-
-  const map = new Map();
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
-    const response = await fetch(url, {
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-    if (response.ok) {
-      for (const model of parseOpenAIStyleModels(await response.json())) {
-        const id = model?.id || model?.name || model?.model;
-        const contextWindow = readModelContextWindow(model);
-        if (typeof id === "string" && id.trim() && contextWindow) map.set(id, contextWindow);
-      }
-    }
-  } catch {
-    // Provider unreachable: keep whatever the static table knows.
-  }
-  // Only a real answer is cached, so one failed call does not pin an empty map for the TTL.
-  if (map.size > 0) declaredContextCache.set(providerId, { map, expiresAt: Date.now() + DECLARED_CONTEXT_TTL_MS });
-  return map;
-}
+// Context windows a registry provider declares for its own catalogue live in
+// src/lib/declaredModelContext.js — shared with /api/models so the combo cards and the
+// pickers resolve the same window /v1/models publishes.
 
 // Compatible-provider model list: id plus the context window the provider declares. The
 // window rides along on the same fetch — `parseOpenAIStyleModels` already holds the full
@@ -598,7 +560,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       // beyond the curated seed, so a normal provider costs no extra round trip.
       const curatedModelIds = new Set((AI_PROVIDERS[providerId]?.models || []).map((m) => m.id));
       if (!isCompatibleProvider && !skipDynamicFetch && rawModelIds.some((id) => !curatedModelIds.has(id))) {
-        const declared = await fetchDeclaredContextWindows(providerId, conn);
+        const declared = await getDeclaredContextWindows(providerId, conn);
         if (declared) {
           for (const [id, contextWindow] of declared) {
             if (!providerContextById.has(id)) providerContextById.set(id, contextWindow);

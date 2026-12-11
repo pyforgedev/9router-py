@@ -1596,8 +1596,11 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, kindF
             <label className="text-sm font-medium mb-1.5 block">Models</label>
 
             {models.length === 0 ? (
-              <div className="text-center py-4 border border-dashed border-black/10 dark:border-white/10 rounded-lg bg-black/[0.01] dark:bg-white/[0.01]">
-                <MaterialIcon name="layers" size={16} className="text-text-muted mb-1" />
+              // Flex column, not text-center alone: lucide renders an <svg>, and Tailwind's
+              // preflight makes it block-level, so the icon ignored the text alignment and sat
+              // in the left corner while the label centred itself.
+              <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-black/10 py-5 text-center dark:border-white/10 bg-black/[0.01] dark:bg-white/[0.01]">
+                <MaterialIcon name="layers" size={18} className="text-text-muted" />
                 <p className="text-xs text-text-muted">No models added yet</p>
               </div>
             ) : (

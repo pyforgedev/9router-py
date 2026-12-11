@@ -2,7 +2,7 @@
 
 import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState, useEffect } from "react";
-import { Card, Button, Input, Modal, ManualConfigModal, ComboFormModal, McpMarketplaceModal, ModelSelectModal } from "@/shared/components";
+import { Card, Button, ManualConfigModal, ComboFormModal, McpMarketplaceModal, ModelSelectModal } from "@/shared/components";
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
@@ -260,21 +260,21 @@ export default function CoworkToolCard({
           <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <h3 className="font-medium text-sm">{tool.name}</h3>
-              {configStatus === "configured" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-green-500/10 text-green-700 dark:text-green-400 rounded-full">Connected</span>}
-              {configStatus === "not_configured" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 rounded-full">Not configured</span>}
+              {configStatus === "configured" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-green-500/10 text-green-600 dark:text-green-400 rounded-full">Connected</span>}
+              {configStatus === "not_configured" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 rounded-full">Not configured</span>}
               {configStatus === "other" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full">Other</span>}
             </div>
             <p className="text-xs text-text-muted truncate">{tool.description}</p>
           </div>
         </div>
-        <MaterialIcon name=expand_more size={20} className={`text-text-muted transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+        <MaterialIcon name="expand_more" size={20} className={`text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`} />
       </div>
 
       {isExpanded && (
         <div className="mt-4 pt-4 border-t border-border flex flex-col gap-4">
           {checking && (
             <div className="flex items-center gap-2 text-text-muted">
-              <MaterialIcon name="progress_activity" size={18} className="animate-spin" />
+              <MaterialIcon name="progress_activity" size={16} className="animate-spin" />
               <span>Checking Claude Cowork...</span>
             </div>
           )}
@@ -282,15 +282,15 @@ export default function CoworkToolCard({
           {!checking && status && !status.installed && (
             <div className="flex flex-col gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
               <div className="flex items-start gap-3">
-                <MaterialIcon name="warning" size={18} className="text-yellow-500" />
+                <MaterialIcon name="warning" size={16} className="text-yellow-500" />
                 <div className="flex-1">
-                  <p className="font-medium text-yellow-700 dark:text-yellow-400">Claude Desktop (Cowork mode) not detected</p>
+                  <p className="font-medium text-yellow-600 dark:text-yellow-400">Claude Desktop (Cowork mode) not detected</p>
                   <p className="text-sm text-text-muted">Open Claude Desktop → Help → Troubleshooting → Enable Developer mode → Configure third-party inference, then return here.</p>
                 </div>
               </div>
               <div className="pl-9">
                 <Button variant="secondary" size="sm" onClick={() => setShowManualConfigModal(true)} className="!bg-yellow-500/20 !border-yellow-500/40 !text-yellow-700 dark:!text-yellow-300 hover:!bg-yellow-500/30">
-                  <MaterialIcon name="content_copy" size={18} className="mr-1" />
+                  <MaterialIcon name="content_copy" size={18} className="text-[18px] mr-1" />
                   Manual Config
                 </Button>
               </div>
@@ -301,8 +301,8 @@ export default function CoworkToolCard({
             <>
               <div className="flex flex-col gap-2">
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">Select Endpoint</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                   <BaseUrlSelect
                     value={getEffectiveBaseUrl()}
                     onChange={(url) => setCustomBaseUrl(stripV1(url))}
@@ -318,33 +318,33 @@ export default function CoworkToolCard({
 
                 {status?.cowork?.baseUrl && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-medium text-text-muted sm:text-right">Current</span>
-                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
-                    <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
+                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
+                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                    <span className="min-w-0 truncate rounded bg-surface/40 px-2 py-2 text-xs text-text-muted sm:py-1.5">
                       {status.cowork.baseUrl}
                     </span>
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">Models</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right">Models</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="text-text-muted text-[14px]" />
                   <div className="flex-1 flex items-center gap-2">
-                    <div className="flex-1 flex flex-wrap items-center gap-1.5 min-h-9 px-3 py-1.5 lg-inset rounded-[18px]">
+                    <div className="flex-1 flex flex-wrap gap-1.5 min-h-[28px] px-2 py-1.5 bg-surface rounded border border-border">
                       {selectedModels.length === 0 ? (
                         <span className="text-xs text-text-muted">No models selected</span>
                       ) : (
                         selectedModels.map((m) => (
-                          <span key={m} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-black/5 dark:bg-white/5 text-text-muted border border-transparent hover:border-border">
+                          <span key={m} className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-black/5 dark:bg-white/5 text-text-muted border border-transparent hover:border-border">
                             {m}
                             <button onClick={() => handleRemoveModel(m)} className="ml-0.5 hover:text-red-500">
-                              <MaterialIcon name="close" size={12} />
+                              <MaterialIcon name="close" size={12} className="text-[12px]" />
                             </button>
                           </span>
                         ))
@@ -356,13 +356,13 @@ export default function CoworkToolCard({
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-start sm:gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right pt-2">MCP</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="text-text-muted mt-2" />
+                  <MaterialIcon name="arrow_forward" size={14} className="text-text-muted text-[14px] mt-2" />
                   <div className="flex-1 flex flex-col gap-1">
                     {/* Preset plugins */}
                     {plugins.filter((p) => p.name !== "exa").map((p) => (
                       <div key={p.name} className="flex items-center gap-2 px-2 py-1 bg-surface rounded border border-border">
                         <span className="text-xs font-medium min-w-0 truncate flex-shrink-0">{p.title || p.name}</span>
-                        {p.oauth && <span className="text-[8px] text-amber-700 shrink-0">OAuth</span>}
+                        {p.oauth && <span className="text-[8px] text-amber-600 shrink-0">OAuth</span>}
                         <div className="flex-1 flex flex-wrap gap-1 overflow-hidden" style={{ maxHeight: "1.5rem" }}>
                           {Array.isArray(p.toolNames) && p.toolNames.slice(0, 6).map((t) => (
                             <span key={t} className="text-[9px] px-1 py-0.5 rounded bg-black/5 dark:bg-white/5 text-text-muted whitespace-nowrap">{t}</span>
@@ -372,7 +372,7 @@ export default function CoworkToolCard({
                           )}
                         </div>
                         <button onClick={() => removePlugin(p.name)} className="shrink-0 hover:text-red-500 ml-auto">
-                          <MaterialIcon name="close" size={12} />
+                          <MaterialIcon name="close" size={12} className="text-[12px]" />
                         </button>
                       </div>
                     ))}
@@ -383,19 +383,19 @@ export default function CoworkToolCard({
                         <span className="text-[8px] px-1 py-0.5 rounded bg-blue-500/10 text-blue-500 shrink-0">custom</span>
                         <span className="flex-1 text-[9px] text-text-muted truncate">{p.url}</span>
                         <button onClick={() => setCustomPlugins(customPlugins.filter((x) => x.name !== p.name))} className="shrink-0 hover:text-red-500 ml-auto">
-                          <MaterialIcon name="close" size={12} />
+                          <MaterialIcon name="close" size={12} className="text-[12px]" />
                         </button>
                       </div>
                     ))}
                     {plugins.filter((p) => p.name !== "exa").length === 0 && customPlugins.length === 0 && (
-                      <div className="h-9 rounded-full px-3 text-xs text-text-muted lg-inset">No MCPs added</div>
+                      <div className="px-2 py-1.5 bg-surface rounded border border-border text-xs text-text-muted">No MCPs added</div>
                     )}
                     {/* Actions row */}
                     <div className="flex items-center gap-2 mt-0.5">
-                      <button onClick={() => setMarketplaceOpen(true)} className="h-9 rounded-full px-3 border text-xs bg-primary/10 border-primary/40 text-primary hover:bg-primary/20 cursor-pointer whitespace-nowrap">
+                      <button onClick={() => setMarketplaceOpen(true)} className="px-2 py-1 rounded border text-xs bg-primary/10 border-primary/40 text-primary hover:bg-primary/20 cursor-pointer whitespace-nowrap">
                         + Browse
                       </button>
-                      <button onClick={() => { setAddMcpForm({ name: "", url: "" }); setAddMcpOpen(true); }} className="h-9 rounded-full px-3 border text-xs lg-inset text-text-muted hover:border-primary hover:text-primary cursor-pointer whitespace-nowrap">
+                      <button onClick={() => { setAddMcpForm({ name: "", url: "" }); setAddMcpOpen(true); }} className="px-2 py-1 rounded border text-xs bg-surface border-border text-text-muted hover:border-primary hover:text-primary cursor-pointer whitespace-nowrap">
                         + Custom
                       </button>
                       <a href="https://mcp.so" target="_blank" rel="noopener noreferrer" className="text-[10px] text-text-muted hover:text-primary underline ml-auto">Find MCPs →</a>
@@ -405,7 +405,7 @@ export default function CoworkToolCard({
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-start sm:gap-2">
                   <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right pt-1">Tools</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="text-text-muted mt-1.5" />
+                  <MaterialIcon name="arrow_forward" size={14} className="text-text-muted text-[14px] mt-1.5" />
                   <div className="flex-1 flex flex-col gap-1.5">
                     {(() => {
                       const exaEnabled = plugins.some((p) => p.name === "exa");
@@ -456,7 +456,7 @@ export default function CoworkToolCard({
                 {Array.isArray(status?.localStdioPlugins) && status.localStdioPlugins.filter((p) => p.name !== "browsermcp").length > 0 && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-start sm:gap-2">
                     <span className="w-32 shrink-0 text-sm font-semibold text-text-main text-right pt-1">Local Plugins</span>
-                    <MaterialIcon name="arrow_forward" size={14} className="text-text-muted mt-1.5" />
+                    <MaterialIcon name="arrow_forward" size={14} className="text-text-muted text-[14px] mt-1.5" />
                     <div className="flex-1 flex flex-col gap-2">
                       <div className="flex flex-col gap-1.5 px-2 py-1.5 bg-surface rounded border border-border">
                         {status.localStdioPlugins.filter((p) => p.name !== "browsermcp").map((p) => {
@@ -472,7 +472,7 @@ export default function CoworkToolCard({
                               <div className="flex-1 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   <span className="text-xs font-medium">{p.title}</span>
-                                  <span className="text-[8px] text-amber-700">stdio</span>
+                                  <span className="text-[8px] text-amber-600">stdio</span>
                                 </div>
                                 <p className="text-[10px] text-text-muted leading-snug">{p.description}</p>
                                 {p.extensionUrl && (
@@ -492,21 +492,21 @@ export default function CoworkToolCard({
               </div>
 
               {message && (
-                <div className={`flex items-center gap-2 px-2 py-1.5 rounded text-xs ${message.type === "success" ? "bg-green-500/10 text-green-700" : "bg-red-500/10 text-red-600"}`}>
-                  <MaterialIcon name={message.type === "success" ? "check_circle" : "error"} size={14} />
+                <div className={`flex items-center gap-2 px-2 py-1.5 rounded text-xs ${message.type === "success" ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"}`}>
+                  <MaterialIcon name={message.type === "success" ? "check_circle" : "error"} size={14} className="text-[14px]" />
                   <span>{message.text}</span>
                 </div>
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <Button variant="primary" size="md" onClick={handleApply} disabled={selectedModels.length === 0} loading={applying} className="w-full sm:w-auto">
-                  <MaterialIcon name="save" size={14} className="mr-1" />Apply
+                <Button variant="primary" size="sm" onClick={handleApply} disabled={selectedModels.length === 0} loading={applying} className="w-full sm:w-auto">
+                  <MaterialIcon name="save" size={14} className="text-[14px] mr-1" />Apply
                 </Button>
-                <Button variant="secondary" size="md" onClick={handleReset} disabled={!status.has9Router} loading={restoring} className="w-full sm:w-auto">
-                  <MaterialIcon name="restore" size={14} className="mr-1" />Reset
+                <Button variant="outline" size="sm" onClick={handleReset} disabled={!status.has9Router} loading={restoring} className="w-full sm:w-auto">
+                  <MaterialIcon name="restore" size={14} className="text-[14px] mr-1" />Reset
                 </Button>
-                <Button variant="ghost" size="md" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto">
-                  <MaterialIcon name="content_copy" size={14} className="mr-1" />Manual Config
+                <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto">
+                  <MaterialIcon name="content_copy" size={14} className="text-[14px] mr-1" />Manual Config
                 </Button>
               </div>
             </>
@@ -554,44 +554,55 @@ export default function CoworkToolCard({
         addedNames={plugins.map((p) => p.name)}
       />
 
-      <Modal
-        isOpen={addMcpOpen}
-        onClose={() => setAddMcpOpen(false)}
-        title="Add Custom MCP"
-        size="sm"
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setAddMcpOpen(false)}>Cancel</Button>
-            <Button
-              variant="primary"
-              disabled={!addMcpForm.name.trim() || !addMcpForm.url.trim()}
-              onClick={() => {
-                const name = addMcpForm.name.trim();
-                if (!name || !addMcpForm.url.trim()) return;
-                setCustomPlugins((prev) => [...prev.filter((x) => x.name !== name), { name, url: addMcpForm.url.trim(), transport: "sse", custom: true }]);
-                setAddMcpOpen(false);
-              }}
-            >
-              Add
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          <Input
-            label="Name"
-            placeholder="my-mcp"
-            value={addMcpForm.name}
-            onChange={(e) => setAddMcpForm((f) => ({ ...f, name: e.target.value.replace(/\s+/g, "-").toLowerCase() }))}
-          />
-          <Input
-            label="SSE URL"
-            placeholder="https://your-mcp-server.com/sse"
-            value={addMcpForm.url}
-            onChange={(e) => setAddMcpForm((f) => ({ ...f, url: e.target.value }))}
-          />
+      {/* Add Custom MCP modal */}
+      {addMcpOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setAddMcpOpen(false)}>
+          <div className="bg-surface border border-border rounded-xl shadow-xl w-full max-w-sm mx-4 p-5 flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-sm">Add Custom MCP</h3>
+              <button onClick={() => setAddMcpOpen(false)} className="text-text-muted hover:text-text-main">
+                <MaterialIcon name="close" size={18} className="text-[18px]" />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] text-text-muted font-medium">Name</label>
+                <input
+                  type="text"
+                  placeholder="my-mcp"
+                  value={addMcpForm.name}
+                  onChange={(e) => setAddMcpForm((f) => ({ ...f, name: e.target.value.replace(/\s+/g, "-").toLowerCase() }))}
+                  className="px-2 py-1.5 rounded border border-border bg-surface text-xs outline-none focus:border-primary"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] text-text-muted font-medium">SSE URL</label>
+                <input
+                  type="text"
+                  placeholder="https://your-mcp-server.com/sse"
+                  value={addMcpForm.url}
+                  onChange={(e) => setAddMcpForm((f) => ({ ...f, url: e.target.value }))}
+                  className="px-2 py-1.5 rounded border border-border bg-surface text-xs outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setAddMcpOpen(false)} className="px-3 py-1.5 rounded border border-border text-xs text-text-muted hover:bg-surface cursor-pointer">Cancel</button>
+              <button
+                onClick={() => {
+                  const name = addMcpForm.name.trim();
+                  if (!name || !addMcpForm.url.trim()) return;
+                  setCustomPlugins((prev) => [...prev.filter((x) => x.name !== name), { name, url: addMcpForm.url.trim(), transport: "sse", custom: true }]);
+                  setAddMcpOpen(false);
+                }}
+                className="px-3 py-1.5 rounded bg-primary text-white text-xs font-medium hover:opacity-90 cursor-pointer"
+              >Add</button>
+            </div>
+          </div>
         </div>
-      </Modal>
+      )}
     </Card>
   );
 }

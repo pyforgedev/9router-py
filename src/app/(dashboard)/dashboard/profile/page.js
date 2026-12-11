@@ -9,7 +9,8 @@ import { useTheme } from "@/shared/hooks/useTheme";
 import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG } from "@/shared/constants/config";
 import { getPreferredLocale } from "@/i18n/preference";
-import { LOCALE_FLAGS } from "@/shared/constants/locales";
+import LocaleFlag from "@/shared/components/LocaleFlag";
+import { useBrandStore } from "@/store/brandStore";
 
 export default function ProfilePage() {
   const { theme, setTheme, isDark } = useTheme();
@@ -75,6 +76,131 @@ export default function ProfilePage() {
   const [proxyStatus, setProxyStatus] = useState({ type: "", message: "" });
   const [proxyLoading, setProxyLoading] = useState(false);
   const [proxyTestLoading, setProxyTestLoading] = useState(false);
+
+  // Branding (nama aplikasi, logo sidebar, favicon) — disimpan di blob settings.
+  const brandStoreLoad = useBrandStore((s) => s.load);
+  const [brandForm, setBrandForm] = useState({
+    appName: "",
+    logoUrl: "",
+    faviconUrl: "",
+  });
+  const [brandStatus, setBrandStatus] = useState({ type: "", message: "" });
+  const [brandLoading, setBrandLoading] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/settings")
+      .then((res) => res.json())
+      .then((data) => {
+        setBrandForm({
+          appName: data?.appName || "",
+          logoUrl: data?.logoUrl || "",
+          faviconUrl: data?.faviconUrl || "",
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  const MAX_BRAND_BYTES = 512 * 1024;
+
+  const uploadBrandAsset = async (target, file) => {
+    if (!file) return;
+    if (file.size > MAX_BRAND_BYTES) {
+      setBrandStatus({
+        type: "error",
+        message: `File too large (${Math.round(file.size / 1024)} KB). Max 512 KB.`,
+      });
+      return;
+    }
+    const body = new FormData();
+    body.append("file", file);
+    body.append("target", target);
+    try {
+      const res = await fetch("/api/branding/upload", { method: "POST", body });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+      const field = target === "logo" ? "logoUrl" : "faviconUrl";
+      const next = { ...brandForm, [field]: data.url };
+      setBrandForm(next);
+      // Langsung diterapkan: unggah file lalu harus klik Save terasa seperti bug.
+      const saved = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appName: next.appName.trim(),
+          logoUrl: next.logoUrl.trim(),
+          faviconUrl: next.faviconUrl.trim(),
+        }),
+      });
+      if (!saved.ok) throw new Error("Uploaded, but saving branding failed");
+      await brandStoreLoad(true);
+      setBrandStatus({
+        type: "success",
+        message: `${target === "logo" ? "Logo" : "Favicon"} diterapkan`,
+      });
+    } catch (err) {
+      setBrandStatus({ type: "error", message: err.message || "Upload failed" });
+    }
+  };
+
+  // Hapus aset: file lokal ikut dibuang dari disk, lalu settings dikosongkan
+  // supaya sidebar/favicon kembali ke bawaan tanpa menekan Save lagi.
+  const removeBrandAsset = async (target) => {
+    const field = target === "logo" ? "logoUrl" : "faviconUrl";
+    const current = brandForm[field];
+    const next = { ...brandForm, [field]: "" };
+    setBrandForm(next);
+    if (current.startsWith("/api/branding/file/")) {
+      try {
+        await fetch(current, { method: "DELETE" });
+      } catch {
+        /* file sudah tidak ada: tidak menghalangi reset */
+      }
+    }
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appName: next.appName.trim(),
+          logoUrl: next.logoUrl.trim(),
+          faviconUrl: next.faviconUrl.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to save branding");
+      setBrandStatus({
+        type: "success",
+        message: `${target === "logo" ? "Logo" : "Favicon"} dihapus — kembali ke bawaan`,
+      });
+      await brandStoreLoad(true);
+    } catch (err) {
+      setBrandStatus({ type: "error", message: err.message || "Failed to remove" });
+    }
+  };
+
+  const saveBrand = async () => {
+    setBrandLoading(true);
+    setBrandStatus({ type: "", message: "" });
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appName: brandForm.appName.trim(),
+          logoUrl: brandForm.logoUrl.trim(),
+          faviconUrl: brandForm.faviconUrl.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Failed to save branding");
+      setBrandStatus({ type: "success", message: "Branding saved" });
+      await brandStoreLoad(true);
+    } catch (err) {
+      setBrandStatus({ type: "error", message: err.message || "Failed to save" });
+    } finally {
+      setBrandLoading(false);
+    }
+  };
 
   const [isRemoteHost, setIsRemoteHost] = useState(false);
   useEffect(() => {
@@ -254,6 +380,19 @@ export default function ProfilePage() {
       setPassStatus({ type: "error", message: "An error occurred" });
     } finally {
       setPassLoading(false);
+    }
+  };
+
+  const updateAutoDisableOnRateLimit = async (enabled) => {
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ autoDisableOnRateLimit: enabled }),
+      });
+      if (res.ok) setSettings((prev) => ({ ...prev, autoDisableOnRateLimit: enabled }));
+    } catch (err) {
+      console.error("Failed to update auto-disable setting:", err);
     }
   };
 
@@ -766,14 +905,14 @@ export default function ProfilePage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div className="flex items-center gap-3 sm:gap-4">
               <div className="size-10 sm:size-12 rounded-lg bg-green-500/10 text-green-500 flex items-center justify-center shrink-0">
-                <MaterialIcon name="computer" size={20} className="sm:text-2xl" />
+                <MaterialIcon name="computer" size={16} className="sm:" />
               </div>
               <div>
                 <h2 className="text-lg sm:text-xl font-semibold">Local Mode</h2>
                 <p className="text-sm text-text-muted">Running on your machine</p>
               </div>
             </div>
-            <div className="inline-flex p-1 rounded-full lg-inset w-full sm:w-auto">
+            <div className="inline-flex p-1 rounded-lg bg-black/5 dark:bg-white/5 w-full sm:w-auto">
               {["light", "dark", "system"].map((option) => (
                 <button
                   key={option}
@@ -781,13 +920,13 @@ export default function ProfilePage() {
                   aria-pressed={theme === option}
                   onClick={() => setTheme(option)}
                   className={cn(
-                    "flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-full font-medium transition-all flex-1 sm:flex-initial",
+                    "flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-md font-medium transition-all flex-1 sm:flex-initial",
                     theme === option
-                      ? "bg-[#e56a4a] text-white shadow-sm"
+                      ? "bg-white dark:bg-white/10 text-text-main shadow-sm"
                       : "text-text-muted hover:text-text-main"
                   )}
                 >
-                  <MaterialIcon name={option === "light" ? "light_mode" : option === "dark" ? "dark_mode" : "contrast"} size={18} />
+                  <MaterialIcon name={option === "light" ? "light_mode" : option === "dark" ? "dark_mode" : "contrast"} size={18} className="text-[18px]" />
                   <span className="capitalize text-xs sm:text-sm">{option}</span>
                 </button>
               ))}
@@ -835,29 +974,139 @@ export default function ProfilePage() {
           </div>
         </Card>
 
+        {/* Branding */}
+        <Card>
+          <div className="flex items-center gap-3 mb-4">
+            <div className="size-10 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
+              <MaterialIcon name="brand_awareness" size={20} className="text-[20px]" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-semibold">Branding</h3>
+              <p className="text-xs sm:text-sm text-text-muted">
+                Nama tampilan, logo sidebar dan favicon. Kosongkan untuk memakai bawaan.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-3">
+            <Input
+              label="App name"
+              value={brandForm.appName}
+              onChange={(e) => setBrandForm({ ...brandForm, appName: e.target.value })}
+              placeholder={APP_CONFIG.name}
+            />
+            <div className="flex flex-col gap-2">
+              <Input
+                label="Sidebar logo (URL atau upload)"
+                value={brandForm.logoUrl}
+                onChange={(e) => setBrandForm({ ...brandForm, logoUrl: e.target.value })}
+                placeholder="https://example.com/logo.png"
+              />
+              <div className="flex items-center gap-3">
+                <label className="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06]">
+                  Upload logo
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon"
+                    className="hidden"
+                    onChange={(e) => uploadBrandAsset("logo", e.target.files?.[0])}
+                  />
+                </label>
+                <span className="text-[11px] text-text-muted">PNG/JPG/WebP/SVG/ICO, maks 512 KB</span>
+                {brandForm.logoUrl && (
+                <button
+                  type="button"
+                  onClick={() => removeBrandAsset("logo")}
+                  className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-muted transition-colors hover:border-red-500/40 hover:text-red-500"
+                >
+                  Hapus
+                </button>
+                )}
+                {brandForm.logoUrl && (
+                  <img
+                    src={brandForm.logoUrl}
+                    alt=""
+                    className="size-8 rounded-md border border-border-subtle object-contain"
+                  />
+                )}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Input
+                label="Favicon (URL atau upload)"
+                value={brandForm.faviconUrl}
+                onChange={(e) => setBrandForm({ ...brandForm, faviconUrl: e.target.value })}
+                placeholder="https://example.com/favicon.png"
+              />
+              <div className="flex items-center gap-3">
+                <label className="cursor-pointer rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-main transition-colors hover:border-brand-500/40 hover:bg-brand-500/[0.06]">
+                  Upload favicon
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon"
+                    className="hidden"
+                    onChange={(e) => uploadBrandAsset("favicon", e.target.files?.[0])}
+                  />
+                </label>
+                <span className="text-[11px] text-text-muted">PNG/SVG/ICO, maks 512 KB</span>
+                {brandForm.faviconUrl && (
+                <button
+                  type="button"
+                  onClick={() => removeBrandAsset("favicon")}
+                  className="rounded-lg border border-border-subtle px-3 py-1.5 text-xs font-medium text-text-muted transition-colors hover:border-red-500/40 hover:text-red-500"
+                >
+                  Hapus
+                </button>
+                )}
+                {brandForm.faviconUrl && (
+                  <img
+                    src={brandForm.faviconUrl}
+                    alt=""
+                    className="size-6 rounded border border-border-subtle object-contain"
+                  />
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button onClick={saveBrand} disabled={brandLoading} size="sm">
+                {brandLoading ? "Saving..." : "Save branding"}
+              </Button>
+              {brandStatus.message && (
+                <span
+                  className={cn(
+                    "text-sm",
+                    brandStatus.type === "error" ? "text-red-500" : "text-green-500",
+                  )}
+                >
+                  {brandStatus.message}
+                </span>
+              )}
+            </div>
+          </div>
+        </Card>
+
         {/* Language */}
         <Card>
           <div className="flex items-center gap-3 mb-4">
             <div className="size-10 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0">
-              <MaterialIcon name="language" size={20} />
+              <MaterialIcon name="language" size={20} className="text-[20px]" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold">Language</h3>
           </div>
           <button
             onClick={() => setLangOpen(true)}
-            className="flex items-center justify-between w-full p-3 rounded-lg bg-bg border border-border hover:border-brand-500/50 transition-colors"
+            className="flex items-center justify-between w-full p-3 rounded-lg bg-bg border border-border hover:border-primary/50 transition-colors"
             data-i18n-skip="true"
           >
             <span className="text-sm text-text-muted">Display language</span>
-            <span className="text-2xl">{LOCALE_FLAGS[locale] || "🌐"}</span>
+            <LocaleFlag locale={locale} size={28} />
           </button>
         </Card>
 
         {/* Security */}
         <Card>
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-lg bg-brand-500/10 text-primary shrink-0">
-              <MaterialIcon name="shield" size={20} />
+            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+              <MaterialIcon name="shield" size={20} className="text-[20px]" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold">Security</h3>
           </div>
@@ -943,7 +1192,7 @@ export default function ProfilePage() {
             className="w-full flex items-center gap-3 text-left"
           >
             <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-500 shrink-0">
-              <MaterialIcon name="lock_open" size={20} />
+              <MaterialIcon name="lock_open" size={20} className="text-[20px]" />
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="text-base sm:text-lg font-semibold">Single Sign-On (SSO)</h3>
@@ -955,7 +1204,7 @@ export default function ProfilePage() {
                     : "Optional SSO via Okta, Entra ID, Keycloak, or OIDC"}
               </p>
             </div>
-            <MaterialIcon name={oidcExpanded ? "expand_less" : "expand_more"} size={18} className="text-text-muted shrink-0" />
+            <MaterialIcon name={oidcExpanded ? "expand_less" : "expand_more"} size={16} className="text-text-muted shrink-0" />
           </button>
           {oidcExpanded && (
             <div className="flex flex-col gap-4 mt-4">
@@ -966,15 +1215,15 @@ export default function ProfilePage() {
               {/* SSO Protocol Switcher Tabs */}
               <div className="flex flex-col gap-2">
                 <label className="font-medium text-sm sm:text-base">SSO Protocol</label>
-                <div className="flex p-1 rounded-full lg-inset">
+                <div className="flex p-1 rounded-lg bg-black/5 dark:bg-white/5 border border-border">
                   <button
                     type="button"
                     aria-pressed={ssoTypeTab === "saml"}
                     onClick={() => setSsoTypeTab("saml")}
                     className={cn(
-                      "flex-1 py-1.5 px-3 rounded-full font-medium text-xs sm:text-sm transition-all text-center",
+                      "flex-1 py-1.5 px-3 rounded-md font-medium text-xs sm:text-sm transition-all text-center",
                       ssoTypeTab === "saml"
-                        ? "bg-[#e56a4a] text-white shadow-sm"
+                        ? "bg-white dark:bg-white/10 text-text-main shadow-sm"
                         : "text-text-muted hover:text-text-main"
                     )}
                   >
@@ -985,9 +1234,9 @@ export default function ProfilePage() {
                     aria-pressed={ssoTypeTab === "oidc"}
                     onClick={() => setSsoTypeTab("oidc")}
                     className={cn(
-                      "flex-1 py-1.5 px-3 rounded-full font-medium text-xs sm:text-sm transition-all text-center",
+                      "flex-1 py-1.5 px-3 rounded-md font-medium text-xs sm:text-sm transition-all text-center",
                       ssoTypeTab === "oidc"
-                        ? "bg-[#e56a4a] text-white shadow-sm"
+                        ? "bg-white dark:bg-white/10 text-text-main shadow-sm"
                         : "text-text-muted hover:text-text-main"
                     )}
                   >
@@ -1032,7 +1281,7 @@ export default function ProfilePage() {
                         className={cn(
                           "text-left rounded-lg border p-3 transition-colors",
                           active
-                            ? "border-brand-500 bg-brand-500/5"
+                            ? "border-primary bg-primary/5"
                             : "border-border bg-bg hover:bg-black/5 dark:hover:bg-white/5"
                         )}
                         disabled={loading || oidcLoading || samlLoading}
@@ -1056,7 +1305,7 @@ export default function ProfilePage() {
                       className="w-full p-3 flex items-center justify-between gap-2 text-left hover:bg-surface/50 transition-colors"
                     >
                       <div className="flex items-center gap-2">
-                        <MaterialIcon name="menu_book" size={18} className="text-primary" />
+                        <MaterialIcon name="menu_book" size={16} className="text-primary" />
                         <div>
                           <p className="font-semibold text-xs sm:text-sm text-text-main">
                             IdP Setup Guidelines & Provider Configuration Instructions
@@ -1066,12 +1315,12 @@ export default function ProfilePage() {
                           </p>
                         </div>
                       </div>
-                      <MaterialIcon name="expand_more" size={18} className="text-text-muted transition-transform" style={{transform: showSamlGuide ? "rotate(180deg)" : "none"}} />
+                      <MaterialIcon name="expand_more" size={16} className="text-text-muted transition-transform" style={{transform: showSamlGuide ? "rotate(180deg)" : "none"}} />
                     </button>
 
                     {showSamlGuide && (
                       <div className="p-4 border-t border-border bg-surface/30 text-xs text-text-main flex flex-col gap-3">
-                        <div className="p-2.5 rounded border border-brand-500/20 bg-brand-500/5 text-primary text-xs">
+                        <div className="p-2.5 rounded border border-primary/20 bg-primary/5 text-primary text-xs">
                           <p className="font-semibold mb-1">🔑 Required Service Provider (SP) Values for your IdP Setup:</p>
                           <ul className="list-disc pl-4 space-y-1 font-mono text-[11px]">
                             <li>
@@ -1146,7 +1395,7 @@ export default function ProfilePage() {
                   </div>
 
                   {/* Quick Import Card */}
-                  <div className="p-3 rounded-lg border border-dashed border-brand-500/40 bg-brand-500/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-3 rounded-lg border border-dashed border-primary/40 bg-primary/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <p className="font-medium text-sm text-text-main">1-Click IdP Metadata XML Import</p>
                       <p className="text-xs text-text-muted">Auto-fill SSO URL, Issuer & Cert from XML metadata</p>
@@ -1285,7 +1534,7 @@ export default function ProfilePage() {
                         download="9router-sp-metadata.xml"
                         className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                       >
-                        <MaterialIcon name="download" size={16} />
+                        <MaterialIcon name="download" size={16} className="text-[16px]" />
                         Download XML
                       </a>
                     </div>
@@ -1428,7 +1677,7 @@ export default function ProfilePage() {
         <Card>
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500 shrink-0">
-              <MaterialIcon name="route" size={20} />
+              <MaterialIcon name="route" size={20} className="text-[20px]" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold">Routing Strategy</h3>
           </div>
@@ -1467,6 +1716,22 @@ export default function ProfilePage() {
                 />
               </div>
             )}
+
+            {/* Kill switch for the 429 path only: a dead key or an exhausted quota is
+                disabled either way, because waiting will not fix those. */}
+            <div className="flex items-start sm:items-center justify-between gap-4 pt-4 border-t border-border/50">
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm sm:text-base">Auto-disable on rate limit</p>
+                <p className="text-xs sm:text-sm text-text-muted">
+                  Disable an account that hits a second 429 after being rotated back up. Off means it is only demoted.
+                </p>
+              </div>
+              <Toggle
+                checked={settings.autoDisableOnRateLimit !== false}
+                onChange={() => updateAutoDisableOnRateLimit(settings.autoDisableOnRateLimit === false)}
+                disabled={loading}
+              />
+            </div>
 
             {/* Combo Round Robin */}
             <div className="flex items-start sm:items-center justify-between gap-4 pt-4 border-t border-border/50">
@@ -1519,7 +1784,7 @@ export default function ProfilePage() {
         <Card>
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 rounded-lg bg-purple-500/10 text-purple-500 shrink-0">
-              <MaterialIcon name="wifi" size={20} />
+              <MaterialIcon name="wifi" size={20} className="text-[20px]" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold">Network</h3>
           </div>
@@ -1591,7 +1856,7 @@ export default function ProfilePage() {
         <Card>
           <div className="flex items-center gap-3 mb-4">
             <div className="p-2 rounded-lg bg-orange-500/10 text-orange-500 shrink-0">
-              <MaterialIcon name="monitoring" size={20} />
+              <MaterialIcon name="monitoring" size={20} className="text-[20px]" />
             </div>
             <h3 className="text-base sm:text-lg font-semibold">Observability</h3>
           </div>

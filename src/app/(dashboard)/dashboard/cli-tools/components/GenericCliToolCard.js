@@ -488,9 +488,9 @@ export default function GenericCliToolCard({
                 decoding="async"
               />
             ) : tool.icon ? (
-              <MaterialIcon name={tool.icon} size={28} style={{color: tool.color}} />
+              <MaterialIcon name={tool.icon} size={28} className="text-[28px]" style={{color: tool.color}} />
             ) : (
-              <MaterialIcon name="terminal" size={28} className="text-primary" />
+              <MaterialIcon name="terminal" size={28} className="text-[28px] text-primary" />
             )}
           </div>
           <div className="min-w-0">
@@ -515,14 +515,14 @@ export default function GenericCliToolCard({
             <p className="text-xs text-text-muted truncate">{tool.description}</p>
           </div>
         </div>
-        <MaterialIcon name=expand_more size={20} className={`text-text-muted transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+        <MaterialIcon name="expand_more" size={20} className={`text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`} />
       </div>
 
       {isExpanded && (
         <div className="mt-4 pt-4 border-t border-border flex flex-col gap-4">
           {checking && (
             <div className="flex items-center gap-2 text-text-muted">
-              <MaterialIcon name="progress_activity" size={18} className="animate-spin" />
+              <MaterialIcon name="progress_activity" size={16} className="animate-spin" />
               <span>Checking {tool.name}...</span>
             </div>
           )}
@@ -531,7 +531,7 @@ export default function GenericCliToolCard({
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
                 <div className="flex items-start gap-3">
-                  <MaterialIcon name="warning" size={18} className="text-yellow-500" />
+                  <MaterialIcon name="warning" size={16} className="text-yellow-500" />
                   <div className="flex-1">
                     <p className="font-medium text-yellow-600 dark:text-yellow-400">{tool.name} not detected locally</p>
                     <p className="text-sm text-text-muted">Manual configuration is still available if 9router is deployed on a remote server.</p>
@@ -544,11 +544,11 @@ export default function GenericCliToolCard({
                     onClick={() => setShowManualConfigModal(true)}
                     className="!bg-yellow-500/20 !border-yellow-500/40 !text-yellow-700 dark:!text-yellow-300 hover:!bg-yellow-500/30"
                   >
-                    <MaterialIcon name="content_copy" size={18} className="mr-1" />
+                    <MaterialIcon name="content_copy" size={18} className="text-[18px] mr-1" />
                     Manual Config
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => setShowInstallGuide(!showInstallGuide)}>
-                    <MaterialIcon name={showInstallGuide ? "expand_less" : "help"} size={18} className="mr-1" />
+                    <MaterialIcon name={showInstallGuide ? "expand_less" : "help"} size={18} className="text-[18px] mr-1" />
                     {showInstallGuide ? "Hide" : "How to Install"}
                   </Button>
                 </div>
@@ -577,8 +577,8 @@ export default function GenericCliToolCard({
               <div className="flex flex-col gap-2">
                 {/* Endpoint (selector) */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">Select Endpoint</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                   <BaseUrlSelect
                     value={customBaseUrl || getEffectiveBaseUrl()}
                     onChange={setCustomBaseUrl}
@@ -594,9 +594,9 @@ export default function GenericCliToolCard({
                 {/* Current configured */}
                 {currentBaseUrl ? (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-medium text-text-muted sm:text-right">Current</span>
-                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
-                    <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
+                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
+                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                    <span className="min-w-0 truncate rounded bg-surface/40 px-2 py-2 text-xs text-text-muted sm:py-1.5">
                       {currentBaseUrl}
                     </span>
                   </div>
@@ -604,18 +604,18 @@ export default function GenericCliToolCard({
 
                 {/* API Key */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
                 {/* Models selector cho Pi (multi-models) */}
                 {tool.id === "pi" && (
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                    <span className="text-xs font-medium text-text-muted sm:text-right">Models</span>
-                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-start sm:gap-2">
+                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm mt-1">Models</span>
+                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline mt-1.5" />
                     <div className="flex-1 flex flex-col gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5 min-h-9 px-3 py-1.5 lg-inset rounded-[18px]">
+                      <div className="flex flex-wrap gap-1.5 min-h-[36px] p-2 bg-surface rounded border border-border">
                         {selectedModels.length === 0 ? (
                           <span className="text-xs text-text-muted italic">No models selected. Add models to use in Pi.</span>
                         ) : (
@@ -624,14 +624,14 @@ export default function GenericCliToolCard({
                             return (
                               <div
                                 key={modelId}
-                                className="flex w-full flex-wrap items-center gap-1.5 rounded-[14px] lg-inset px-3 py-1.5 text-xs text-text-main"
+                                className="flex w-full flex-wrap items-center gap-1.5 rounded border border-border bg-bg-secondary px-2 py-1 text-xs text-text-main"
                               >
                                 <span className="min-w-0 flex-1 basis-40 truncate">{modelId}</span>
                                 <select
                                   value={caps.contextWindow}
                                   onChange={(e) => setModelCap(modelId, "contextWindow", e.target.value)}
                                   title="Context window"
-                                  className="lg-select-compact shrink-0 rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  className="shrink-0 rounded border border-border bg-surface px-1 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
                                 >
                                   {capOptions(PI_CONTEXT_WINDOWS, caps.contextWindow).map((n) => (
                                     <option key={n} value={n}>{formatTokens(n)} ctx</option>
@@ -641,7 +641,7 @@ export default function GenericCliToolCard({
                                   value={caps.maxTokens}
                                   onChange={(e) => setModelCap(modelId, "maxTokens", e.target.value)}
                                   title="Max output tokens"
-                                  className="lg-select-compact rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  className="rounded border border-border bg-surface px-1 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
                                 >
                                   {capOptions(PI_MAX_TOKENS, caps.maxTokens).map((n) => (
                                     <option key={n} value={n}>{formatTokens(n)} out</option>
@@ -651,7 +651,7 @@ export default function GenericCliToolCard({
                                   value={piInputHasImage(caps) ? "text+image" : "text"}
                                   onChange={(e) => setModelInput(modelId, e.target.value)}
                                   title="Model input"
-                                  className="lg-select-compact rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  className="rounded border border-border bg-surface px-1 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
                                 >
                                   <option value="text">Text</option>
                                   <option value="text+image">Text+Vision</option>
@@ -660,7 +660,7 @@ export default function GenericCliToolCard({
                                   value={caps.reasoning ? "on" : "off"}
                                   onChange={(e) => setModelReasoning(modelId, e.target.value === "on")}
                                   title="Thinking support"
-                                  className="lg-select-compact rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
+                                  className="rounded border border-border bg-surface px-1 py-0.5 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary/50"
                                 >
                                   <option value="off">No thinking</option>
                                   <option value="on">Thinking</option>
@@ -670,7 +670,7 @@ export default function GenericCliToolCard({
                                   onClick={() => handleRemoveModel(modelId)}
                                   className="text-text-muted hover:text-red-500 rounded p-0.5"
                                 >
-                                  <MaterialIcon name="close" size={12} />
+                                  <MaterialIcon name="close" size={12} className="text-[12px]" />
                                 </button>
                                 {caps.reasoning && (
                                   <span className="flex w-full flex-wrap items-center gap-1 border-t border-border/60 pt-1">
@@ -684,7 +684,7 @@ export default function GenericCliToolCard({
                                           onClick={() => toggleThinkingLevel(modelId, level)}
                                           title={enabled ? `${level}: supported` : `${level}: unsupported`}
                                           className={`rounded border px-1 py-0.5 text-[10px] ${
-                                            enabled ? "border-brand-500 text-primary" : "border-border text-text-muted hover:text-text-main"
+                                            enabled ? "border-primary text-primary" : "border-border text-text-muted hover:text-text-main"
                                           }`}
                                         >
                                           {level}
@@ -706,7 +706,7 @@ export default function GenericCliToolCard({
                           onClick={() => setModalOpen(true)}
                           disabled={!activeProviders?.length}
                         >
-                          <MaterialIcon name="add" size={14} className="mr-1" />
+                          <MaterialIcon name="add" size={14} className="text-[14px] mr-1" />
                           Add Model
                         </Button>
                         <Button
@@ -736,32 +736,32 @@ export default function GenericCliToolCard({
                 {/* Model (one model for other tools except omp) */}
                 {tool.id !== "omp" && tool.id !== "pi" && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-medium text-text-muted sm:text-right">Model</span>
-                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Model</span>
+                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                     <div className="relative w-full min-w-0">
                       <input
                         type="text"
                         value={selectedModel}
                         onChange={(e) => setSelectedModel(e.target.value)}
                         placeholder="provider/model-id"
-                        className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+                        className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
                       />
                       {selectedModel && (
                         <button
                           onClick={() => setSelectedModel("")}
-                          className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors"
                           title="Clear"
                         >
-                          <MaterialIcon name="close" size={14} />
+                          <MaterialIcon name="close" size={14} className="text-[14px]" />
                         </button>
                       )}
                     </div>
                     <button
                       onClick={() => setModalOpen(true)}
                       disabled={!activeProviders?.length}
-                      className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${
+                      className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${
                         activeProviders?.length
-                          ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer"
+                          ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer"
                           : "opacity-50 cursor-not-allowed border-border"
                       }`}
                     >
@@ -812,7 +812,7 @@ export default function GenericCliToolCard({
                   size="sm"
                   onClick={() => setShowManualConfigModal(true)}
                 >
-                  <MaterialIcon name="code" size={18} className="mr-1" />
+                  <MaterialIcon name="code" size={18} className="text-[18px] mr-1" />
                   Manual Config
                 </Button>
               </div>

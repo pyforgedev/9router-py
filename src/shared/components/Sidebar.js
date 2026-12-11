@@ -1,18 +1,28 @@
 "use client";
 
-import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/utils/cn";
 import { APP_CONFIG, UPDATER_CONFIG } from "@/shared/constants/config";
+import { useBrandStore } from "@/store/brandStore";
 import { MEDIA_PROVIDER_KINDS } from "@/shared/constants/providers";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import useSettingsStore from "@/store/settingsStore";
 import Button from "./Button";
 import { ConfirmModal } from "./Modal";
+import Icon, { MATERIAL_TO_LUCIDE } from "./Icon";
+
+function NavIcon({ name, size = 18, className = "" }) {
+  const lucide = MATERIAL_TO_LUCIDE[name];
+  if (lucide) return <Icon name={lucide} size={size} className={className} />;
+  return (
+    <span className="material-symbols-outlined" style={{ fontSize: size }}>
+      {name}
+    </span>
+  );
+}
 
 // const VISIBLE_MEDIA_KINDS = ["embedding", "image", "imageToText", "tts", "stt", "webSearch", "webFetch", "video", "music"];
 const VISIBLE_MEDIA_KINDS = ["embedding", "image", "video", "tts", "stt", "systemone"];
@@ -20,6 +30,7 @@ const VISIBLE_MEDIA_KINDS = ["embedding", "image", "video", "tts", "stt", "syste
 const COMBINED_WEB_ITEM = { id: "web", label: "Web Fetch & Search", icon: "travel_explore", href: "/dashboard/media-providers/web" };
 
 const navItems = [
+  { href: "/dashboard", label: "Dashboard", icon: "data_usage" },
   { href: "/dashboard/endpoint", label: "Endpoint & Key", icon: "api" },
   { href: "/dashboard/providers", label: "Providers", icon: "dns" },
   // { href: "/dashboard/basic-chat", label: "Basic Chat", icon: "chat" }, // Hidden
@@ -41,7 +52,17 @@ const systemItems = [
   { href: "/dashboard/skills", label: "Skills", icon: "extension" },
 ];
 
-export default function Sidebar({ onClose }) {
+export default function Sidebar({ onClose, initialBrand = null }) {
+  const storeName = useBrandStore((s) => s.name);
+  const storeLogo = useBrandStore((s) => s.logoUrl);
+  // The store's server snapshot is always its initial state, so the first paint has to come
+  // from the prop the server rendered with; after hydration the store takes over (it is seeded
+  // by BrandRuntime with the same values). Without this the sidebar painted the default logo
+  // for ~460 ms on a hard refresh.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => { setHydrated(true); }, []);
+  const brandName = hydrated ? storeName : (initialBrand?.name || APP_CONFIG.name);
+  const brandLogo = hydrated ? storeLogo : (initialBrand?.logoUrl || "");
   const pathname = usePathname();
   const [mediaOpen, setMediaOpen] = useState(false);
   const [isDisconnected, setIsDisconnected] = useState(false);
@@ -52,7 +73,9 @@ export default function Sidebar({ onClose }) {
   const [enableTranslator, setEnableTranslator] = useState(false);
   const { copied, copy } = useCopyToClipboard(2000);
 
-  const INSTALL_CMD = UPDATER_CONFIG.installCmdLatest;
+  // Per install source (docker / npm CLI / source checkout). Falls back to the docker
+  // command only until /api/version answers, which is what every install used to get.
+  const INSTALL_CMD = updateInfo?.install?.cmd || UPDATER_CONFIG.installCmdLatest;
 
   useEffect(() => {
     useSettingsStore.getState().fetchSettings().then((data) => {
@@ -60,21 +83,23 @@ export default function Sidebar({ onClose }) {
     });
   }, []);
 
-  // Lazy check for new npm version in background after initial render
+  // Lazy check for fork builds + upstream releases after initial render.
+  // Always store the payload: the sidebar shows the build id even when no
+  // update is pending.
   useEffect(() => {
     const timer = setTimeout(() => {
       fetch("/api/version")
         .then(res => res.json())
-        .then(data => { if (data.hasUpdate) setUpdateInfo(data); })
+        .then(data => setUpdateInfo(data))
         .catch(() => {});
     }, 2500);
     return () => clearTimeout(timer);
   }, []);
 
   const isActive = (href) => {
-    if (href === "/dashboard/endpoint") {
-      return pathname === "/dashboard" || pathname.startsWith("/dashboard/endpoint");
-    }
+    // /dashboard is Home now; the Endpoint & Key page it used to duplicate lives at
+    // /dashboard/endpoint, so each entry only highlights its own route.
+    if (href === "/dashboard") return pathname === "/dashboard";
     return pathname.startsWith(href);
   };
 
@@ -112,117 +137,134 @@ export default function Sidebar({ onClose }) {
 
   return (
     <>
-      <aside aria-label="Sidebar" className="flex w-72 flex-col lg-glass-strong lg-pane rounded-[28px] overflow-hidden transition-colors duration-300 h-full">
+      <aside className="flex w-72 flex-col border-r border-border-subtle bg-vibrancy backdrop-blur-xl transition-colors duration-300 min-h-full">
         {/* Traffic lights */}
-        <div className="flex items-center gap-2 px-5 pt-4 pb-1.5">
+        <div className="flex items-center gap-2 px-6 pt-5 pb-2">
           <div className="w-3 h-3 rounded-full bg-[#FF5F56]" />
           <div className="w-3 h-3 rounded-full bg-[#FFBD2E]" />
           <div className="w-3 h-3 rounded-full bg-[#27C93F]" />
         </div>
 
         {/* Logo */}
-        <div className="px-5 py-3 flex flex-col gap-2">
+        <div className="px-6 py-4 flex flex-col gap-2">
           <Link href="/dashboard" className="flex items-center gap-3">
-            <div className="flex items-center justify-center size-9 rounded-[12px] bg-gradient-to-br from-brand-500 to-brand-700 ring-1 ring-black/5 dark:ring-white/10">
-              <MaterialIcon name="hub" size={20} className="text-white" />
+            <div
+              className={`flex items-center justify-center size-9 rounded-[10px] overflow-hidden ${
+                brandLogo
+                  ? "bg-transparent"
+                  : "bg-gradient-to-br from-brand-500 to-brand-700 shadow-[var(--shadow-warm)]"
+              }`}
+            >
+              {brandLogo ? (
+                <img src={brandLogo} alt="" className="size-9 object-contain" />
+              ) : (
+                <Icon name="hexagon" size={20} className="text-white" />
+              )}
             </div>
             <div className="flex flex-col">
-              <h1 className="text-lg font-semibold tracking-tight text-text-main">
-                {APP_CONFIG.name}
-              </h1>
-              <span className="text-xs text-text-muted">v{APP_CONFIG.version}</span>
+              <span className="text-lg font-semibold tracking-tight text-text-main">
+                {brandName || APP_CONFIG.name}
+              </span>
+              <span className="text-xs text-text-muted">
+                v{APP_CONFIG.version}
+                {updateInfo?.build && updateInfo.build !== APP_CONFIG.version
+                  ? ` · build ${String(updateInfo.build).replace(/^\d+\.\d+\.\d+-/, "")}`
+                  : ""}
+              </span>
             </div>
           </Link>
-          {updateInfo && (
+          {updateInfo?.fork?.hasUpdate && (
             <div className="flex flex-col gap-1.5 rounded p-1 -m-1">
-              <span className="text-xs font-semibold text-green-700 dark:text-amber-500">
-                ↑ New version available: v{updateInfo.latestVersion}
+              <span className="text-xs font-semibold text-green-600 dark:text-amber-500">
+                ↑ New fork build available: {updateInfo.fork.latest}
               </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setShowUpdateModal(true)}
-                  className="px-2 py-1 rounded bg-green-700 hover:bg-green-800 dark:bg-amber-500 dark:hover:bg-amber-600 dark:text-[#1a1a1a] text-[11px] font-semibold transition-colors cursor-pointer"
-                >
-                  Update now
-                </button>
-                <button
-                  onClick={() => copy(INSTALL_CMD)}
-                  title="Copy install command"
-                  className="flex-1 text-left hover:opacity-80 transition-opacity cursor-pointer min-w-0"
-                >
-                  <code className="block text-[10px] text-green-700/80 dark:text-amber-400/70 font-mono truncate">
-                    {copied ? "✓ copied!" : INSTALL_CMD}
-                  </code>
-                </button>
-              </div>
+              <button
+                onClick={() => copy(INSTALL_CMD)}
+                title="Copy deploy command"
+                className="text-left hover:opacity-80 transition-opacity cursor-pointer min-w-0"
+              >
+                <code className="block text-[10px] text-green-600/80 dark:text-amber-400/70 font-mono truncate">
+                  {copied ? "✓ copied!" : INSTALL_CMD}
+                </code>
+              </button>
             </div>
+          )}
+          {updateInfo?.upstream?.hasUpdate && (
+            <a
+              href="https://github.com/pyforgedev/9router-py/compare/upstream-master...master"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] text-text-muted hover:text-text-main transition-colors"
+            >
+              Upstream v{updateInfo.upstream.latest} tersedia — belum di-merge
+            </a>
           )}
         </div>
 
         {/* Navigation */}
-        <nav aria-label="Main navigation" className="flex-1 px-3 py-1 space-y-0.5 overflow-y-auto custom-scrollbar">
+        <nav className="flex-1 px-4 py-2 space-y-0.5 overflow-y-auto custom-scrollbar">
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-
-              aria-current={isActive(item.href) ? "page" : undefined}
               onClick={onClose}
               className={cn(
-                "lg-nav-item flex items-center gap-2.5 px-3 py-1 rounded-full transition-all group",
+                "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
                 isActive(item.href)
-                  ? "lg-nav-active text-text-main"
-                  : "text-text-muted hover:text-text-main"
+                  ? "bg-primary/10 text-primary"
+                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
               )}
             >
-              <MaterialIcon
-                name={{item.icon}}
-                size={12}
-                className={cn(isActive(item.href) ? "fill-1" : "group-hover:text-primary transition-colors")}
+              <NavIcon
+                name={item.icon}
+                size={18}
+                className={cn("transition-colors", isActive(item.href) ? "" : "group-hover:text-primary")}
               />
               <span className="text-[13px] font-medium">{item.label}</span>
             </Link>
           ))}
 
           {/* System section */}
-          <div className="pt-4 mt-2 space-y-0.5">
-            <p className="px-3 text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">
+          <div className="pt-3 mt-2 space-y-0.5">
+            <p className="px-4 text-xs font-semibold text-text-muted/60 uppercase tracking-wider mb-2">
               System
             </p>
 
             {/* Media Providers accordion */}
             <button
-              type="button"
-              aria-expanded={mediaOpen}
-              aria-controls="media-providers-subnav"
               onClick={() => setMediaOpen((v) => !v)}
               className={cn(
-                "w-full lg-nav-item flex items-center gap-2.5 px-3 py-1 rounded-full transition-all group",
+                "w-full flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
                 pathname.startsWith("/dashboard/media-providers")
-                  ? "lg-nav-active text-text-main"
-                  : "text-text-muted hover:text-text-main"
+                  ? "bg-primary/10 text-primary"
+                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
               )}
             >
-              <MaterialIcon name="perm_media" size={12} />
+              <Icon name="image" size={18} />
               <span className="text-[13px] font-medium flex-1 text-left">Media Providers</span>
-              <MaterialIcon name="expand_more" size={10} className="transition-transform" style={{transform: mediaOpen ? "rotate(180deg)" : "rotate(0deg)"}} />
+              <Icon
+                name="chevron-down"
+                size={14}
+                className="text-text-muted transition-transform"
+                style={{ transform: mediaOpen ? "rotate(180deg)" : "rotate(0deg)" }}
+              />
             </button>
             {mediaOpen && (
-              <div id="media-providers-subnav" className="pl-3">
+              <div className="pl-4">
                 {MEDIA_PROVIDER_KINDS.filter((k) => VISIBLE_MEDIA_KINDS.includes(k.id)).map((kind) => (
                   <Link
                     key={kind.id}
                     href={`/dashboard/media-providers/${kind.id}`}
                     onClick={onClose}
                     className={cn(
-                      "lg-nav-item flex items-center gap-2 px-3.5 py-1 rounded-full transition-all group",
+                      "flex items-center gap-3 px-4 py-1 rounded-lg transition-all group",
                       pathname.startsWith(`/dashboard/media-providers/${kind.id}`)
-                        ? "lg-nav-active text-text-main"
-                        : "text-text-muted hover:text-text-main"
+                        ? "bg-primary/10 text-primary"
+                        : "text-text-muted hover:bg-surface-2 hover:text-text-main"
                     )}
                   >
-                    <MaterialIcon name={kind.icon} size={11} />
-                    <span className="text-[13px]">{kind.label}</span>
+                    <NavIcon name={kind.icon} size={16} />
+                    <span className="text-sm">{kind.label}</span>
                   </Link>
                 ))}
                 <Link
@@ -230,14 +272,14 @@ export default function Sidebar({ onClose }) {
                   href={COMBINED_WEB_ITEM.href}
                   onClick={onClose}
                   className={cn(
-                    "lg-nav-item flex items-center gap-2 px-3.5 py-1 rounded-full transition-all group",
+                    "flex items-center gap-3 px-4 py-1 rounded-lg transition-all group",
                     pathname.startsWith(COMBINED_WEB_ITEM.href)
-                      ? "lg-nav-active text-text-main"
-                      : "text-text-muted hover:text-text-main"
+                      ? "bg-primary/10 text-primary"
+                      : "text-text-muted hover:bg-surface-2 hover:text-text-main"
                   )}
                 >
-                  <MaterialIcon name={COMBINED_WEB_ITEM.icon} size={11} />
-                  <span className="text-[13px]">{COMBINED_WEB_ITEM.label}</span>
+                  <NavIcon name={COMBINED_WEB_ITEM.icon} size={16} />
+                  <span className="text-sm">{COMBINED_WEB_ITEM.label}</span>
                 </Link>
               </div>
             )}
@@ -246,20 +288,18 @@ export default function Sidebar({ onClose }) {
               <Link
                 key={item.href}
                 href={item.href}
-
-                aria-current={isActive(item.href) ? "page" : undefined}
                 onClick={onClose}
                 className={cn(
-                  "lg-nav-item flex items-center gap-2.5 px-3 py-1 rounded-full transition-all group",
+                  "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
                   isActive(item.href)
-                    ? "lg-nav-active text-text-main"
-                    : "text-text-muted hover:text-text-main"
+                    ? "bg-primary/10 text-primary"
+                    : "text-text-muted hover:bg-surface-2 hover:text-text-main"
                 )}
               >
-                <MaterialIcon
-                  name={{item.icon}}
-                  size={12}
-                  className={cn(isActive(item.href) ? "fill-1" : "group-hover:text-primary transition-colors")}
+                <NavIcon
+                  name={item.icon}
+                  size={18}
+                  className={cn("transition-colors", isActive(item.href) ? "" : "group-hover:text-primary")}
                 />
                 <span className="text-[13px] font-medium">{item.label}</span>
               </Link>
@@ -272,75 +312,39 @@ export default function Sidebar({ onClose }) {
                 <Link
                   key={item.href}
                   href={item.href}
-
-                  aria-current={isActive(item.href) ? "page" : undefined}
                   onClick={onClose}
                   className={cn(
-                    "lg-nav-item flex items-center gap-2.5 px-3 py-1 rounded-full transition-all group",
+                    "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
                     isActive(item.href)
-                      ? "lg-nav-active text-text-main"
-                      : "text-text-muted hover:text-text-main"
+                      ? "bg-primary/10 text-primary"
+                      : "text-text-muted hover:bg-surface-2 hover:text-text-main"
                   )}
                 >
-                  <MaterialIcon
-                    name={{item.icon}}
-                    size={12}
-                    className={cn(isActive(item.href) ? "fill-1" : "group-hover:text-primary transition-colors")}
+                  <NavIcon
+                    name={item.icon}
+                    size={18}
+                    className={cn("transition-colors", isActive(item.href) ? "" : "group-hover:text-primary")}
                   />
                   <span className="text-[13px] font-medium">{item.label}</span>
                 </Link>
               ) : null;
             })}
 
-            {/* Remote */}
-            <a
-              href="https://9remote.cc"
-              target="_blank"
-              rel="noreferrer"
-              onClick={onClose}
-              className={cn(
-                "lg-nav-item flex items-center gap-3 px-3.5 py-1.5 rounded-full transition-all group w-full",
-                "text-text-muted hover:text-text-main"
-              )}
-            >
-              <MaterialIcon name="computer" size={12} className="group-hover:text-primary transition-colors" />
-              <span className="text-[13px] font-medium">9Remote</span>
-              <span className="ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded-[3px] bg-orange-500/15 text-orange-700 dark:text-orange-300">
-                HOT
-              </span>
-            </a>
-
-            {/* 9English */}
-            <a
-              href="https://9english.net/"
-              target="_blank"
-              rel="noreferrer"
-              onClick={onClose}
-              className={cn(
-                "lg-nav-item flex items-center gap-3 px-3.5 py-1.5 rounded-full transition-all group w-full",
-                "text-text-muted hover:text-text-main"
-              )}
-            >
-              <MaterialIcon name="translate" size={12} className="group-hover:text-primary transition-colors" />
-              <span className="text-[13px] font-medium">9English</span>
-            </a>
-
             {/* Settings */}
             <Link
               href="/dashboard/profile"
-              aria-current={isActive("/dashboard/profile") ? "page" : undefined}
               onClick={onClose}
               className={cn(
-                "lg-nav-item flex items-center gap-2.5 px-3 py-1 rounded-full transition-all group",
+                "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
                 isActive("/dashboard/profile")
-                  ? "lg-nav-active text-text-main"
-                  : "text-text-muted hover:text-text-main"
+                  ? "bg-primary/10 text-primary"
+                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
               )}
             >
-              <MaterialIcon
-                name={settings}
-                size={12}
-                className={cn(isActive("/dashboard/profile") ? "fill-1" : "group-hover:text-primary transition-colors")}
+              <NavIcon
+                name="settings"
+                size={18}
+                className={cn("transition-colors", isActive("/dashboard/profile") ? "" : "group-hover:text-primary")}
               />
               <span className="text-[13px] font-medium">Settings</span>
             </Link>
@@ -362,14 +366,9 @@ export default function Sidebar({ onClose }) {
         variant="primary"
       />
 
-      {/* Disconnected / Updating Overlay — portal avoids clipping by the mobile transform */}
-      {(isDisconnected || isUpdating) && typeof document !== "undefined" && createPortal(
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          aria-label="Server status"
-          className="fixed inset-0 z-[100] flex items-center justify-center lg-scrim p-6"
-        >
+      {/* Disconnected / Updating Overlay */}
+      {(isDisconnected || isUpdating) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-6">
           {isUpdating ? (
             <ManualUpdatePanel
               latestVersion={updateInfo?.latestVersion}
@@ -383,17 +382,16 @@ export default function Sidebar({ onClose }) {
           ) : (
             <div className="text-center p-8">
               <div className="flex items-center justify-center size-16 rounded-full bg-red-500/20 text-red-500 mx-auto mb-4">
-                <MaterialIcon name="power_off" size={32} aria-hidden="true" />
+                <Icon name="power" size={32} />
               </div>
-              <h2 className="text-xl font-semibold text-text-main mb-2">Server Disconnected</h2>
+              <h2 className="text-xl font-semibold text-white mb-2">Server Disconnected</h2>
               <p className="text-text-muted mb-6">The proxy server has been stopped.</p>
               <Button variant="secondary" onClick={() => globalThis.location.reload()}>
                 Reload Page
               </Button>
             </div>
           )}
-        </div>,
-        document.body
+        </div>
       )}
     </>
   );
@@ -406,14 +404,14 @@ Sidebar.propTypes = {
 function ManualUpdatePanel({ latestVersion, installCmd, copied, onCopyAndShutdown, onCancel, countdown, isDisconnected }) {
   const isCountingDown = countdown > 0;
   return (
-    <div className="w-full max-w-lg rounded-[28px] lg-glass-strong border border-border p-6 text-text-main">
+    <div className="w-full max-w-lg rounded-xl bg-neutral-900/95 border border-white/10 p-6 text-white">
       <div className="flex items-center gap-3 mb-4">
-        <div className="flex items-center justify-center size-11 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
-          <MaterialIcon name="content_copy" size={24} aria-hidden="true" />
+        <div className="flex items-center justify-center size-11 rounded-full bg-amber-500/20 text-amber-400">
+          <Icon name="copy" size={24} />
         </div>
         <div>
           <h2 className="text-lg font-semibold">Update 9Router{latestVersion ? ` to v${latestVersion}` : ""}</h2>
-          <p className="text-xs text-text-muted">
+          <p className="text-xs text-white/60">
             {isDisconnected
               ? "Server stopped. Paste the command into a terminal to install."
               : isCountingDown
@@ -423,15 +421,15 @@ function ManualUpdatePanel({ latestVersion, installCmd, copied, onCopyAndShutdow
         </div>
       </div>
 
-      <p className="text-sm text-text-main mb-2">Install command:</p>
-      <div className="w-full px-3 py-2 rounded-[12px] lg-inset mb-4">
-        <code className="text-xs font-mono text-amber-700 dark:text-amber-400 break-all">{installCmd}</code>
+      <p className="text-sm text-white/80 mb-2">Install command:</p>
+      <div className="w-full px-3 py-2 rounded bg-white/5 mb-4">
+        <code className="text-xs font-mono text-amber-400 break-all">{installCmd}</code>
       </div>
 
-      <ol className="text-xs text-text-muted space-y-1 list-decimal list-inside mb-4">
+      <ol className="text-xs text-white/70 space-y-1 list-decimal list-inside mb-4">
         <li>Click <strong>Copy & Shutdown</strong> below.</li>
         <li>Paste the command into your terminal and press Enter.</li>
-        <li>Run <code className="px-1 rounded bg-surface-2 text-green-700 dark:text-green-400">9router</code> again after install.</li>
+        <li>Run <code className="px-1 rounded bg-white/10 text-green-400">9router</code> again after install.</li>
       </ol>
 
       {isDisconnected ? (

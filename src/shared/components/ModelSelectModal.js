@@ -598,7 +598,7 @@ export default function ModelSelectModal({
       footer={null}
     >
       {/* Info bar */}
-      <div className="flex items-center gap-2 mb-3 px-2.5 py-2 bg-brand-500/8 border border-brand-500/20 rounded-lg text-xs text-text-muted">
+      <div className="flex items-center gap-2 mb-3 px-2.5 py-2 bg-primary/8 border border-primary/20 rounded-lg text-xs text-text-muted">
         <MaterialIcon name="info" size={14} className="text-primary shrink-0" />
         <span>
           {allowProviderWildcard
@@ -610,7 +610,7 @@ export default function ModelSelectModal({
       {/* Search & batch actions */}
       <div className="mb-3 space-y-2">
         <div className="relative">
-          <MaterialIcon name="search" size={16} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
+          <MaterialIcon name="search" size={16} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted text-[16px]" />
           <input
             type="text"
             placeholder={
@@ -624,7 +624,7 @@ export default function ModelSelectModal({
           />
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
             {parsedQuery.isRegex && (
-              <span className="text-[10px] px-1 py-0.2 rounded bg-brand-500/10 text-primary font-mono font-medium">
+              <span className="text-[10px] px-1 py-0.2 rounded bg-primary/10 text-primary font-mono font-medium">
                 regex
               </span>
             )}
@@ -640,7 +640,7 @@ export default function ModelSelectModal({
                 className="text-text-muted hover:text-text-main cursor-pointer p-0.5 rounded"
                 title="Clear search"
               >
-                <MaterialIcon name="close" size={14} className="leading-none" />
+                <MaterialIcon name="close" size={14} className="text-[14px]" />
               </button>
             )}
           </div>
@@ -659,7 +659,7 @@ export default function ModelSelectModal({
                 <button
                   type="button"
                   onClick={handleSelectAllVisible}
-                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-brand-500/10 text-primary hover:bg-brand-500/20 transition-colors cursor-pointer"
+                  className="px-2 py-0.5 rounded text-[11px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer"
                   title="Select all filtered models"
                 >
                   {translate("Select All")} ({visibleUnadded.length})
@@ -686,7 +686,7 @@ export default function ModelSelectModal({
         {filteredCombos.length > 0 && (
           <div>
             <div className="flex items-center gap-1.5 mb-1.5 sticky top-0 bg-surface py-0.5">
-              <MaterialIcon name="layers" size={14} className="text-primary" />
+              <MaterialIcon name="layers" size={14} className="text-primary text-[14px]" />
               <span className="text-xs font-medium text-primary">Combos</span>
               <span className="text-[10px] text-text-muted">({filteredCombos.length})</span>
             </div>
@@ -700,15 +700,15 @@ export default function ModelSelectModal({
                     className={`
                       px-2 py-1 rounded-xl text-xs font-medium transition-all border hover:cursor-pointer flex items-center gap-1
                       ${isSelected
-                        ? "bg-brand-500/10 text-primary border-brand-500/40"
+                        ? "bg-primary text-white border-primary"
                         : addedModelValues.includes(combo.name)
-                          ? "bg-brand-500/10 border-brand-500/40 text-primary hover:bg-brand-500/15"
-                          : "bg-surface border-border text-text-main hover:border-brand-500/50 hover:bg-brand-500/5"
+                          ? "bg-primary border-primary text-white hover:bg-primary-hover"
+                          : "bg-surface border-border text-text-main hover:border-primary/50 hover:bg-primary/5"
                       }
                     `}
                   >
                     {addedModelValues.includes(combo.name) && (
-                      <MaterialIcon name="check" size={10} className="leading-none" />
+                      <MaterialIcon name="check" size={10} />
                     )}
                     {combo.name}
                   </button>
@@ -741,12 +741,12 @@ export default function ModelSelectModal({
                     title={isWildcardAdded ? `${translate("Click to remove wildcard")} ${wildcardValue}` : `${translate("Click to allow all models from")} ${group.name} (${wildcardValue})`}
                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium transition-all cursor-pointer border ${
                       isWildcardAdded
-                        ? "bg-brand-500/10 text-primary border-brand-500/40 shadow-2xs hover:bg-brand-500/90"
-                        : "text-primary border-transparent hover:bg-brand-500/10 hover:border-brand-500/20"
+                        ? "bg-primary text-white border-primary shadow-2xs hover:bg-primary-hover"
+                        : "text-primary border-transparent hover:bg-primary/10 hover:border-primary/20"
                     }`}
                   >
                     {isWildcardAdded && (
-                      <MaterialIcon name="check" size={12} className="leading-none" />
+                      <MaterialIcon name="check" size={12} className="text-[12px]" />
                     )}
                     <span>{group.name}</span>
                     <span className={`text-[10px] font-mono px-1 py-0.2 rounded ${isWildcardAdded ? "bg-white/20 text-white" : "text-text-muted bg-sidebar border border-border/50"}`}>
@@ -775,22 +775,22 @@ export default function ModelSelectModal({
                     className={`
                       px-2 py-1 rounded-xl text-xs font-medium transition-all border hover:cursor-pointer
                       ${isPlaceholder
-                        ? "border-dashed border-border text-text-muted hover:border-brand-500/50 hover:text-primary bg-surface italic"
+                        ? "border-dashed border-border text-text-muted hover:border-primary/50 hover:text-primary bg-surface italic"
                         : isSelected
-                          ? "bg-brand-500/10 text-primary border-brand-500/40"
+                          ? "bg-primary text-white border-primary"
                           : addedModelValues.includes(model.value)
-                            ? "bg-brand-500/10 border-brand-500/40 text-primary hover:bg-brand-500/15"
-                            : "bg-surface border-border text-text-main hover:border-brand-500/50 hover:bg-brand-500/5"
+                            ? "bg-primary border-primary text-white hover:bg-primary-hover"
+                            : "bg-surface border-border text-text-main hover:border-primary/50 hover:bg-primary/5"
                       }
                     `}
                   >
                     <span className="flex items-center gap-1">
                       {addedModelValues.includes(model.value) && !isPlaceholder && (
-                        <MaterialIcon name="check" size={10} className="leading-none" />
+                        <MaterialIcon name="check" size={10} />
                       )}
                       {isPlaceholder ? (
                         <>
-                          <MaterialIcon name="edit" size={11} />
+                          <MaterialIcon name="edit" size={11} className="text-[11px]" />
                           {model.name}
                         </>
                       ) : model.isCustom ? (
@@ -816,7 +816,7 @@ export default function ModelSelectModal({
 
       {Object.keys(filteredGroups).length === 0 && filteredCombos.length === 0 && (
         <div className="text-center py-4 text-text-muted">
-          <MaterialIcon name="search_off" size={24} className="mb-1 block" />
+          <MaterialIcon name="search_off" size={16} className="mb-1 block" />
           <p className="text-xs">No models found</p>
         </div>
       )}

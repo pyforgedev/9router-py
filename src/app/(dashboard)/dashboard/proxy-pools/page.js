@@ -648,11 +648,11 @@ export default function ProxyPoolsPage() {
               onClick={() => setShowRelayMenu(!showRelayMenu)}
             >
               Deploy Relay
-              <MaterialIcon name={showRelayMenu ? "expand_less" : "expand_more"} size={18} className="ml-1" />
+              <MaterialIcon name={showRelayMenu ? "expand_less" : "expand_more"} size={18} className="ml-1 text-[18px]" />
             </Button>
 
             {showRelayMenu && (
-              <div id="relay-menu" role="menu" aria-label="Deploy relay" className="absolute left-0 top-full z-50 mt-1 w-48 rounded-[16px] lg-menu p-1.5 sm:left-auto sm:right-0">
+              <div id="relay-menu" role="menu" aria-label="Deploy relay" className="absolute left-0 top-full z-50 mt-1 w-48 rounded-xl border border-black/10 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 sm:left-auto sm:right-0">
                 <button
                   type="button"
                   role="menuitem"
@@ -662,37 +662,43 @@ export default function ProxyPoolsPage() {
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-main transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                 >
-                  <MaterialIcon name="cloud" size={20} className="text-orange-500" />
+                  <MaterialIcon name="cloud" size={20} className="text-[20px] text-orange-500" />
                   Cloudflare Relay
                 </button>
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     openVercelModal();
                     setShowRelayMenu(false);
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-main transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                 >
-                  <MaterialIcon name="cloud_upload" size={20} className="text-blue-500" />
+                  <MaterialIcon name="cloud_upload" size={20} className="text-[20px] text-blue-500" />
                   Vercel Relay
                 </button>
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     openDenoModal();
                     setShowRelayMenu(false);
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-main transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                 >
-                  <MaterialIcon name="terminal" size={20} className="text-green-500" />
+                  <MaterialIcon name="terminal" size={20} className="text-[20px] text-green-500" />
                   Deno Relay
                 </button>
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     openNetlifyModal();
                     setShowRelayMenu(false);
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-main transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                 >
-                  <MaterialIcon name="deployed_code" size={20} className="text-teal-500" />
+                  <MaterialIcon name="deployed_code" size={20} className="text-[20px] text-teal-500" />
                   Netlify Relay
                 </button>
               </div>
@@ -740,8 +746,8 @@ export default function ProxyPoolsPage() {
         </div>
 
         {(selectedIds.length > 0 || healthChecking) && (
-          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-brand-500/30 bg-brand-500/5 px-3 py-2">
-            <MaterialIcon name="checklist" size={18} className="text-primary" />
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2">
+            <MaterialIcon name="checklist" size={18} className="text-[18px] text-primary" />
             <span className="text-xs font-medium text-primary">
               {selectedIds.length > 0 ? `${selectedIds.length} selected` : "Visible pools"}
             </span>
@@ -846,21 +852,25 @@ export default function ProxyPoolsPage() {
                     title="Test proxy"
                     disabled={testingId === pool.id}
                   >
-                    <MaterialIcon name={testingId === pool.id ? "progress_activity" : "science"} size={18} />
+                    <MaterialIcon
+                      name={testingId === pool.id ? "progress_activity" : "science"}
+                      size={18}
+                      className={testingId === pool.id ? "animate-spin" : ""}
+                    />
                   </button>
                   <button
                     onClick={() => openEditModal(pool)}
                     className="p-2 rounded hover:bg-black/5 dark:hover:bg-white/5 text-text-muted hover:text-primary"
                     title="Edit"
                   >
-                    <MaterialIcon name="edit" size={18} />
+                    <MaterialIcon name="edit" size={18} className="text-[18px]" />
                   </button>
                   <button
                     onClick={() => handleDelete(pool)}
                     className="p-2 rounded hover:bg-red-500/10 text-red-500"
                     title="Delete"
                   >
-                    <MaterialIcon name="delete" size={18} />
+                    <MaterialIcon name="delete" size={18} className="text-[18px]" />
                   </button>
                 </div>
               </div>
@@ -882,7 +892,7 @@ export default function ProxyPoolsPage() {
               value={batchImportText}
               onChange={(e) => setBatchImportText(e.target.value)}
               placeholder={"http://user:pass@127.0.0.1:7897\n127.0.0.1:7897:user:pass"}
-              className="w-full min-h-[180px] py-2.5 px-3.5 text-sm text-text-main lg-inset rounded-[14px] focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/50 transition-all"
+              className="w-full min-h-[180px] py-2 px-3 text-sm text-text-main bg-white dark:bg-white/5 border border-black/10 dark:border-white/10 rounded-md focus:ring-1 focus:ring-primary/30 focus:border-primary/50 focus:outline-none transition-all"
             />
             <p className="text-xs text-text-muted mt-1">
               Supported formats: protocol://user:pass@host:port, host:port:user:pass

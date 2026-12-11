@@ -1,6 +1,7 @@
 "use client";
 
-import MaterialIcon from "@/shared/components/MaterialIcon";
+import MaterialIcon from "./MaterialIcon";
+
 import { useState, useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import ChangelogModal from "./ChangelogModal";
@@ -12,13 +13,13 @@ function MenuItem({ icon, label, onClick, trailing, danger }) {
       type="button"
       role="menuitem"
       onClick={onClick}
-      className={`flex items-center gap-3 w-full px-3.5 py-1.5 text-[13px] rounded-[10px] transition-colors ${
+      className={`flex items-center gap-3 w-full px-4 py-2.5 text-sm transition-colors ${
         danger
-          ? "text-red-700 dark:text-red-400 hover:bg-red-500/10"
-          : "text-text-main hover:bg-white/50 dark:hover:bg-white/8"
+          ? "text-red-500 hover:bg-red-500/10"
+          : "text-text-main hover:bg-black/5 dark:hover:bg-white/5"
       }`}
     >
-      <MaterialIcon name={icon} size={18} className={`${danger ? "" : "text-text-muted"} ${danger ? "" : "text-text-muted"} aria-hidden="true" />
+      <MaterialIcon name={icon} size={20} className={danger ? "" : "text-text-muted"} />
       <span className="flex-1 text-left">{label}</span>
       {trailing && <span className="text-base">{trailing}</span>}
     </button>
@@ -107,21 +108,21 @@ export default function HeaderMenu({ onLogout }) {
           ref={triggerRef}
           type="button"
           onClick={() => setIsOpen((v) => !v)}
-          className="flex size-8 items-center justify-center rounded-full text-text-muted hover:text-text-main hover:bg-white/45 dark:hover:bg-white/8 transition-all"
+          className="flex items-center justify-center p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-black/5 dark:hover:bg-white/5 transition-all"
           title="Menu"
           aria-label={isOpen ? "Close menu" : "Open menu"}
           aria-haspopup="menu"
           aria-expanded={isOpen}
           aria-controls="app-menu"
         >
-          <MaterialIcon name="grid_view" size={18} aria-hidden="true" />
+          <MaterialIcon name="grid_view" size={20} />
         </button>
 
         {isOpen && (
           <div
             ref={menuPanelRef}
             id="app-menu"
-            className="absolute right-0 top-full mt-2 w-60 lg-menu rounded-[16px] z-50 lg-materialize origin-top-right overflow-hidden p-1.5"
+            className="absolute right-0 top-full mt-2 w-60 bg-surface border border-black/10 dark:border-white/10 rounded-xl shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 overflow-hidden py-1"
             role="menu"
             aria-label="App menu"
             onKeyDown={handleMenuKeyDown}

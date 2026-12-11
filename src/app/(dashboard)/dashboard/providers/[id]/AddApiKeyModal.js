@@ -10,7 +10,7 @@ import { parseAzureDeploymentNames } from "open-sse/providers/azureDeployment.js
 
 const BULK_PLACEHOLDER = `name1|sk-key1\nname2|sk-key2\nsk-key-only-auto-named`;
 
-export default function AddApiKeyModal({ isOpen, provider, providerName, isCompatible, isAnthropic, authType, authHint, website, proxyPools, error, existingNames, onSave, onBulkDone, onClose }) {
+export default function AddApiKeyModal({ isOpen, provider, providerName, isCompatible, isAnthropic, authType, authHint, website, proxyPools, error, existingNames, defaultModel, onSave, onBulkDone, onClose }) {
   const NONE_PROXY_POOL_VALUE = "__none__";
   const isOllamaLocal = provider === "ollama-local";
   const isCookie = authType === "cookie";
@@ -35,11 +35,18 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
   const [formData, setFormData] = useState({
     name: "",
     apiKey: "",
-    defaultModel: "",
+    defaultModel: defaultModel || "",
     priority: 1,
     proxyPoolId: NONE_PROXY_POOL_VALUE,
     ollamaHostUrl: "",
   });
+
+  // A custom provider stores the model id it was created with; prefill the
+  // field on every open so adding another key is just name + key + Add.
+  useEffect(() => {
+    if (!isOpen || !defaultModel) return;
+    setFormData((prev) => ({ ...prev, defaultModel }));
+  }, [isOpen, defaultModel]);
   const [azureData, setAzureData] = useState({
     azureEndpoint: "",
     apiVersion: "2024-10-01-preview",
@@ -293,7 +300,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               onChange={(e) => setBulkText(e.target.value)}
             />
             {bulkResult && (
-              <div className={`text-sm font-medium ${bulkResult.failed > 0 ? "text-amber-600 dark:text-amber-400" : "text-green-600 dark:text-green-400"}`}>
+              <div className={`text-sm font-medium ${bulkResult.failed > 0 ? "text-yellow-400" : "text-green-400"}`}>
                 ✓ {bulkResult.success} added{bulkResult.failed > 0 ? `, ✗ ${bulkResult.failed} failed` : ""}
               </div>
             )}
@@ -322,7 +329,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               placeholder="http://localhost:11434"
               className="flex-1"
             />
-            <div className="pt-7">
+            <div className="pt-6">
               <Button onClick={handleValidate} disabled={validating || saving} variant="secondary">
                 {validating ? "Checking..." : "Check"}
               </Button>
@@ -332,9 +339,9 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
         {provider === "commandcode" && (
           <div className="flex items-center justify-between p-3 rounded bg-accent/10 border border-accent/20">
             <div>
-              <div className="text-xs font-medium text-text-main">Command Code CLI detected?</div>
+              <div className="text-xs font-medium text-text">Command Code CLI detected?</div>
               <div className="text-xs text-text-muted">Import API key directly from ~/.commandcode/auth.json</div>
-              {cliDetectError && <div className="text-xs text-red-700 dark:text-red-400 mt-1">{cliDetectError}</div>}
+              {cliDetectError && <div className="text-xs text-red-400 mt-1">{cliDetectError}</div>}
             </div>
             <Button
               size="sm"
@@ -356,7 +363,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
               placeholder={credentialPlaceholder}
               className="flex-1"
             />
-            <div className="pt-7">
+            <div className="pt-6">
               <Button onClick={handleValidate} disabled={!apiKeySatisfied() || validating || saving} variant="secondary">
                 {validating ? "Checking..." : "Check"}
               </Button>
@@ -549,6 +556,7 @@ export default function AddApiKeyModal({ isOpen, provider, providerName, isCompa
 
 AddApiKeyModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
+  defaultModel: PropTypes.string,
   provider: PropTypes.string,
   providerName: PropTypes.string,
   isCompatible: PropTypes.bool,

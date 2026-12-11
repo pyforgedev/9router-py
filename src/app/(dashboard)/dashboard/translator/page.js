@@ -231,7 +231,7 @@ export default function TranslatorPage() {
         {meta && (
           <div className="flex items-center gap-2 flex-wrap justify-end">
             <MetaBadge label="src" value={meta.sourceFormat} color="blue" />
-            <MaterialIcon name="arrow_forward" size={14} className="text-text-muted" />
+            <MaterialIcon name="arrow_forward" size={14} className="text-text-muted text-[14px]" />
             <MetaBadge label="dst" value={meta.targetFormat} color="orange" />
             <MetaBadge label="provider" value={meta.provider} color="green" />
             <MetaBadge label="model" value={meta.model} color="purple" />
@@ -250,11 +250,11 @@ export default function TranslatorPage() {
               {/* Step header */}
               <div className="flex items-center justify-between">
                 <button type="button" aria-expanded={isExpanded} onClick={() => toggle(step.id)} className="flex items-center gap-2 flex-1 text-left group">
-                  <MaterialIcon name={isExpanded ? "expand_more" : "chevron_right"} size={20} className="text-text-muted group-hover:text-primary transition-colors" />
-                  <span className="text-xs font-mono text-text-muted w-4">{step.id}</span>
+                  <MaterialIcon name={isExpanded ? "expand_more" : "chevron_right"} size={20} className="text-[20px] text-text-muted group-hover:text-primary transition-colors" />
+                  <span className="text-xs font-mono text-text-muted/60 w-4">{step.id}</span>
                   <h3 className="text-sm font-semibold text-text-main">{step.label}</h3>
-                  <span className="text-xs text-text-muted font-mono">{step.file}</span>
-                  {content && <span className="text-xs text-green-600 dark:text-green-400">({content.length} chars)</span>}
+                  <span className="text-xs text-text-muted/60 font-mono">{step.file}</span>
+                  {content && <span className="text-xs text-green-500">({content.length} chars)</span>}
                 </button>
                 {!isExpanded && (
                   <div className="flex gap-1 shrink-0">
@@ -300,7 +300,7 @@ function MetaBadge({ label, value, color }) {
   const colors = {
     blue: "bg-blue-500/10 text-blue-500",
     orange: "bg-orange-500/10 text-orange-500",
-    green: "bg-green-500/10 text-green-600 dark:text-green-400",
+    green: "bg-green-500/10 text-green-500",
     purple: "bg-purple-500/10 text-purple-500",
   };
   return (

@@ -304,14 +304,14 @@ default_subagent_model = "${effectiveSubagentModel}"
             <p className="text-xs text-text-muted truncate">{tool.description}</p>
           </div>
         </div>
-        <MaterialIcon name=expand_more size={20} className={`text-text-muted transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+        <MaterialIcon name="expand_more" size={20} className={`text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`} />
       </div>
 
       {isExpanded && (
         <div className="mt-4 pt-4 border-t border-border flex flex-col gap-4">
           {checkingCodex && (
             <div className="flex items-center gap-2 text-text-muted">
-              <MaterialIcon name="progress_activity" size={18} className="animate-spin" />
+              <MaterialIcon name="progress_activity" size={16} className="animate-spin" />
               <span>Checking Codex CLI...</span>
             </div>
           )}
@@ -320,7 +320,7 @@ default_subagent_model = "${effectiveSubagentModel}"
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
                 <div className="flex items-start gap-3">
-                  <MaterialIcon name="warning" size={18} className="text-yellow-500" />
+                  <MaterialIcon name="warning" size={16} className="text-yellow-500" />
                   <div className="flex-1">
                     <p className="font-medium text-yellow-600 dark:text-yellow-400">Codex CLI not detected locally</p>
                     <p className="text-sm text-text-muted">Manual configuration is still available if 9router is deployed on a remote server.</p>
@@ -328,11 +328,11 @@ default_subagent_model = "${effectiveSubagentModel}"
                 </div>
                 <div className="flex items-center gap-2 pl-9">
                   <Button variant="secondary" size="sm" onClick={() => setShowManualConfigModal(true)} className="!bg-yellow-500/20 !border-yellow-500/40 !text-yellow-700 dark:!text-yellow-300 hover:!bg-yellow-500/30">
-                    <MaterialIcon name="content_copy" size={18} className="mr-1" />
+                    <MaterialIcon name="content_copy" size={18} className="text-[18px] mr-1" />
                     Manual Config
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => setShowInstallGuide(!showInstallGuide)}>
-                    <MaterialIcon name={showInstallGuide ? "expand_less" : "help"} size={18} className="mr-1" />
+                    <MaterialIcon name={showInstallGuide ? "expand_less" : "help"} size={18} className="text-[18px] mr-1" />
                     {showInstallGuide ? "Hide" : "How to Install"}
                   </Button>
                 </div>
@@ -363,8 +363,8 @@ default_subagent_model = "${effectiveSubagentModel}"
               <div className="flex flex-col gap-2">
                 {/* Endpoint (selector) */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">Select Endpoint</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                   <BaseUrlSelect
                     value={customBaseUrl || getDisplayUrl()}
                     onChange={setCustomBaseUrl}
@@ -381,9 +381,9 @@ default_subagent_model = "${effectiveSubagentModel}"
                 {codexStatus?.config && (() => {
                   return currentBaseUrl ? (
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                      <span className="text-xs font-medium text-text-muted sm:text-right">Current</span>
-                      <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
-                      <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
+                      <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
+                      <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                      <span className="min-w-0 truncate rounded bg-surface/40 px-2 py-2 text-xs text-text-muted sm:py-1.5">
                         {currentBaseUrl}
                       </span>
                     </div>
@@ -392,48 +392,48 @@ default_subagent_model = "${effectiveSubagentModel}"
 
                 {/* API Key */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
                 {/* Model */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">Model</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Model</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                   <div className="relative w-full min-w-0">
-                    <input type="text" value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} placeholder="provider/model-id" className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25" />
-                    {selectedModel && <button onClick={() => setSelectedModel("")} className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500" title="Clear"><MaterialIcon name="close" size={14} /></button>}
+                    <input type="text" value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} placeholder="provider/model-id" className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5" />
+                    {selectedModel && <button onClick={() => setSelectedModel("")} className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors" title="Clear"><MaterialIcon name="close" size={14} className="text-[14px]" /></button>}
                   </div>
-                  <button onClick={() => setModalOpen(true)} disabled={!activeProviders?.length} className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${activeProviders?.length ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select Model</button>
+                  <button onClick={() => setModalOpen(true)} disabled={!activeProviders?.length} className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${activeProviders?.length ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select Model</button>
                 </div>
 
                 {/* Subagent Model */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-medium text-text-muted sm:text-right">Subagent Model</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Subagent Model</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
                   <div className="relative w-full min-w-0">
                     <input
                       type="text"
                       value={subagentModel}
                       onChange={(e) => setSubagentModel(e.target.value)}
                       placeholder={selectedModel || "provider/model-id (defaults to main model)"}
-                      className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+                      className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
                     />
                     {subagentModel && (
                       <button
                         onClick={() => setSubagentModel("")}
-                        className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors"
                         title="Clear (will use main model)"
                       >
-                        <MaterialIcon name="close" size={14} />
+                        <MaterialIcon name="close" size={14} className="text-[14px]" />
                       </button>
                     )}
                   </div>
                   <button
                     onClick={() => setSubagentModalOpen(true)}
                     disabled={!activeProviders?.length}
-                    className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${activeProviders?.length ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
+                    className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${activeProviders?.length ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
                   >
                     Select Model
                   </button>
@@ -442,20 +442,20 @@ default_subagent_model = "${effectiveSubagentModel}"
 
               {message && (
                 <div className={`flex items-center gap-2 px-2 py-1.5 rounded text-xs ${message.type === "success" ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"}`}>
-                  <MaterialIcon name={message.type === "success" ? "check_circle" : "error"} size={14} />
+                  <MaterialIcon name={message.type === "success" ? "check_circle" : "error"} size={14} className="text-[14px]" />
                   <span>{message.text}</span>
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-                <Button variant="primary" size="md" onClick={handleApplySettings} disabled={(!selectedApiKey && (cloudEnabled && apiKeys.length > 0)) || !selectedModel} loading={applying}>
-                  <MaterialIcon name="save" size={14} className="mr-1" />Apply
+                <Button variant="primary" size="sm" onClick={handleApplySettings} disabled={(!selectedApiKey && (cloudEnabled && apiKeys.length > 0)) || !selectedModel} loading={applying}>
+                  <MaterialIcon name="save" size={14} className="text-[14px] mr-1" />Apply
                 </Button>
-                <Button variant="secondary" size="md" onClick={handleResetSettings} disabled={restoring} loading={restoring}>
-                  <MaterialIcon name="restore" size={14} className="mr-1" />Reset
+                <Button variant="outline" size="sm" onClick={handleResetSettings} disabled={restoring} loading={restoring}>
+                  <MaterialIcon name="restore" size={14} className="text-[14px] mr-1" />Reset
                 </Button>
-                <Button variant="ghost" size="md" onClick={() => setShowManualConfigModal(true)}>
-                  <MaterialIcon name="content_copy" size={14} className="mr-1" />Manual Config
+                <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)}>
+                  <MaterialIcon name="content_copy" size={14} className="text-[14px] mr-1" />Manual Config
                 </Button>
               </div>
 
@@ -464,11 +464,11 @@ default_subagent_model = "${effectiveSubagentModel}"
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-text-main flex items-center gap-1.5">
-                      <MaterialIcon name="layers" size={16} className="text-primary" />
+                      <MaterialIcon name="layers" size={16} className="text-[16px] text-primary" />
                       Additional Models
                     </span>
                     {profiles.length > 0 && (
-                      <span className="px-1.5 py-0.2 bg-brand-500/10 text-primary text-[10px] font-medium rounded-full">
+                      <span className="px-1.5 py-0.2 bg-primary/10 text-primary text-[10px] font-medium rounded-full">
                         {profiles.length}
                       </span>
                     )}
@@ -483,7 +483,7 @@ default_subagent_model = "${effectiveSubagentModel}"
                       value={aliasInput}
                       onChange={(e) => setAliasInput(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))}
                       placeholder="Alias (e.g. claude)"
-                      className="h-9 w-full min-w-0 rounded-full px-3 font-mono text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+                      className="w-full min-w-0 px-2.5 py-1.5 bg-surface rounded border border-border text-xs font-mono focus:outline-none focus:ring-1 focus:ring-primary/50"
                       onKeyDown={(e) => e.key === "Enter" && handleAddProfileWithAlias()}
                     />
                     <div className="relative w-full min-w-0">
@@ -497,25 +497,25 @@ default_subagent_model = "${effectiveSubagentModel}"
                           setAliasInput(deriveProfileNameFromModel(provider, profiles.map((p) => p.name)));
                         }}
                         placeholder="provider/model-id"
-                        className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+                        className="w-full min-w-0 pl-2.5 pr-7 py-1.5 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50"
                         onKeyDown={(e) => e.key === "Enter" && handleAddProfileWithAlias()}
                       />
                       {modelInput && (
                         <button
                           onClick={() => setModelInput("")}
-                          className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
+                          className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors"
                           title="Clear"
                         >
-                          <MaterialIcon name="close" size={14} />
+                          <MaterialIcon name="close" size={14} className="text-[14px]" />
                         </button>
                       )}
                     </div>
                     <button
                       onClick={() => setProfileModalOpen(true)}
                       disabled={!activeProviders?.length}
-                      className={`w-full sm:w-auto h-9 rounded-full px-3 text-xs transition-colors whitespace-nowrap sm:shrink-0 ${
+                      className={`w-full sm:w-auto rounded border px-2.5 py-1.5 text-xs transition-colors whitespace-nowrap sm:shrink-0 ${
                         activeProviders?.length
-                          ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer"
+                          ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer"
                           : "opacity-50 cursor-not-allowed border-border"
                       }`}
                     >
@@ -523,13 +523,13 @@ default_subagent_model = "${effectiveSubagentModel}"
                     </button>
                     <Button
                       variant="primary"
-                      size="md"
+                      size="sm"
                       onClick={handleAddProfileWithAlias}
                       disabled={!aliasInput.trim() || !modelInput.trim() || creatingProfile}
                       loading={creatingProfile}
-                      className="whitespace-nowrap"
+                      className="!h-7.5 whitespace-nowrap"
                     >
-                      <MaterialIcon name="add" size={15} className="mr-1" />
+                      <MaterialIcon name="add" size={15} className="text-[15px] mr-1" />
                       Add
                     </Button>
                   </div>
@@ -537,7 +537,7 @@ default_subagent_model = "${effectiveSubagentModel}"
 
                 {profiles.length === 0 ? (
                   <div className="flex flex-col items-center justify-center p-4 border border-dashed border-border rounded-lg text-center bg-surface/30">
-                    <MaterialIcon name="terminal" size={20} className="text-text-muted mb-1 opacity-60" />
+                    <MaterialIcon name="terminal" size={20} className="text-[20px] text-text-muted mb-1 opacity-60" />
                     <p className="text-xs text-text-muted">
                       Only the main model is active. Add an alias above to configure more models for Codex CLI.
                     </p>
@@ -572,11 +572,11 @@ default_subagent_model = "${effectiveSubagentModel}"
                               className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono border transition-all ${
                                 isCopied
                                   ? "bg-green-500/10 border-green-500/30 text-green-600 dark:text-green-400"
-                                  : "bg-surface border-border text-text-muted hover:text-text-main hover:border-brand-500/50 cursor-pointer"
+                                  : "bg-surface border-border text-text-muted hover:text-text-main hover:border-primary/50 cursor-pointer"
                               }`}
                               title="Click to copy command"
                             >
-                              <MaterialIcon name={isCopied ? "check" : "terminal"} size={13} />
+                              <MaterialIcon name={isCopied ? "check" : "terminal"} size={13} className="text-[13px]" />
                               <span className="hidden md:inline">{p.command}</span>
                               <span className="md:hidden">copy</span>
                             </button>
@@ -589,7 +589,7 @@ default_subagent_model = "${effectiveSubagentModel}"
                               className="p-1 text-text-muted hover:text-red-500 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity rounded"
                               title="Delete model"
                             >
-                              <MaterialIcon name="close" size={15} />
+                              <MaterialIcon name="close" size={15} className="text-[15px]" />
                             </button>
                           </div>
                         </div>

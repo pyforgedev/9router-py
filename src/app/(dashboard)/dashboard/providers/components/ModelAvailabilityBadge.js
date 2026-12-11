@@ -13,10 +13,10 @@ import { Button } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
 
 const STATUS_CONFIG = {
-  available: { icon: "check_circle", color: "var(--color-success)", label: "Available" },
-  cooldown: { icon: "schedule", color: "var(--color-warning)", label: "Cooldown" },
-  unavailable: { icon: "error", color: "var(--color-danger)", label: "Unavailable" },
-  unknown: { icon: "help", color: "var(--color-text-muted)", label: "Unknown" },
+  available: { icon: "check_circle", color: "#22c55e", label: "Available" },
+  cooldown: { icon: "schedule", color: "#f59e0b", label: "Cooldown" },
+  unavailable: { icon: "error", color: "#ef4444", label: "Unavailable" },
+  unknown: { icon: "help", color: "#6b7280", label: "Unknown" },
 };
 
 export default function ModelAvailabilityBadge() {
@@ -113,13 +113,13 @@ export default function ModelAvailabilityBadge() {
         aria-expanded={expanded}
         aria-haspopup="dialog"
         aria-controls="model-status-popover"
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
           isHealthy
-            ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/15"
-            : "bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-400 hover:bg-amber-500/15"
+            ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-500 hover:bg-emerald-500/15"
+            : "bg-amber-500/10 border-amber-500/20 text-amber-500 hover:bg-amber-500/15"
         }`}
       >
-        <MaterialIcon name={isHealthy ? "verified" : "warning"} size={14} aria-hidden="true" />
+        <MaterialIcon name={isHealthy ? "verified" : "warning"} size={14} />
         {isHealthy
           ? "All models operational"
           : `${unavailableCount} model${unavailableCount !== 1 ? "s" : ""} with issues`}
@@ -130,20 +130,25 @@ export default function ModelAvailabilityBadge() {
           id="model-status-popover"
           role="dialog"
           aria-label="Model status"
-          className="absolute top-full right-0 mt-2 w-80 lg-menu rounded-[16px] lg-materialize z-50 overflow-hidden"
+          className="absolute top-full right-0 mt-2 w-80 bg-surface border border-border rounded-xl shadow-2xl z-50 overflow-hidden"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-bg">
             <div className="flex items-center gap-2">
-              <MaterialIcon name={isHealthy ? "verified" : "warning"} size={16} style={{color: isHealthy ? "var(--color-success)" : "var(--color-warning)"}} />
+              <span
+                style={{ color: isHealthy ? "#22c55e" : "#f59e0b" }}
+              >
+                <MaterialIcon name={isHealthy ? "verified" : "warning"} size={16} />
+              </span>
               <span className="text-sm font-semibold text-text-main">Model Status</span>
             </div>
             <button
               type="button"
               onClick={fetchStatus}
               aria-label="Refresh model status"
-              className="p-1.5 rounded-lg hover:bg-surface text-text-muted hover:text-text-main transition-colors"
+              className="p-1 rounded-lg hover:bg-surface text-text-muted hover:text-text-main transition-colors"
+              title="Refresh"
             >
-              <MaterialIcon name="refresh" size={14} aria-hidden="true" />
+              <MaterialIcon name="refresh" size={14} />
             </button>
           </div>
 
@@ -167,7 +172,12 @@ export default function ModelAvailabilityBadge() {
                             className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface/30"
                           >
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <MaterialIcon name={status.icon} size={14} className="shrink-0" style={{color: status.color}} />
+                              <span
+                                className="shrink-0"
+                                style={{ color: status.color }}
+                              >
+                                <MaterialIcon name={status.icon} size={14} />
+                              </span>
                               <span className="font-mono text-xs text-text-main truncate">{m.model}</span>
                             </div>
                             {m.status === "cooldown" && (

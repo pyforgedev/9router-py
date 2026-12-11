@@ -90,8 +90,8 @@ function CallbackContent() {
       <div className="text-center p-8 max-w-md">
         {status === "processing" && (
           <>
-            <div className="size-16 mx-auto mb-4 rounded-full bg-brand-500/10 flex items-center justify-center">
-              <MaterialIcon name="progress_activity" size={30} className="text-primary animate-spin" />
+            <div className="size-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+              <MaterialIcon name="progress_activity" size={16} className="text-primary animate-spin" />
             </div>
             <h1 className="text-xl font-semibold mb-2">Processing...</h1>
             <p className="text-text-muted">Please wait while we complete the authorization.</p>
@@ -101,7 +101,7 @@ function CallbackContent() {
         {(status === "success" || status === "done") && (
           <>
             <div className="size-16 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-              <MaterialIcon name="check_circle" size={30} className="text-green-600" />
+              <MaterialIcon name="check_circle" size={16} className="text-green-600" />
             </div>
             <h1 className="text-xl font-semibold mb-2">Authorization Successful!</h1>
             <p className="text-text-muted">
@@ -113,7 +113,7 @@ function CallbackContent() {
         {status === "manual" && (
           <>
             <div className="size-16 mx-auto mb-4 rounded-full bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center">
-              <MaterialIcon name="info" size={30} className="text-yellow-600" />
+              <MaterialIcon name="info" size={16} className="text-yellow-600" />
             </div>
             <h1 className="text-xl font-semibold mb-2">Copy This URL</h1>
             <p className="text-text-muted mb-4">
@@ -138,8 +138,8 @@ export default function CallbackPage() {
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center bg-bg">
         <div className="text-center p-8">
-          <div className="size-16 mx-auto mb-4 rounded-full bg-brand-500/10 flex items-center justify-center">
-            <MaterialIcon name="progress_activity" size={30} className="text-primary animate-spin" />
+          <div className="size-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+            <MaterialIcon name="progress_activity" size={16} className="text-primary animate-spin" />
           </div>
           <p className="text-text-muted">Loading...</p>
         </div>

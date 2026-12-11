@@ -128,6 +128,10 @@ export const TTS_MODELS_CONFIG = {
       { id: "fish-audio/drama-3", name: "Fish Audio Drama 3", type: "tts" },
       { id: "openai/gpt-4o-mini-tts", name: "GPT-4o Mini TTS", type: "tts" },
       { id: "openai/tts-1-hd",        name: "TTS-1 HD",        type: "tts" },
+      // Fork: the free models the chat-completions audio lane refuses (Missing API key) but
+      // OpenRouter's /audio/speech endpoint serves.
+      { id: "fish-audio/s2.1-pro-free:free",       name: "Fish Audio S2.1 Pro (Free)", type: "tts" },
+      { id: "heygen/heygen-voice-1-turbo:free",    name: "HeyGen Voice 1 Turbo (Free)", type: "tts" },
       { id: "openai/tts-1",           name: "TTS-1",           type: "tts" },
     ],
     voices: {
@@ -136,8 +140,8 @@ export const TTS_MODELS_CONFIG = {
       "openai/gpt-4o-mini-tts": VOICES_FULL,
       "openai/tts-1":           VOICES_STANDARD,
       "openai/tts-1-hd":        VOICES_STANDARD,
-        { id: "fish-audio/s2.1-pro-free:free",       name: "Fish Audio S2.1 Pro (Free)", type: "tts" },
-        { id: "heygen/heygen-voice-1-turbo:free",    name: "HeyGen Voice 1 Turbo (Free)", type: "tts" },
+      "fish-audio/s2.1-pro-free:free":    [],
+      "heygen/heygen-voice-1-turbo:free": [],
     },
     allVoices: [],
   },

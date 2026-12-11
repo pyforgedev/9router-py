@@ -54,9 +54,11 @@ describe("fork patch: embeddings truncate/modality", () => {
 });
 
 describe("fork patch: OpenRouter TTS lane", () => {
-  it("targets the speech endpoint with a free default model", () => {
+  it("targets the speech endpoint with upstream's default model", () => {
     expect(openrouterRegistry.ttsConfig.baseUrl).toBe("https://openrouter.ai/api/v1/audio/speech");
-    expect(openrouterRegistry.ttsConfig.defaultModel).toBe("fish-audio/s2.1-pro-free:free");
+    // Upstream v0.6.1 owns the default now: the paid gpt-4o-mini-tts family is what its
+    // /audio/speech path serves best, and the free ids stay selectable below.
+    expect(openrouterRegistry.ttsConfig.defaultModel).toBe("openai/gpt-4o-mini-tts");
     expect(openrouterRegistry.ttsConfig.format).toBe("openai");
   });
 

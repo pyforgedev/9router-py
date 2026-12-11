@@ -191,7 +191,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
 
   // The server-login card, shown in both the found and not-found states
   const renderServerLogin = () => (
-    <div className="bg-surface p-3 rounded-lg border border-border flex flex-col gap-2">
+    <div className="bg-card p-3 rounded-lg border border-border flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <MaterialIcon name="login" size={16} className="text-primary" />
@@ -232,7 +232,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
         {phase === "detecting" && (
           <div className="text-center py-6">
             <div className="size-12 mx-auto mb-3 rounded-full bg-primary/10 flex items-center justify-center">
-              <MaterialIcon name="progress_activity" size={24} className="text-primary animate-spin" />
+              <MaterialIcon name="progress_activity" size={16} className="text-primary animate-spin" />
             </div>
             <p className="text-sm text-text-muted">Reading local MiMo Desktop credentials...</p>
           </div>
@@ -242,7 +242,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
         {phase === "importing" && (
           <div className="text-center py-6">
             <div className="size-12 mx-auto mb-3 rounded-full bg-primary/10 flex items-center justify-center">
-              <MaterialIcon name="progress_activity" size={24} className="text-primary animate-spin" />
+              <MaterialIcon name="progress_activity" size={16} className="text-primary animate-spin" />
             </div>
             <p className="text-sm font-medium">Connecting...</p>
           </div>
@@ -252,14 +252,14 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
         {phase === "found" && detectResult && (
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-text-muted px-0.5">
-              <MaterialIcon name="desktop_windows" size={14} className="text-primary" />
+              <MaterialIcon name="desktop_windows" size={16} className="text-primary" />
               <span>Desktop Plan · Local credentials</span>
             </div>
 
             {existingConnection ? (
               <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
                 <div className="flex gap-2.5 items-start">
-                  <MaterialIcon name="check_circle" size={18} className="text-blue-600 dark:text-blue-400 mt-0.5" />
+                  <MaterialIcon name="check_circle" size={16} className="text-blue-600 dark:text-blue-400 mt-0.5" />
                   <div className="text-sm text-blue-800 dark:text-blue-200">
                     <p className="font-medium">This account is already connected (no need to import again)</p>
                     <p className="text-xs mt-0.5 opacity-80">
@@ -271,7 +271,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
             ) : (
               <div className="bg-green-50 dark:bg-green-900/20 p-3 rounded-lg border border-green-200 dark:border-green-800">
                 <div className="flex gap-2.5 items-start">
-                  <MaterialIcon name="check_circle" size={18} className="text-green-700 dark:text-green-400 mt-0.5" />
+                  <MaterialIcon name="check_circle" size={16} className="text-green-600 dark:text-green-400 mt-0.5" />
                   <div className="text-sm text-green-800 dark:text-green-200">
                     <p className="font-medium">Xiaomi MiMo Desktop credentials found!</p>
                     <p className="text-xs mt-0.5 opacity-80">
@@ -302,7 +302,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
                 <div className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs text-text-muted">
-                <span className="bg-surface px-2">or</span>
+                <span className="bg-card px-2">or</span>
               </div>
             </div>
 
@@ -315,7 +315,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
           <div className="flex flex-col gap-3">
             <div className="bg-amber-50 dark:bg-amber-900/20 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
               <div className="flex gap-2.5 items-start">
-                <MaterialIcon name="info" size={18} className="text-amber-700 dark:text-amber-400 mt-0.5" />
+                <MaterialIcon name="info" size={16} className="text-amber-600 dark:text-amber-400 mt-0.5" />
                 <div className="text-sm text-amber-800 dark:text-amber-200">
                   <p className="font-medium">No local Desktop credentials found</p>
                   <p className="text-xs mt-0.5 opacity-80">
@@ -337,20 +337,20 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
 
         {/* Cluster selection sub-modal */}
         {showClusterModal && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 lg-scrim fade-in">
-            <div role="dialog" aria-modal="true" aria-label="Select account cluster" tabIndex={-1} className="relative w-full max-w-sm lg-glass-strong rounded-[28px] p-5 flex flex-col gap-3.5 lg-materialize">
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+            <div role="dialog" aria-modal="true" aria-label="Select account cluster" tabIndex={-1} className="relative w-full max-w-sm bg-surface border border-border-subtle rounded-[14px] shadow-2xl p-5 flex flex-col gap-3.5 animate-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <MaterialIcon name="public" size={18} className="text-primary" />
+                  <MaterialIcon name="public" size={16} className="text-primary" />
                   <h3 className="text-sm font-semibold">Select account cluster</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowClusterModal(false)}
                   aria-label="Close cluster selection"
-                  className="text-text-muted hover:text-text-primary p-2 rounded-full transition-colors cursor-pointer"
+                  className="text-text-muted hover:text-text-primary p-1 rounded-md transition-colors cursor-pointer"
                 >
-                  <MaterialIcon name="close" size={18} />
+                  <MaterialIcon name="close" size={16} />
                 </button>
               </div>
 

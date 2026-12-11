@@ -1,6 +1,7 @@
 "use client";
 
-import MaterialIcon from "@/shared/components/MaterialIcon";
+import MaterialIcon from "./MaterialIcon";
+
 import { useTheme } from "@/shared/hooks/useTheme";
 import { cn } from "@/shared/utils/cn";
 
@@ -9,15 +10,17 @@ export default function ThemeToggle({ className, variant = "default" }) {
 
   const variants = {
     default: cn(
-      "flex items-center justify-center size-8 rounded-full",
+      "flex items-center justify-center size-10 rounded-full",
       "text-text-muted hover:text-text-main",
-      "hover:bg-white/45 dark:hover:bg-white/8 transition-colors"
+      "hover:bg-surface-2 transition-colors"
     ),
     card: cn(
       "flex items-center justify-center size-11 rounded-full",
-      "lg-glass lg-interactive",
-      "text-text-muted hover:text-brand-600",
-      "group"
+      "bg-surface/60 hover:bg-surface",
+      "border border-border",
+      "backdrop-blur-md shadow-sm hover:shadow-[var(--shadow-warm)]",
+      "text-text-muted hover:text-brand-500",
+      "transition-all group"
     ),
   };
 

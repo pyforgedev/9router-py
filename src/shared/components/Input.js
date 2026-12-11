@@ -49,7 +49,7 @@ export default function Input({
       <div className="relative">
         {icon && (
           <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-text-muted">
-            <MaterialIcon name={icon} size={20} />
+            <MaterialIcon name={icon} size={20} className="text-[20px]" />
           </div>
         )}
         <input
@@ -67,10 +67,10 @@ export default function Input({
           aria-describedby={describedBy}
           aria-errormessage={error ? errorId : undefined}
           className={cn(
-            "w-full py-2.5 px-3.5 text-sm text-text-main rounded-[14px] lg-inset",
-            "placeholder-text-muted/70",
-            "focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/40 focus:bg-white/55 dark:focus:bg-white/8",
-            "transition-all duration-200 ease-out disabled:opacity-50 disabled:cursor-not-allowed",
+            "w-full py-2.5 px-3 text-sm text-text-main bg-surface-2 rounded-[10px]",
+            "border border-transparent placeholder-text-muted/70",
+            "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/40",
+            "transition-all duration-150 ease-out disabled:opacity-50 disabled:cursor-not-allowed",
             // iOS zoom fix
             "text-[16px] sm:text-sm",
             icon && "pl-10",
@@ -96,7 +96,7 @@ export default function Input({
       </div>
       {error && (
         <p id={errorId} role="alert" className="text-xs text-red-500 flex items-center gap-1">
-          <MaterialIcon name="error" size={14} aria-hidden="true" />
+          <MaterialIcon name="error" size={14} className="text-[14px]" />
           {error}
         </p>
       )}

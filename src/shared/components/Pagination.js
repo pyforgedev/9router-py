@@ -61,7 +61,7 @@ export default function Pagination({
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               className={cn(
-                "h-9 px-3 rounded-full lg-inset",
+                "h-9 rounded-lg border border-black/10 dark:border-white/10 bg-surface",
                 "text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20",
                 "cursor-pointer"
               )}
@@ -86,7 +86,7 @@ export default function Pagination({
               disabled={currentPage === 1}
               className="w-9 px-0"
             >
-              <MaterialIcon name="chevron_left" size={18} aria-hidden="true" />
+              <MaterialIcon name="chevron_left" size={18} className="text-[18px]" />
             </Button>
 
             {pageNumbers[0] > 1 && (
@@ -145,7 +145,7 @@ export default function Pagination({
               disabled={currentPage === totalPages}
               className="w-9 px-0"
             >
-              <MaterialIcon name="chevron_right" size={18} />
+              <MaterialIcon name="chevron_right" size={18} className="text-[18px]" />
             </Button>
           </div>
         )}

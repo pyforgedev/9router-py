@@ -50,10 +50,10 @@ export default function Select({
           aria-describedby={describedBy}
           aria-errormessage={error ? errorId : undefined}
           className={cn(
-            "w-full py-2.5 px-3.5 pr-10 text-sm text-text-main",
-            "lg-inset rounded-[14px] appearance-none",
-            "focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/40 focus:bg-white/55 dark:focus:bg-white/8",
-            "transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
+            "w-full py-2.5 px-3 pr-10 text-sm text-text-main",
+            "bg-surface-2 border border-transparent rounded-[10px] appearance-none",
+            "focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500/40",
+            "transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed",
             "text-[16px] sm:text-sm",
             error && "ring-1 ring-red-500 focus:ring-2 focus:ring-red-500/40 border-red-500/40",
             selectClassName
@@ -68,10 +68,13 @@ export default function Select({
             </option>
           ))}
         </select>
+        <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-text-muted">
+          <MaterialIcon name="expand_more" size={20} className="text-[20px]" />
+        </div>
       </div>
       {error && (
         <p id={errorId} role="alert" className="text-xs text-red-500 flex items-center gap-1">
-          <MaterialIcon name="error" size={14} aria-hidden="true" />
+          <MaterialIcon name="error" size={14} className="text-[14px]" />
           {error}
         </p>
       )}

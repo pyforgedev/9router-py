@@ -642,6 +642,9 @@ export default function ProxyPoolsPage() {
               size="sm"
               variant="secondary"
               icon="rocket_launch"
+              aria-expanded={showRelayMenu}
+              aria-haspopup="menu"
+              aria-controls="relay-menu"
               onClick={() => setShowRelayMenu(!showRelayMenu)}
             >
               Deploy Relay
@@ -649,8 +652,10 @@ export default function ProxyPoolsPage() {
             </Button>
 
             {showRelayMenu && (
-              <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-xl border border-black/10 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 sm:left-auto sm:right-0">
+              <div id="relay-menu" role="menu" aria-label="Deploy relay" className="absolute left-0 top-full z-50 mt-1 w-48 rounded-xl border border-black/10 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-zinc-900 sm:left-auto sm:right-0">
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     openCloudflareModal();
                     setShowRelayMenu(false);
@@ -661,6 +666,8 @@ export default function ProxyPoolsPage() {
                   Cloudflare Relay
                 </button>
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     openVercelModal();
                     setShowRelayMenu(false);
@@ -671,6 +678,8 @@ export default function ProxyPoolsPage() {
                   Vercel Relay
                 </button>
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     openDenoModal();
                     setShowRelayMenu(false);
@@ -681,6 +690,8 @@ export default function ProxyPoolsPage() {
                   Deno Relay
                 </button>
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     openNetlifyModal();
                     setShowRelayMenu(false);
@@ -875,8 +886,9 @@ export default function ProxyPoolsPage() {
       >
         <div className="flex flex-col gap-4">
           <div>
-            <label className="text-sm font-medium text-text-main mb-1 block">Paste Proxy List (One per line)</label>
+            <label htmlFor="batch-proxy-text" className="text-sm font-medium text-text-main mb-1 block">Paste Proxy List (One per line)</label>
             <textarea
+              id="batch-proxy-text"
               value={batchImportText}
               onChange={(e) => setBatchImportText(e.target.value)}
               placeholder={"http://user:pass@127.0.0.1:7897\n127.0.0.1:7897:user:pass"}

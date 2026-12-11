@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import Modal from "./Modal";
 import Button from "./Button";
 import Badge from "./Badge";
+import { translate } from "@/i18n/runtime";
 
 const QUICK_THRESHOLDS = [60, 70, 75, 80, 85, 90];
 
@@ -75,7 +76,7 @@ export default function SmartPolicyModal({
     {
       id: "custom",
       title: "Custom Threshold",
-      badge: `Adaptive ≥${threshold}%`,
+      badge: `${translate("Adaptive")} ≥${threshold}%`,
       badgeVariant: "default",
       icon: "tune",
       desc: "Configure your own confidence threshold required to trigger a model switch.",
@@ -86,7 +87,7 @@ export default function SmartPolicyModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Router Policy — ${comboName || "Combo"}`}
+      title={`${translate("Router Policy")} — ${comboName || translate("Combo")}`}
       size="lg"
     >
       <div className="flex flex-col gap-4">
@@ -100,7 +101,16 @@ export default function SmartPolicyModal({
             return (
               <div
                 key={p.id}
+                role="radio"
+                aria-checked={isSelected}
+                tabIndex={0}
                 onClick={() => setSelectedPolicy(p.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setSelectedPolicy(p.id);
+                  }
+                }}
                 className={`relative flex flex-col rounded-xl border p-3 cursor-pointer transition-all ${
                   isSelected
                     ? "border-primary bg-primary/[0.04] shadow-sm"
@@ -152,6 +162,7 @@ export default function SmartPolicyModal({
 
                     <input
                       type="range"
+                      aria-label="Switch confidence threshold"
                       min="50"
                       max="95"
                       step="1"

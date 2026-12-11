@@ -10,6 +10,7 @@ import HeaderMenu from "@/shared/components/HeaderMenu";
 import HeaderLanguage from "@/shared/components/HeaderLanguage";
 import ThemeToggle from "@/shared/components/ThemeToggle";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
+import { useHeaderFilterStore } from "@/store/headerFilterStore";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
@@ -313,12 +314,42 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
             </span>
           </div>
         )}
+        <HeaderFilter />
         <HeaderSearch />
         <ThemeToggle />
         <HeaderLanguage />
         <HeaderMenu onLogout={handleLogout} />
       </div>
     </header>
+  );
+}
+
+// Provider status filter — upstream v0.6.1 moved it out of the providers page and into the
+// header; the page publishes its options through the store. Rendered here with the fork's
+// inset (border + surface) so it sits with the rest of the header controls.
+function HeaderFilter() {
+  const visible = useHeaderFilterStore((s) => s.visible);
+  const options = useHeaderFilterStore((s) => s.options);
+  const value = useHeaderFilterStore((s) => s.value);
+  const setValue = useHeaderFilterStore((s) => s.setValue);
+
+  if (!visible) return null;
+
+  return (
+    <div className="relative w-[120px] sm:w-[140px]">
+      <select
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-label="Filter"
+        className="w-full h-9 pl-3 pr-8 rounded-full border border-border bg-surface/70 appearance-none text-sm text-text-main cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/40 transition-all"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 

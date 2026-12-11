@@ -1,6 +1,7 @@
 "use client";
 
 import MaterialIcon from "@/shared/components/MaterialIcon";
+import { useId } from "react";
 import { cn } from "@/shared/utils/cn";
 
 export default function Select({
@@ -17,19 +18,37 @@ export default function Select({
   selectClassName,
   ...props
 }) {
+  const generatedId = useId();
+  const { id: providedId, ...selectProps } = props;
+  const selectId = providedId || generatedId;
+  const errorId = `${selectId}-error`;
+  const hintId = `${selectId}-hint`;
+  const describedBy = [
+    error ? errorId : null,
+    hint && !error ? hintId : null,
+    selectProps["aria-describedby"],
+  ].filter(Boolean).join(" ") || undefined;
+
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {label && (
-        <label className="text-sm font-medium text-text-main">
+        <label htmlFor={selectId} className="text-sm font-medium text-text-main">
           {label}
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
       )}
       <div className="relative">
         <select
+          {...selectProps}
+          id={selectId}
           value={value}
           onChange={onChange}
           disabled={disabled}
+          required={required}
+          aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          aria-errormessage={error ? errorId : undefined}
           className={cn(
             "w-full py-2.5 px-3 pr-10 text-sm text-text-main",
             "bg-surface-2 border border-transparent rounded-[10px] appearance-none",
@@ -39,7 +58,6 @@ export default function Select({
             error && "ring-1 ring-red-500 focus:ring-2 focus:ring-red-500/40 border-red-500/40",
             selectClassName
           )}
-          {...props}
         >
           <option value="" disabled>
             {placeholder}
@@ -55,13 +73,13 @@ export default function Select({
         </div>
       </div>
       {error && (
-        <p className="text-xs text-red-500 flex items-center gap-1">
+        <p id={errorId} role="alert" className="text-xs text-red-500 flex items-center gap-1">
           <MaterialIcon name="error" size={14} className="text-[14px]" />
           {error}
         </p>
       )}
       {hint && !error && (
-        <p className="text-xs text-text-muted">{hint}</p>
+        <p id={hintId} className="text-xs text-text-muted">{hint}</p>
       )}
     </div>
   );

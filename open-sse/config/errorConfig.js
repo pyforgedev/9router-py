@@ -68,8 +68,6 @@ export const ERROR_RULES = [
   { text: "no credentials",           cooldownMs: COOLDOWN.long },
   { text: "request not allowed",      cooldownMs: COOLDOWN.short },
   { text: "improperly formed request", cooldownMs: COOLDOWN.long },
-
-
   // --- Dead credential: the key will not start working again on its own ---
   // Text rules sit above the status rules so a 403 carrying "quota" or "suspended"
   // is read for what it says instead of falling into the generic 403 cooldown.
@@ -105,7 +103,6 @@ export const ERROR_RULES = [
   // "quota exceeded" never matched "You exceeded your current quota", so a quota error
   // inside the all-accounts-locked 503 envelope only got the generic transient cooldown.
   { text: "exceeded your current quota", backoff: true, severity: "demote" },
-
 
   // --- Status-based rules (fallback when text doesn't match) ---
   { status: 401, cooldownMs: COOLDOWN.long, severity: "disable", disableReason: "key revoked" },

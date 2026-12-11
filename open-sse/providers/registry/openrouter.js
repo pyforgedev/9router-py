@@ -35,6 +35,8 @@ export default {
     { id: "nvidia/llama-nemotron-embed-vl-1b-v2:free", name: "NVIDIA Nemotron Embed VL 1B V2 (Free)", kind: "embedding" },
     { id: "fish-audio/s2.1-pro-free:free", name: "Fish Audio S2.1 Pro (Free)", kind: "tts" },
     { id: "heygen/heygen-voice-1-turbo:free", name: "HeyGen Voice 1 Turbo (Free)", kind: "tts" },
+    { id: "elevenlabs/eleven-v4-turbo", name: "Eleven v4 Turbo (via OpenRouter)", kind: "tts" },
+    { id: "fish-audio/drama-3", name: "Fish Audio Drama 3 (via OpenRouter)", kind: "tts" },
     { id: "openai/gpt-4o-mini-tts", name: "GPT-4o Mini TTS", kind: "tts" },
     { id: "openai/tts-1-hd", name: "TTS-1 HD", kind: "tts" },
     { id: "openai/tts-1", name: "TTS-1", kind: "tts" },
@@ -60,7 +62,7 @@ export default {
     authType: "apikey",
     authHeader: "bearer",
     format: "openai",
-    defaultModel: "fish-audio/s2.1-pro-free:free",
+    defaultModel: "openai/gpt-4o-mini-tts",
     headers: {"HTTP-Referer":"https://endpoint-proxy.local","X-Title":"Endpoint Proxy"},
   },
   embeddingConfig: {

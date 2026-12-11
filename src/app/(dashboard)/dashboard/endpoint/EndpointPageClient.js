@@ -21,6 +21,9 @@ import StatusAlert from "./components/StatusAlert";
 import Tooltip from "./components/Tooltip";
 import SecurityWarning from "./components/SecurityWarning";
 import KeyAccessControls from "./components/KeyAccessControls";
+import KeyLimitFields, { limitFormFromKey, limitFormError, limitPayloadFromForm } from "./components/KeyLimitFields";
+import { KeyLimitBadge, KeyLimitMeter } from "./components/KeyLimitStatus";
+import { API_KEY_NAME_MAX_LENGTH, API_KEY_NOTE_MAX_LENGTH } from "@/shared/constants/apiKeys.js";
 
 // Every status probe races a short timeout. A stalled /api/tunnel/status (or a tailscale-check that
 // waits on a CLI) used to leave this page stuck on its first paint; the page now renders from
@@ -36,8 +39,15 @@ export default function APIPageClient({ machineId }) {
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
+  const [newKeyLimits, setNewKeyLimits] = useState(() => limitFormFromKey(null));
+  const [createError, setCreateError] = useState("");
   const [createdKey, setCreatedKey] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
+  const [editKey, setEditKey] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const [editError, setEditError] = useState("");
+  const [editLimits, setEditLimits] = useState(() => limitFormFromKey(null));
 
   const [requireApiKey, setRequireApiKey] = useState(false);
   const [requireLogin, setRequireLogin] = useState(true);
@@ -626,25 +636,36 @@ export default function APIPageClient({ machineId }) {
     }
   };
 
+  const closeAddModal = () => {
+    setShowAddModal(false);
+    setNewKeyName("");
+    setNewKeyLimits(limitFormFromKey(null));
+    setCreateError("");
+  };
+
   const handleCreateKey = async () => {
     if (!newKeyName.trim()) return;
+    const invalid = limitFormError(newKeyLimits);
+    if (invalid) return setCreateError(invalid);
 
     try {
       const res = await fetch("/api/keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: newKeyName }),
+        body: JSON.stringify({ name: newKeyName, ...limitPayloadFromForm(newKeyLimits) }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
         setCreatedKey(data.key);
         await fetchData();
-        setNewKeyName("");
-        setShowAddModal(false);
+        closeAddModal();
+      } else {
+        setCreateError(data.error || "Failed to create key");
       }
     } catch (error) {
       console.log("Error creating key:", error);
+      setCreateError("Failed to create key");
     }
   };
 
@@ -697,6 +718,40 @@ export default function APIPageClient({ machineId }) {
       }
     } catch (error) {
       console.log("Error updating key access:", error);
+    }
+  };
+
+  const handleEditKey = (key) => {
+    setEditKey(key);
+    setEditName(key.name || "");
+    setEditNote(key.note || "");
+    setEditLimits(limitFormFromKey(key));
+    setEditError("");
+  };
+
+  // Save the key's editable metadata (name + free-text note).
+  const handleSaveKeyEdit = async () => {
+    if (!editKey || !editName.trim()) return;
+    const invalid = limitFormError(editLimits);
+    if (invalid) return setEditError(invalid);
+    try {
+      const res = await fetch(`/api/keys/${editKey.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: editName.trim(), note: editNote.trim(), ...limitPayloadFromForm(editLimits) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.key) {
+        // Refetch so the usage meter reflects the new limit's period.
+        await fetchData();
+        setEditKey(null);
+        setEditError("");
+      } else {
+        setEditError(data.error || "Failed to save key");
+      }
+    } catch (error) {
+      console.log("Error updating key:", error);
+      setEditError("Failed to save key");
     }
   };
 
@@ -1127,9 +1182,15 @@ export default function APIPageClient({ machineId }) {
                             Paused
                           </span>
                         )}
+                        <KeyLimitBadge status={key.limitStatus} />
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
-                        <code className="font-mono text-xs text-text-muted">{maskKey(key.key)}</code>
+                        <code className="font-mono text-xs text-text-muted">
+                          {maskKey(key.key)}
+                        </code>
+                        {/* The fork keeps this list copy-only: the key is shown once at creation and
+                            can never be revealed again from the list (tests/unit/api-key-visibility-guidance).
+                            Upstream v0.6.1 added a reveal toggle here; not adopted. */}
                         <button
                           type="button"
                           onClick={() => copy(key.key, key.id)}
@@ -1141,7 +1202,11 @@ export default function APIPageClient({ machineId }) {
                         </button>
                         <span className="text-text-subtle">&bull;</span>
                         <span className="font-mono text-[11px] text-text-muted">Created {formatKeyDate(key.createdAt)}</span>
+                        <KeyLimitMeter status={key.limitStatus} />
                       </div>
+                      {key.note && (
+                        <p className="mt-1 truncate text-xs text-text-muted" title={key.note}>{key.note}</p>
+                      )}
                     </div>
                   </div>
 
@@ -1170,6 +1235,15 @@ export default function APIPageClient({ machineId }) {
                     </div>
 
                     <div className="flex items-center gap-1.5 border-l border-border pl-2.5">
+                      <button
+                        type="button"
+                        onClick={() => handleEditKey(key)}
+                        title={`Edit ${key.name}`}
+                        aria-label={`Edit ${key.name}`}
+                        className="rounded-lg p-1.5 text-text-muted opacity-60 transition-all hover:bg-surface-3 hover:text-text-main group-hover:opacity-100"
+                      >
+                        <Icon name="pencil" size={14} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteKey(key.id)}
@@ -1218,10 +1292,7 @@ export default function APIPageClient({ machineId }) {
       <Modal
         isOpen={showAddModal}
         title="Create API Key"
-        onClose={() => {
-          setShowAddModal(false);
-          setNewKeyName("");
-        }}
+        onClose={closeAddModal}
       >
         <div className="flex flex-col gap-4">
           <Input
@@ -1230,18 +1301,58 @@ export default function APIPageClient({ machineId }) {
             onChange={(e) => setNewKeyName(e.target.value)}
             placeholder="Production Key"
           />
+          <div className="border-t border-black/5 pt-4 dark:border-white/10">
+            <KeyLimitFields idPrefix="new-key" value={newKeyLimits} onChange={(v) => { setNewKeyLimits(v); setCreateError(""); }} />
+          </div>
+          {createError && <p className="text-xs text-red-500">{createError}</p>}
           <div className="flex gap-2">
             <Button onClick={handleCreateKey} fullWidth disabled={!newKeyName.trim()}>
               Create
             </Button>
-            <Button
-              onClick={() => {
-                setShowAddModal(false);
-                setNewKeyName("");
-              }}
-              variant="ghost"
-              fullWidth
-            >
+            <Button onClick={closeAddModal} variant="ghost" fullWidth>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Edit Key Modal */}
+      <Modal
+        isOpen={!!editKey}
+        title="Edit API Key"
+        onClose={() => setEditKey(null)}
+      >
+        <div className="flex flex-col gap-4">
+          <Input
+            label="Key Name"
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
+            placeholder="Production Key"
+            maxLength={API_KEY_NAME_MAX_LENGTH}
+            required
+          />
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="key-note" className="text-sm font-medium text-text-main">Note</label>
+            <textarea
+              id="key-note"
+              rows={3}
+              value={editNote}
+              onChange={(e) => setEditNote(e.target.value)}
+              placeholder="What is this key used for?"
+              maxLength={API_KEY_NOTE_MAX_LENGTH}
+              className="w-full resize-y rounded-[14px] lg-inset px-3.5 py-2.5 text-sm text-text-main placeholder-text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/40 transition-all duration-200 ease-out"
+            />
+            <p className="text-xs text-text-muted">{editNote.length}/{API_KEY_NOTE_MAX_LENGTH}</p>
+          </div>
+          <div className="border-t border-black/5 pt-4 dark:border-white/10">
+            <KeyLimitFields idPrefix="edit-key" value={editLimits} onChange={(v) => { setEditLimits(v); setEditError(""); }} />
+          </div>
+          {editError && <p className="text-xs text-red-500">{editError}</p>}
+          <div className="flex gap-2">
+            <Button onClick={handleSaveKeyEdit} fullWidth disabled={!editName.trim()}>
+              Save
+            </Button>
+            <Button onClick={() => setEditKey(null)} variant="ghost" fullWidth>
               Cancel
             </Button>
           </div>

@@ -24,6 +24,7 @@ import { useNotificationStore } from "@/store/notificationStore";
 import Icon from "@/shared/components/Icon";
 import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useProviderPrefsStore } from "@/store/providerPrefsStore";
+import { useHeaderFilterStore } from "@/store/headerFilterStore";
 import ModelAvailabilityBadge from "./components/ModelAvailabilityBadge";
 import ProviderPrefsControls, { PinIcon } from "@/shared/components/ProviderPrefsControls";
 import CompatibleNodeModal from "./components/CompatibleNodeModal";
@@ -83,7 +84,9 @@ export default function ProvidersPage() {
     useState(false);
   const [testingMode, setTestingMode] = useState(null);
   const [testResults, setTestResults] = useState(null);
-  const [statusFilter, setStatusFilter] = useState("all");
+  const statusFilter = useHeaderFilterStore((s) => s.value) || "all";
+  const registerFilter = useHeaderFilterStore((s) => s.register);
+  const unregisterFilter = useHeaderFilterStore((s) => s.unregister);
   // Pinned / hidden provider cards live in a zustand store backed by
   // GET/PUT /api/providers/prefs, so they survive a refresh.
   const pinnedIds = useProviderPrefsStore((s) => s.pinned);
@@ -99,6 +102,13 @@ export default function ProvidersPage() {
   useEffect(() => {
     loadPrefs();
   }, [loadPrefs]);
+
+  // Provider status filter moved into the page header: register the options
+  // with the header filter store and read the selected value from it.
+  useEffect(() => {
+    registerFilter(STATUS_FILTER_OPTIONS, "all");
+    return () => unregisterFilter();
+  }, [registerFilter, unregisterFilter]);
 
   // Hidden cards disappear unless "show hidden" is on. Pinned cards are lifted
   // out of their section entirely and rendered once in the "Pinned Providers"
@@ -568,20 +578,6 @@ export default function ProvidersPage() {
           <span className="size-1.5 rounded-full bg-green-500" />
           {activeProviderCount} Active
         </span>
-        <div className="ml-auto flex items-center gap-2">
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-8 rounded-lg border border-black/10 bg-black/[0.02] px-2 text-xs text-text-primary outline-none transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
-          aria-label="Filter providers by connection status"
-        >
-          {STATUS_FILTER_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        </div>
       </div>
 
       {!hasAnyResult && (

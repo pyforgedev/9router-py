@@ -41,8 +41,12 @@ export default function Navigation() {
           >
             Get Started
           </button>
-          <button 
+          <button
+            type="button"
             className="md:hidden text-white"
+            aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="landing-mobile-menu"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
             <MaterialIcon name={mobileMenuOpen ? "close" : "menu"} size={16} />
@@ -52,7 +56,7 @@ export default function Navigation() {
 
       {/* Mobile menu dropdown */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-[#3a2f27] bg-[#181411]/95 backdrop-blur-md">
+        <div id="landing-mobile-menu" className="md:hidden border-t border-[#3a2f27] bg-[#181411]/95 backdrop-blur-md">
           <div className="flex flex-col gap-4 p-6">
             <a className="text-gray-300 hover:text-white text-sm font-medium transition-colors" href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
             <a className="text-gray-300 hover:text-white text-sm font-medium transition-colors" href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How it Works</a>

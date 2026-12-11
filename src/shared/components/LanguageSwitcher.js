@@ -7,6 +7,7 @@ import { LOCALES } from "@/i18n/config";
 import { getPreferredLocale, savePreferredLocale } from "@/i18n/preference";
 import { reloadTranslations } from "@/i18n/runtime";
 import LocaleFlag from "./LocaleFlag";
+import { useDialogBehavior } from "./Modal";
 
 // Locale display names and flags - will be translated by runtime i18n
 const getLocaleInfo = (locale) => {
@@ -66,9 +67,15 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
     }
   };
 
+  useDialogBehavior({ isOpen, onClose: () => setIsOpen(false), panelRef: modalRef });
+
   useEffect(() => {
     setLocale(getPreferredLocale());
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   // Close modal when clicking outside
   useEffect(() => {
@@ -106,10 +113,14 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
       {/* Trigger button */}
       {!hideTrigger && (
         <button
+          type="button"
           onClick={() => setIsOpen(!isOpen)}
           disabled={isPending}
           className="flex items-center gap-2 px-3 py-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface/60 transition-colors"
           title="Language"
+          aria-label="Change language"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
           data-i18n-skip="true"
         >
           <MaterialIcon name="language" size={20} className="text-[20px]" />
@@ -130,12 +141,17 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
           {/* Modal content */}
           <div
             ref={modalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Select Language"
+            tabIndex={-1}
             className="relative w-full bg-surface border border-black/10 dark:border-white/10 rounded-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 max-w-2xl flex flex-col max-h-[80vh]"
           >
             {/* Modal header */}
             <div className="flex items-center justify-between p-3 border-b border-black/5 dark:border-white/5">
               <h2 className="text-lg font-semibold text-text-main">Select Language</h2>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 className="p-1.5 rounded-lg text-text-muted hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                 aria-label="Close"
@@ -153,6 +169,8 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
                   return (
                     <button
                       key={item}
+                      type="button"
+                      aria-pressed={active}
                       onClick={() => handleSetLocale(item)}
                       disabled={isPending}
                       className={`flex flex-col items-center justify-start gap-1 px-2 py-3 rounded-lg text-xs font-medium transition-colors w-full ${

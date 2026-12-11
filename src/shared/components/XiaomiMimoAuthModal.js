@@ -338,7 +338,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
         {/* Cluster selection sub-modal */}
         {showClusterModal && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-            <div className="relative w-full max-w-sm bg-surface border border-border-subtle rounded-[14px] shadow-2xl p-5 flex flex-col gap-3.5 animate-in zoom-in-95 duration-150">
+            <div role="dialog" aria-modal="true" aria-label="Select account cluster" tabIndex={-1} className="relative w-full max-w-sm bg-surface border border-border-subtle rounded-[14px] shadow-2xl p-5 flex flex-col gap-3.5 animate-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <MaterialIcon name="public" size={16} className="text-primary" />
@@ -347,6 +347,7 @@ export default function XiaomiMimoAuthModal({ isOpen, onSuccess, onClose }) {
                 <button
                   type="button"
                   onClick={() => setShowClusterModal(false)}
+                  aria-label="Close cluster selection"
                   className="text-text-muted hover:text-text-primary p-1 rounded-md transition-colors cursor-pointer"
                 >
                   <MaterialIcon name="close" size={16} />

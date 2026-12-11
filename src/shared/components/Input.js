@@ -1,6 +1,7 @@
 "use client";
 
 import MaterialIcon from "@/shared/components/MaterialIcon";
+import { useId, useRef } from "react";
 import { cn } from "@/shared/utils/cn";
 
 export default function Input({
@@ -18,10 +19,29 @@ export default function Input({
   inputClassName,
   ...props
 }) {
+  const generatedId = useId();
+  const inputRef = useRef(null);
+  const { id: providedId, ...inputProps } = props;
+  const inputId = providedId || generatedId;
+  const errorId = `${inputId}-error`;
+  const hintId = `${inputId}-hint`;
+  const describedBy = [
+    error ? errorId : null,
+    hint && !error ? hintId : null,
+    inputProps["aria-describedby"],
+  ].filter(Boolean).join(" ") || undefined;
+  const canClear =
+    !disabled &&
+    !inputProps.readOnly &&
+    typeof onChange === "function" &&
+    value !== undefined &&
+    value !== null &&
+    String(value).length > 0;
+
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {label && (
-        <label htmlFor={props.id} className="text-sm font-medium text-text-main">
+        <label htmlFor={inputId} className="text-sm font-medium text-text-main">
           {label}
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
@@ -33,11 +53,19 @@ export default function Input({
           </div>
         )}
         <input
+          {...inputProps}
+          ref={inputRef}
+          id={inputId}
           type={type}
           placeholder={placeholder}
           value={value}
           onChange={onChange}
           disabled={disabled}
+          required={required}
+          aria-required={required || undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          aria-errormessage={error ? errorId : undefined}
           className={cn(
             "w-full py-2.5 px-3 text-sm text-text-main bg-surface-2 rounded-[10px]",
             "border border-transparent placeholder-text-muted/70",
@@ -46,20 +74,34 @@ export default function Input({
             // iOS zoom fix
             "text-[16px] sm:text-sm",
             icon && "pl-10",
+            canClear && "pr-10",
             error && "ring-1 ring-red-500 focus:ring-2 focus:ring-red-500/40 border-red-500/40",
             inputClassName
           )}
-          {...props}
         />
+        {canClear && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Clear"
+            onClick={() => {
+              onChange({ target: { value: "" } });
+              inputRef.current?.focus();
+            }}
+            className="absolute inset-y-0 right-0 flex items-center pr-3 text-text-muted transition-colors hover:text-text-main"
+          >
+            <MaterialIcon name="close" size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {error && (
-        <p className="text-xs text-red-500 flex items-center gap-1">
+        <p id={errorId} role="alert" className="text-xs text-red-500 flex items-center gap-1">
           <MaterialIcon name="error" size={14} className="text-[14px]" />
           {error}
         </p>
       )}
       {hint && !error && (
-        <p className="text-xs text-text-muted">{hint}</p>
+        <p id={hintId} className="text-xs text-text-muted">{hint}</p>
       )}
     </div>
   );

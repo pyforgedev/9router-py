@@ -11,6 +11,7 @@ import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useModelCaps } from "@/shared/hooks/useModelCaps";
 import { aggregateComboCapabilities } from "open-sse/providers/capabilities.js";
 import { resolveProviderId, AI_PROVIDERS } from "@/shared/constants/providers";
+import { translate } from "@/i18n/runtime";
 
 // Validate combo name: only a-z, A-Z, 0-9, -, _
 const VALID_NAME_REGEX = /^[a-zA-Z0-9_.\-]+$/;
@@ -104,7 +105,7 @@ function getPolicyBadgeLabel(strategy = {}) {
   if (policy === "custom") {
     const raw = strategy.confidenceThreshold;
     const pct = Math.round((raw || 0.8) * (raw && raw <= 1 ? 100 : 1));
-    return `Custom (≥${pct || 80}%)`;
+    return `${translate("Custom")} (≥${pct || 80}%)`;
   }
   return "Smart (≥80%)";
 }
@@ -355,7 +356,7 @@ export default function CombosPage() {
         setShowCreateModal(false);
       } else {
         const err = await res.json();
-        alert(err.error || "Failed to create combo");
+        alert(err.error || translate("Failed to create combo"));
       }
     } catch (error) {
       console.log("Error creating combo:", error);
@@ -374,7 +375,7 @@ export default function CombosPage() {
         setEditingCombo(null);
       } else {
         const err = await res.json();
-        alert(err.error || "Failed to update combo");
+        alert(err.error || translate("Failed to update combo"));
       }
     } catch (error) {
       console.log("Error updating combo:", error);
@@ -400,7 +401,7 @@ export default function CombosPage() {
     const combo = combos.find((c) => c.id === id);
     setConfirmState({
       title: "Delete Combo",
-      message: combo ? `Delete combo "${combo.name}"?` : "Delete this combo?",
+      message: combo ? `${translate("Delete combo")} "${combo.name}"?` : translate("Delete this combo?"),
       onConfirm: async () => {
         setConfirmState((prev) => prev ? { ...prev, loading: true } : null);
         try {
@@ -426,7 +427,7 @@ export default function CombosPage() {
     const count = selectedCombos.length;
     setConfirmState({
       title: "Delete Selected Combos",
-      message: `Delete ${count} selected combo${count === 1 ? "" : "s"}? This cannot be undone.`,
+      message: `${translate("Delete")} ${count} ${translate(count === 1 ? "selected combo" : "selected combos")}? ${translate("This cannot be undone.")}`,
       confirmText: "Delete",
       variant: "danger",
       onConfirm: async () => {
@@ -443,10 +444,10 @@ export default function CombosPage() {
           setCombos((prev) => prev.filter((c) => !ids.includes(c.id)));
           clearSelection();
           setConfirmState(null);
-          if (failed > 0) alert(`Deleted with ${failed} failure${failed === 1 ? "" : "s"}.`);
+          if (failed > 0) alert(`${translate("Deleted with")} ${failed} ${translate(failed === 1 ? "failure" : "failures")}.`);
         } catch (error) {
           console.log("Error bulk deleting combos:", error);
-          alert("Failed to delete selected combos");
+          alert(translate("Failed to delete selected combos"));
           setConfirmState((prev) => prev ? { ...prev, loading: false } : null);
         } finally {
           setBulkBusy(false);
@@ -492,7 +493,7 @@ export default function CombosPage() {
       await persistComboStrategies(updated);
     } catch (error) {
       console.log("Error bulk updating combo strategy:", error);
-      alert("Failed to update strategy for selected combos");
+      alert(translate("Failed to update strategy for selected combos"));
     } finally {
       setBulkBusy(false);
     }
@@ -583,7 +584,7 @@ export default function CombosPage() {
                   className="h-3.5 w-3.5 rounded border-gray-300 text-brand-500 focus:ring-brand-500"
                 />
                 <span>
-                  {someSelected ? `${selectedIds.length} selected` : `Select all (${filteredCombos.length})`}
+                  {someSelected ? `${selectedIds.length} ${translate("selected")}` : `${translate("Select all")} (${filteredCombos.length})`}
                 </span>
               </label>
 
@@ -611,7 +612,7 @@ export default function CombosPage() {
                     onClick={handleBulkDelete}
                     className="whitespace-nowrap"
                   >
-                    Delete
+                    {translate("Delete")}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={clearSelection} disabled={bulkBusy}>
                     Clear
@@ -662,11 +663,11 @@ export default function CombosPage() {
                   <Card>
                     <div className="py-10 text-center">
                       <p className="mb-1 font-medium text-text-main">
-                        {normalizedQuery ? `No combos match “${searchQuery.trim()}”` : "No combos use this strategy"}
+                        {normalizedQuery ? `${translate("No combos match")} “${searchQuery.trim()}”` : "No combos use this strategy"}
                       </p>
                       <p className="mb-4 text-sm text-text-muted">
                         {normalizedQuery
-                          ? `Try a shorter query, or clear the search to see all ${combos.length} combos.`
+                          ? `${translate("Try a shorter query, or clear the search to see all")} ${combos.length} ${translate("combos.")}`
                           : `Clear the strategy filter to see all ${combos.length} combos.`}
                       </p>
                       <Button
@@ -864,7 +865,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
               onChange={onToggleSelect}
               onClick={(e) => e.stopPropagation()}
               className="h-4 w-4 rounded border-gray-300 text-brand-500 focus:ring-brand-500"
-              aria-label={`Select ${combo.name}`}
+              aria-label={`${translate("Select")} ${combo.name}`}
             />
           </label>
           <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl border border-brand-500/25 bg-brand-500/10 text-brand-600 dark:text-brand-400">
@@ -969,7 +970,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                       onClick={() => setExpanded(true)}
                       className="rounded-lg border border-brand-500/25 bg-brand-500/10 px-2 py-1 font-mono text-[11px] font-medium text-brand-600 transition-colors hover:bg-brand-500/20 dark:text-brand-400"
                     >
-                      +{hiddenCount} more
+                      +{hiddenCount} {translate("more")}
                     </button>
                   )}
                   {hiddenCount === 0 && expanded && combo.models.length > 3 && (
@@ -995,7 +996,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                   title="Pick the model that fuses panel answers"
                 >
                   <MaterialIcon name="gavel" size={13} />
-                  <span className="truncate">{judge || `Auto — ${combo.models[0] || "first model"}`}</span>
+                  <span className="truncate">{judge || `${translate("Auto")} — ${combo.models[0] || translate("first model")}`}</span>
                 </button>
                 {judge && (
                   <button
@@ -1021,7 +1022,7 @@ function ComboCard({ combo, getCaps, comboByName = {}, activeProviders = [], cop
                     title="Pick the System One model that decides model routing"
                   >
                     <MaterialIcon name="psychology" size={13} />
-                    <span className="truncate">{routerModel || "Auto — oc/jev-1.13-free"}</span>
+                    <span className="truncate">{routerModel || `${translate("Auto")} — oc/jev-1.13-free`}</span>
                   </button>
                   {routerStatus.ready ? (
                     <Badge variant="success" size="sm" dot>{routerStatus.label}</Badge>
@@ -1253,7 +1254,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
         <Toggle
           checked={enabled}
           onChange={(v) => patch({ enabled: v })}
-          aria-label={`Enable ${cap.label} adapter`}
+          aria-label={`${translate("Enable")} ${cap.label} ${translate("adapter")}`}
         />
       </div>
 
@@ -1348,7 +1349,7 @@ function CapacityAdapterCap({ cap, entry, onChange, activeProviders, getCaps }) 
           size="sm"
           onClick={() => setShowModelSelect(true)}
           disabled={!enabled}
-          title={`Add ${cap.label} model`}
+          title={`${translate("Add")} ${cap.label} ${translate("model")}`}
         >
           Add Model
         </Button>

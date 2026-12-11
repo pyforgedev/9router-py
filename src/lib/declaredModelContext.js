@@ -38,7 +38,12 @@ export async function getDeclaredContextWindows(providerId, connection) {
   const map = new Map();
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    // A provider that stalls must not hold up /v1/models: the declared pair only refines what
+    // the static tables already answer, so the budget is short. It was 5s, which also ate a
+    // whole test budget under suite load (custom-model-declared-caps timed out at exactly
+    // 5000ms when the mocked provider never answered).
+    const timeoutMs = Number(process.env.DECLARED_LIMITS_TIMEOUT_MS || 1500);
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
     const response = await fetch(url, {
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       cache: "no-store",
@@ -58,5 +63,8 @@ export async function getDeclaredContextWindows(providerId, connection) {
     // Provider unreachable: keep whatever the static tables know.
   }
   if (map.size > 0) declaredContextCache.set(providerId, { map, expiresAt: Date.now() + DECLARED_CONTEXT_TTL_MS });
+  // An empty answer (unreachable, 401, or a catalogue with no limits) is cached briefly so the
+  // next request does not pay the timeout again; a real answer waits the full TTL.
+  else declaredContextCache.set(providerId, { map, expiresAt: Date.now() + 60_000 });
   return map;
 }

@@ -167,8 +167,16 @@ export default function UsageTable({
               {columns.map((col) => (
                 <th
                   key={col.field}
+                  aria-sort={sortBy === col.field ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}
+                  tabIndex={0}
                   className={`px-6 py-3 cursor-pointer hover:bg-bg-subtle/50 ${col.align === "right" ? "text-right" : ""}`}
                   onClick={() => onToggleSort(tableType, col.field)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onToggleSort(tableType, col.field);
+                    }
+                  }}
                 >
                   {col.label}{" "}
                   <SortIcon field={col.field} currentSort={sortBy} currentOrder={sortOrder} />
@@ -177,8 +185,16 @@ export default function UsageTable({
               {valueColumns.map((col) => (
                 <th
                   key={col.field}
+                  aria-sort={sortBy === col.field ? (sortOrder === "asc" ? "ascending" : "descending") : "none"}
+                  tabIndex={0}
                   className="px-6 py-3 text-right cursor-pointer hover:bg-bg-subtle/50"
                   onClick={() => onToggleSort(tableType, col.field)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onToggleSort(tableType, col.field);
+                    }
+                  }}
                 >
                   {col.label}{" "}
                   <SortIcon field={col.field} currentSort={sortBy} currentOrder={sortOrder} />
@@ -192,7 +208,15 @@ export default function UsageTable({
                 {/* Group summary row */}
                 <tr
                   className="group-summary cursor-pointer hover:bg-bg-subtle/50 transition-colors"
+                  tabIndex={0}
+                  aria-expanded={expanded.has(group.groupKey)}
                   onClick={() => toggleGroup(group.groupKey)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      toggleGroup(group.groupKey);
+                    }
+                  }}
                 >
                   <td className="px-6 py-3">
                     <div className="flex items-center gap-2">

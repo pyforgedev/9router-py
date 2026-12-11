@@ -7,6 +7,7 @@ export default function Toggle({
   onChange,
   label,
   description,
+  title,
   disabled = false,
   size = "md",
   className,
@@ -34,6 +35,8 @@ export default function Toggle({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label || title || description || "Toggle"}
+        title={title}
         disabled={disabled}
         onClick={handleClick}
         className={cn(

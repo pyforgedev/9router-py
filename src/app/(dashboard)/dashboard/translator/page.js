@@ -4,6 +4,7 @@ import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState } from "react";
 import { Card, Button } from "@/shared/components";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { useTheme } from "@/shared/hooks/useTheme";
 import dynamic from "next/dynamic";
 import { MONACO_VS_PATH } from "@/shared/constants/monaco";
 
@@ -36,6 +37,7 @@ const EDITOR_OPTIONS = {
 };
 
 export default function TranslatorPage() {
+  const { isDark } = useTheme();
   const [contents, setContents] = useState({});
   const [expanded, setExpanded] = useState({ 1: true });
   const [loading, setLoading] = useState({});
@@ -247,7 +249,7 @@ export default function TranslatorPage() {
             <div className="p-4 space-y-3">
               {/* Step header */}
               <div className="flex items-center justify-between">
-                <button onClick={() => toggle(step.id)} className="flex items-center gap-2 flex-1 text-left group">
+                <button type="button" aria-expanded={isExpanded} onClick={() => toggle(step.id)} className="flex items-center gap-2 flex-1 text-left group">
                   <MaterialIcon name={isExpanded ? "expand_more" : "chevron_right"} size={20} className="text-[20px] text-text-muted group-hover:text-primary transition-colors" />
                   <span className="text-xs font-mono text-text-muted/60 w-4">{step.id}</span>
                   <h3 className="text-sm font-semibold text-text-main">{step.label}</h3>
@@ -256,7 +258,7 @@ export default function TranslatorPage() {
                 </button>
                 {!isExpanded && (
                   <div className="flex gap-1 shrink-0">
-                    <Button size="sm" variant="ghost" icon="folder_open" loading={loading[`load-${step.id}`]} onClick={() => handleLoad(step.id)} />
+                    <Button size="sm" variant="ghost" icon="folder_open" aria-label={`Load ${step.label}`} loading={loading[`load-${step.id}`]} onClick={() => handleLoad(step.id)} />
                     {action}
                   </div>
                 )}
@@ -274,7 +276,7 @@ export default function TranslatorPage() {
                         setContent(step.id, v || "");
                         if (step.id === 1) detectMeta(v || "");
                       }}
-                      theme="vs-dark"
+                      theme={isDark ? "vs-dark" : "vs"}
                       options={EDITOR_OPTIONS}
                     />
                   </div>

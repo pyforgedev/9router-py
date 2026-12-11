@@ -14,11 +14,13 @@ function CopyButton({ value, label = "Copy link" }) {
   const { copied, copy } = useCopyToClipboard(2000);
   return (
     <button
+      type="button"
       onClick={() => copy(value)}
+      aria-label={`${label}: ${value}`}
       className="px-2 py-1 rounded-md bg-primary text-white text-[11px] font-medium hover:bg-primary/90 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
       title={value}
     >
-      <MaterialIcon name={copied ? "check" : "content_copy"} size={12} className="text-[12px]" />
+      <MaterialIcon name={copied ? "check" : "content_copy"} size={12} className="text-[12px]" aria-hidden="true" />
       {copied ? "Copied!" : label}
     </button>
   );

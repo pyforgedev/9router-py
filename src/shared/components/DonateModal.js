@@ -4,6 +4,7 @@ import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
+import { useDialogBehavior } from "./Modal";
 import { GITHUB_CONFIG } from "@/shared/constants/config";
 
 export default function DonateModal({ isOpen, onClose }) {
@@ -11,6 +12,7 @@ export default function DonateModal({ isOpen, onClose }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const modalRef = useRef(null);
+  useDialogBehavior({ isOpen, onClose, panelRef: modalRef });
 
   useEffect(() => {
     if (!isOpen || data) return;
@@ -40,19 +42,24 @@ export default function DonateModal({ isOpen, onClose }) {
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 lg-scrim" onClick={onClose} />
       <div
         ref={modalRef}
-        className="relative w-full bg-surface border border-black/10 dark:border-white/10 rounded-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 max-w-3xl flex flex-col max-h-[85vh]"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Support 9Router"
+        tabIndex={-1}
+        className="relative w-full lg-glass-strong rounded-[28px] lg-materialize max-w-3xl flex flex-col max-h-[85vh]"
       >
-        <div className="flex items-center justify-between p-3 border-b border-black/5 dark:border-white/5">
+        <div className="flex items-center justify-between p-3 border-b border-border">
           <h2 className="text-lg font-semibold text-text-main flex items-center gap-2">
             <MaterialIcon name="volunteer_activism" size={16} className="text-pink-500" />
             {data?.title || "Support 9Router"}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-text-muted hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            className="p-2.5 rounded-full text-text-muted hover:bg-white/45 dark:hover:bg-white/8 transition-colors"
             aria-label="Close"
           >
             <MaterialIcon name="close" size={20} className="text-[20px]" />
@@ -115,7 +122,7 @@ function DonateChannelCard({ channel }) {
   );
 
   return (
-    <div className="flex flex-col items-center p-4 rounded-xl border border-black/10 dark:border-white/10 bg-surface/50 hover:border-pink-500/40 transition-colors">
+    <div className="flex flex-col items-center p-4 rounded-[18px] lg-inset hover:border-pink-500/40 transition-colors">
       {content}
       {url && (
         <a

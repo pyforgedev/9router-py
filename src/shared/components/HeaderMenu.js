@@ -10,6 +10,8 @@ import { ConfirmModal } from "./Modal";
 function MenuItem({ icon, label, onClick, trailing, danger }) {
   return (
     <button
+      type="button"
+      role="menuitem"
       onClick={onClick}
       className={`flex items-center gap-3 w-full px-4 py-2.5 text-sm transition-colors ${
         danger
@@ -38,6 +40,8 @@ export default function HeaderMenu({ onLogout }) {
   const [shutdownOpen, setShutdownOpen] = useState(false);
   const [isShuttingDown, setIsShuttingDown] = useState(false);
   const menuRef = useRef(null);
+  const menuPanelRef = useRef(null);
+  const triggerRef = useRef(null);
 
   const handleShutdown = async () => {
     setIsShuttingDown(true);
@@ -56,32 +60,79 @@ export default function HeaderMenu({ onLogout }) {
         setIsOpen(false);
       }
     };
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
-    }
+    if (!isOpen) return;
+    document.addEventListener("mousedown", handleClickOutside);
+    const frame = requestAnimationFrame(() => {
+      menuPanelRef.current?.querySelector('[role="menuitem"]')?.focus();
+    });
+    const handleEscape = (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, [isOpen]);
 
   const close = () => setIsOpen(false);
+
+  const handleMenuKeyDown = (event) => {
+    const items = Array.from(menuPanelRef.current?.querySelectorAll('[role="menuitem"]') || []);
+    const index = items.indexOf(document.activeElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(index + 1) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(index - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    } else if (event.key === "Tab") {
+      setIsOpen(false);
+    }
+  };
 
   return (
     <>
       <div className="relative" ref={menuRef}>
         <button
+          ref={triggerRef}
+          type="button"
           onClick={() => setIsOpen((v) => !v)}
           className="flex items-center justify-center p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-black/5 dark:hover:bg-white/5 transition-all"
           title="Menu"
+          aria-label={isOpen ? "Close menu" : "Open menu"}
+          aria-haspopup="menu"
+          aria-expanded={isOpen}
+          aria-controls="app-menu"
         >
           <MaterialIcon name="grid_view" size={20} />
         </button>
 
         {isOpen && (
-          <div className="absolute right-0 top-full mt-2 w-60 bg-surface border border-black/10 dark:border-white/10 rounded-xl shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 overflow-hidden py-1">
+          <div
+            ref={menuPanelRef}
+            id="app-menu"
+            className="absolute right-0 top-full mt-2 w-60 bg-surface border border-black/10 dark:border-white/10 rounded-xl shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 overflow-hidden py-1"
+            role="menu"
+            aria-label="App menu"
+            onKeyDown={handleMenuKeyDown}
+          >
             <MenuItem
               icon="history"
               label="Change Log"
               onClick={() => { close(); setChangelogOpen(true); }}
             />
+            <div role="separator" className="my-1 h-px bg-border-subtle" />
             <MenuItem
               icon="power_settings_new"
               label="Shutdown"

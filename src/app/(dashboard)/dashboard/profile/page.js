@@ -917,6 +917,7 @@ export default function ProfilePage() {
                 <button
                   key={option}
                   type="button"
+                  aria-pressed={theme === option}
                   onClick={() => setTheme(option)}
                   className={cn(
                     "flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-md font-medium transition-all flex-1 sm:flex-initial",
@@ -1217,6 +1218,7 @@ export default function ProfilePage() {
                 <div className="flex p-1 rounded-lg bg-black/5 dark:bg-white/5 border border-border">
                   <button
                     type="button"
+                    aria-pressed={ssoTypeTab === "saml"}
                     onClick={() => setSsoTypeTab("saml")}
                     className={cn(
                       "flex-1 py-1.5 px-3 rounded-md font-medium text-xs sm:text-sm transition-all text-center",
@@ -1229,6 +1231,7 @@ export default function ProfilePage() {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={ssoTypeTab === "oidc"}
                     onClick={() => setSsoTypeTab("oidc")}
                     className={cn(
                       "flex-1 py-1.5 px-3 rounded-md font-medium text-xs sm:text-sm transition-all text-center",

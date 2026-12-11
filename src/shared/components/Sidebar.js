@@ -137,7 +137,7 @@ export default function Sidebar({ onClose, initialBrand = null }) {
 
   return (
     <>
-      <aside className="flex w-72 flex-col border-r border-border-subtle bg-vibrancy backdrop-blur-xl transition-colors duration-300 min-h-full">
+      <aside aria-label="Sidebar" className="flex w-72 flex-col lg-glass-strong lg-pane rounded-[28px] overflow-hidden transition-colors duration-300 h-full">
         {/* Traffic lights */}
         <div className="flex items-center gap-2 px-6 pt-5 pb-2">
           <div className="w-3 h-3 rounded-full bg-[#FF5F56]" />
@@ -209,10 +209,10 @@ export default function Sidebar({ onClose, initialBrand = null }) {
               href={item.href}
               onClick={onClose}
               className={cn(
-                "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
+                "lg-nav-item flex items-center gap-3 px-3 py-1 rounded-full transition-all group",
                 isActive(item.href)
-                  ? "bg-primary/10 text-primary"
-                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
+                  ? "lg-nav-active text-text-main"
+                  : "text-text-muted hover:text-text-main"
               )}
             >
               <NavIcon
@@ -234,10 +234,10 @@ export default function Sidebar({ onClose, initialBrand = null }) {
             <button
               onClick={() => setMediaOpen((v) => !v)}
               className={cn(
-                "w-full flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
+                "lg-nav-item w-full flex items-center gap-3 px-3 py-1 rounded-full transition-all group",
                 pathname.startsWith("/dashboard/media-providers")
-                  ? "bg-primary/10 text-primary"
-                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
+                  ? "lg-nav-active text-text-main"
+                  : "text-text-muted hover:text-text-main"
               )}
             >
               <Icon name="image" size={18} />
@@ -257,10 +257,10 @@ export default function Sidebar({ onClose, initialBrand = null }) {
                     href={`/dashboard/media-providers/${kind.id}`}
                     onClick={onClose}
                     className={cn(
-                      "flex items-center gap-3 px-4 py-1 rounded-lg transition-all group",
+                      "lg-nav-item flex items-center gap-3 px-4 py-1 rounded-full transition-all group",
                       pathname.startsWith(`/dashboard/media-providers/${kind.id}`)
-                        ? "bg-primary/10 text-primary"
-                        : "text-text-muted hover:bg-surface-2 hover:text-text-main"
+                        ? "lg-nav-active text-text-main"
+                        : "text-text-muted hover:text-text-main"
                     )}
                   >
                     <NavIcon name={kind.icon} size={16} />
@@ -272,10 +272,10 @@ export default function Sidebar({ onClose, initialBrand = null }) {
                   href={COMBINED_WEB_ITEM.href}
                   onClick={onClose}
                   className={cn(
-                    "flex items-center gap-3 px-4 py-1 rounded-lg transition-all group",
+                    "lg-nav-item flex items-center gap-3 px-4 py-1 rounded-full transition-all group",
                     pathname.startsWith(COMBINED_WEB_ITEM.href)
-                      ? "bg-primary/10 text-primary"
-                      : "text-text-muted hover:bg-surface-2 hover:text-text-main"
+                      ? "lg-nav-active text-text-main"
+                      : "text-text-muted hover:text-text-main"
                   )}
                 >
                   <NavIcon name={COMBINED_WEB_ITEM.icon} size={16} />
@@ -290,10 +290,10 @@ export default function Sidebar({ onClose, initialBrand = null }) {
                 href={item.href}
                 onClick={onClose}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
+                  "lg-nav-item flex items-center gap-3 px-3 py-1 rounded-full transition-all group",
                   isActive(item.href)
-                    ? "bg-primary/10 text-primary"
-                    : "text-text-muted hover:bg-surface-2 hover:text-text-main"
+                    ? "lg-nav-active text-text-main"
+                    : "text-text-muted hover:text-text-main"
                 )}
               >
                 <NavIcon
@@ -314,10 +314,10 @@ export default function Sidebar({ onClose, initialBrand = null }) {
                   href={item.href}
                   onClick={onClose}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
+                    "lg-nav-item flex items-center gap-3 px-3 py-1 rounded-full transition-all group",
                     isActive(item.href)
-                      ? "bg-primary/10 text-primary"
-                      : "text-text-muted hover:bg-surface-2 hover:text-text-main"
+                      ? "lg-nav-active text-text-main"
+                      : "text-text-muted hover:text-text-main"
                   )}
                 >
                   <NavIcon
@@ -335,10 +335,10 @@ export default function Sidebar({ onClose, initialBrand = null }) {
               href="/dashboard/profile"
               onClick={onClose}
               className={cn(
-                "flex items-center gap-3 px-3 py-1 rounded-lg transition-all group",
+                "lg-nav-item flex items-center gap-3 px-3 py-1 rounded-full transition-all group",
                 isActive("/dashboard/profile")
-                  ? "bg-primary/10 text-primary"
-                  : "text-text-muted hover:bg-surface-2 hover:text-text-main"
+                  ? "lg-nav-active text-text-main"
+                  : "text-text-muted hover:text-text-main"
               )}
             >
               <NavIcon
@@ -368,7 +368,7 @@ export default function Sidebar({ onClose, initialBrand = null }) {
 
       {/* Disconnected / Updating Overlay */}
       {(isDisconnected || isUpdating) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-6">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center lg-scrim p-6">
           {isUpdating ? (
             <ManualUpdatePanel
               latestVersion={updateInfo?.latestVersion}

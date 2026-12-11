@@ -1094,6 +1094,12 @@ button:disabled,
   color: var(--color-brand-500);
 }
 
+/* The fork renders nav icons as lucide SVGs rather than the material icon font, so the active
+   tint needs the svg child selector as well. */
+.lg-nav-active > svg {
+  color: var(--color-brand-500);
+}
+
 .lg-nav-active > span:not(.material-symbols-outlined) {
   color: var(--color-text-main);
 }

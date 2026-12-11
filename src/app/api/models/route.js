@@ -87,7 +87,7 @@ export async function GET() {
       const fullModel = `${m.providerAlias}/${m.id}`;
       const providerId = ALIAS_TO_ID[m.providerAlias] || m.providerAlias;
       const c = getCapabilitiesForModel(providerId, m.id);
-      const declaredContext = declaredByProvider.get(providerId)?.get(m.id);
+      const declaredLimits = declaredByProvider.get(providerId)?.get(m.id);
       const thinkingLevels = getThinkingLevels(providerId, m.id);
       models.push({
         provider: m.providerAlias,
@@ -102,8 +102,8 @@ export async function GET() {
           search: c.search,
           reasoning: c.reasoning,
           audioInput: c.audioInput,
-          contextWindow: declaredContext ?? c.contextWindow,
-          maxOutput: c.maxOutput,
+          contextWindow: declaredLimits?.contextWindow ?? c.contextWindow,
+          maxOutput: declaredLimits?.maxOutput ?? c.maxOutput,
           // Only true keys: a legacy row that stored `false` must not suppress a
           // capability the catalog declares.
           ...(m.caps ? Object.fromEntries(Object.entries(m.caps).filter(([, v]) => v === true)) : {}),

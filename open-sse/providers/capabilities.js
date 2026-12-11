@@ -744,6 +744,14 @@ export const PATTERN_CAPABILITIES = [
 
   // ── OpenCode Free Muse Spark (multimodal text+image; OpenAI Responses reasoning supports up to xhigh) ─
   { pattern: "*muse*spark*",    caps: { vision: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 131072 } },
+  // ── Meta Muse Ember ──────────────────────────────────────────────
+  // 1M context, 512K output. Sources: tokenharbor's catalogue declares
+  // `context_length: 1048576` for muse-ember-1.1 and muse-ember-1.1:free, and the
+  // models.dev rows for this model (meta, kilo, vercel, cloudflare-ai-gateway, …) give
+  // 1M context with a 524288 output cap in 18 of 20 rows — the two 1048576 rows are
+  // reseller quirks, so the conservative pair is the one published here. Without the
+  // entry every reseller of this model fell through to the 200k/64k floor.
+  { pattern: "*muse*ember*",    caps: { contextWindow: 1048576, maxOutput: 524288 } },
   // ── Others ───────────────────────────────────────────────────────
   { pattern: "*hunyuan*",       caps: { reasoning: true, thinkingFormat: "hunyuan", contextWindow: 262144, maxOutput: 262144 } },
   // Tencent hy4-flash variants (incl. the `oc/*` free lane) publish 1M/64k

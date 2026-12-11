@@ -1,5 +1,5 @@
 import { AI_PROVIDERS } from "@/shared/constants/providers";
-import { readModelContextWindow } from "@/shared/utils/modelContextWindow.js";
+import { readModelContextWindow, readModelMaxOutput } from "@/shared/utils/modelContextWindow.js";
 
 // The context windows a provider declares in its own catalogue endpoint.
 //
@@ -24,8 +24,8 @@ function listModels(payload) {
 }
 
 /**
- * Map of model id → context window declared by *providerId*, or null when the provider declares no
- * catalogue. *connection* supplies the credential.
+ * Map of model id → { contextWindow, maxOutput } as *providerId* declares it, or null when the
+ * provider declares no catalogue. *connection* supplies the credential.
  */
 export async function getDeclaredContextWindows(providerId, connection) {
   const url = AI_PROVIDERS[providerId]?.modelsFetcher?.url;
@@ -48,8 +48,10 @@ export async function getDeclaredContextWindows(providerId, connection) {
     if (response.ok) {
       for (const model of listModels(await response.json())) {
         const id = model?.id || model?.name || model?.model;
+        if (typeof id !== "string" || !id.trim()) continue;
         const contextWindow = readModelContextWindow(model);
-        if (typeof id === "string" && id.trim() && contextWindow) map.set(id, contextWindow);
+        const maxOutput = readModelMaxOutput(model);
+        if (contextWindow || maxOutput) map.set(id, { contextWindow, maxOutput });
       }
     }
   } catch {

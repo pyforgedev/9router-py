@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readModelContextWindow } from "../../src/shared/utils/modelContextWindow.js";
+import { readModelContextWindow, readModelMaxOutput } from "../../src/shared/utils/modelContextWindow.js";
 import { FILTERS } from "../../src/app/api/providers/suggested-models/filters.js";
 import { getCapabilitiesForModel } from "../../open-sse/providers/capabilities.js";
 
@@ -32,27 +32,41 @@ describe("provider-declared context window", () => {
     expect(readModelContextWindow({ contextLength: 111, context_length: 222 })).toBe(111);
     expect(readModelContextWindow({ context_length: 222, context_window: 333 })).toBe(222);
   });
+
+  it("reads the output cap under every name the catalogues use", () => {
+    expect(readModelMaxOutput({ maxOutput: 524288 })).toBe(524288);
+    expect(readModelMaxOutput({ max_output_tokens: 131072 })).toBe(131072);
+    expect(readModelMaxOutput({ maxOutputTokens: 65536 })).toBe(65536);
+    expect(readModelMaxOutput({ max_completion_tokens: 32000 })).toBe(32000);
+    expect(readModelMaxOutput({ limit: { output: 8192 } })).toBe(8192);
+    expect(readModelMaxOutput({ top_provider: { max_completion_tokens: 16384 } })).toBe(16384);
+    for (const bad of [{ max_output_tokens: 0 }, { maxOutput: -1 }, { maxOutput: "n/a" }, {}, null]) {
+      expect(readModelMaxOutput(bad)).toBeUndefined();
+    }
+  });
 });
 
 describe("context resolution order for compatible providers", () => {
   const caps = getCapabilitiesForModel("tokenharbor", "muse-ember-1.1:free");
 
-  it("still documents the 200k floor the catalog produces for this model", () => {
-    expect(caps.contextWindow).toBe(200000);
+  it("publishes the measured pair for the model, not the 200k/64k floor", () => {
+    // 1M context from tokenharbor's own catalogue; 512K output from the models.dev rows
+    // (18 of 20 agree, the reseller outliers say 1M).
+    expect(caps.contextWindow).toBe(1048576);
+    expect(caps.maxOutput).toBe(524288);
   });
 
   it("prefers the provider's declared window, as /v1/models now resolves it", () => {
     const declared = readModelContextWindow({ id: "muse-ember-1.1:free", context_length: 1048576 });
     const contextWindow = Number.isFinite(declared) ? declared : caps.contextWindow;
     expect(contextWindow).toBe(1048576);
-    // The static table stays the source for everything else.
-    expect(caps.maxOutput).toBe(64000);
   });
 
-  it("falls back to the capabilities table when the provider declares nothing", () => {
+  it("keeps the table's pair when the provider declares nothing", () => {
     const declared = readModelContextWindow({ id: "muse-ember-1.1:free" });
-    const contextLength = declared ?? caps.contextWindow;
-    expect(contextLength).toBe(200000);
+    const declaredMax = readModelMaxOutput({ id: "muse-ember-1.1:free" });
+    expect(declared ?? caps.contextWindow).toBe(1048576);
+    expect(declaredMax ?? caps.maxOutput).toBe(524288);
   });
 });
 
@@ -82,13 +96,16 @@ describe("the provider catalogue fetch shared by /v1/models and /api/models", ()
           { id: "muse-ember-1.1:free", object: "model", context_length: 1048576 },
           { id: "grok-4.7", object: "model", context_length: 500000 },
           { id: "no-window", object: "model" },
+          { id: "with-output-cap", max_output_tokens: 131072 },
         ],
       }),
     });
     try {
       const map = await getDeclaredContextWindows("tokenharbor", { apiKey: "test-key" });
-      expect(map.get("muse-ember-1.1:free")).toBe(1048576);
-      expect(map.get("grok-4.7")).toBe(500000);
+      expect(map.get("muse-ember-1.1:free")).toEqual({ contextWindow: 1048576, maxOutput: undefined });
+      expect(map.get("grok-4.7")).toEqual({ contextWindow: 500000, maxOutput: undefined });
+      expect(map.get("with-output-cap")).toEqual({ contextWindow: undefined, maxOutput: 131072 });
+      // A catalogue row with neither number is not worth carrying.
       expect(map.has("no-window")).toBe(false);
     } finally {
       global.fetch = original;

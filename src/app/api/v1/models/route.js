@@ -531,9 +531,9 @@ export async function buildModelsList(kindFilter, options = {}) {
       );
       let liveModelKindById = new Map();
       let liveCapabilitiesById = new Map();
-      // Context window the provider itself declared, keyed by model id. It beats the
-      // static capabilities floor (200k) because the provider serves the model.
-      const providerContextById = new Map();
+      // Limits the provider itself declared (context window and output cap), keyed by model
+      // id. They beat the static capabilities table because the provider serves the model.
+      const providerLimitsById = new Map();
 
       let rawModelIds = hasExplicitEnabledModels
         ? Array.from(
@@ -549,7 +549,7 @@ export async function buildModelsList(kindFilter, options = {}) {
         const liveModels = await fetchCompatibleModels(conn);
         rawModelIds = liveModels.map((model) => model.id);
         for (const model of liveModels) {
-          if (Number.isFinite(model.contextWindow)) providerContextById.set(model.id, model.contextWindow);
+          if (Number.isFinite(model.contextWindow)) providerLimitsById.set(model.id, { contextWindow: model.contextWindow });
         }
       }
 
@@ -562,8 +562,8 @@ export async function buildModelsList(kindFilter, options = {}) {
       if (!isCompatibleProvider && !skipDynamicFetch && rawModelIds.some((id) => !curatedModelIds.has(id))) {
         const declared = await getDeclaredContextWindows(providerId, conn);
         if (declared) {
-          for (const [id, contextWindow] of declared) {
-            if (!providerContextById.has(id)) providerContextById.set(id, contextWindow);
+          for (const [id, limits] of declared) {
+            if (!providerLimitsById.has(id)) providerLimitsById.set(id, limits);
           }
         }
       }
@@ -683,9 +683,9 @@ export async function buildModelsList(kindFilter, options = {}) {
         // Emitted at top level because not every client recurses into nested
         // objects; the camelCase `capabilities` block stays for compatibility.
         if (kind === LLM_KIND || allowAsLlm) {
-          const providerContext = providerContextById.get(modelId);
-          let contextWindow = Number.isFinite(providerContext) ? providerContext : caps?.contextWindow;
-          let maxOutput = caps?.maxOutput;
+          const declaredLimits = providerLimitsById.get(modelId);
+          let contextWindow = Number.isFinite(declaredLimits?.contextWindow) ? declaredLimits.contextWindow : caps?.contextWindow;
+          let maxOutput = Number.isFinite(declaredLimits?.maxOutput) ? declaredLimits.maxOutput : caps?.maxOutput;
           // Live-catalog and service-kind capabilities are usually partial
           // (often just { tools: true }), so fill the gaps from the static
           // table rather than emitting null and leaving clients to guess.

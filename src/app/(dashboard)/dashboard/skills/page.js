@@ -14,11 +14,13 @@ function CopyButton({ value, label = "Copy link" }) {
   const { copied, copy } = useCopyToClipboard(2000);
   return (
     <button
+      type="button"
       onClick={() => copy(value)}
-      className="px-2 py-1 rounded-md bg-primary text-white text-[11px] font-medium hover:bg-primary/90 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
+      aria-label={`${label}: ${value}`}
+      className="px-2.5 py-1.5 rounded-full border border-border bg-surface-2 text-text-main text-[11px] font-medium hover:bg-surface-3 transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1"
       title={value}
     >
-      <MaterialIcon name={copied ? "check" : "content_copy"} size={12} className="text-[12px]" />
+      <MaterialIcon name={copied ? "check" : "content_copy"} size={12} aria-hidden="true" />
       {copied ? "Copied!" : label}
     </button>
   );
@@ -28,18 +30,18 @@ function SkillRow({ skill }) {
   const url = getSkillRawUrl(skill.id);
   return (
     <div
-      className={`flex items-start gap-3 p-4 rounded-[14px] border shadow-[var(--shadow-soft)] transition-colors ${
+      className={`lg-surface flex items-start gap-3 p-4 rounded-[14px] border transition-colors ${
         skill.isEntry
           ? "border-brand-500/40 bg-brand-500/5"
-          : "border-border-subtle bg-surface hover:bg-surface-2"
+          : "border-border-subtle hover:bg-surface-2"
       }`}
     >
       <div
-        className={`size-9 rounded-lg flex items-center justify-center shrink-0 ${
+        className={`size-9 rounded-[10px] flex items-center justify-center shrink-0 ${
           skill.isEntry ? "bg-primary text-white" : "bg-primary/10 text-primary"
         }`}
       >
-        <MaterialIcon name={skill.icon} size={18} className="text-[18px]" />
+        <MaterialIcon name={skill.icon} size={18} />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -62,7 +64,7 @@ function SkillRow({ skill }) {
           className="text-[11px] text-text-muted hover:text-primary mt-1 inline-flex items-center gap-1 break-all"
         >
           {url}
-          <MaterialIcon name="open_in_new" size={12} className="text-[12px]" />
+          <MaterialIcon name="open_in_new" size={12} />
         </a>
       </div>
 
@@ -101,7 +103,7 @@ export default function SkillsPage() {
             rel="noreferrer"
             className="text-sm text-primary hover:underline inline-flex items-center gap-1"
           >
-            <MaterialIcon name="open_in_new" size={16} className="text-[16px]" />
+            <MaterialIcon name="open_in_new" size={16} />
             View on GitHub
           </a>
         </div>

@@ -246,10 +246,10 @@ export default function ComboDetailPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <Link href={backHref} className="text-text-muted hover:text-primary">
-            <MaterialIcon name="arrow_back" size={16} />
+            <MaterialIcon name="arrow_back" size={18} />
           </Link>
-          <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <MaterialIcon name="layers" size={16} className="text-primary" />
+          <div className="size-10 rounded-lg bg-brand-500/10 flex items-center justify-center">
+            <MaterialIcon name="layers" size={18} className="text-primary" />
           </div>
           <div className="min-w-0">
             <p className="text-xs text-text-muted">{kindLabel} Combo</p>
@@ -314,13 +314,13 @@ export default function ComboDetailPage() {
                   </div>
                   <div className="flex items-center gap-0.5">
                     <button onClick={() => handleMove(idx, -1)} disabled={idx === 0} className={`p-1 rounded ${idx === 0 ? "text-text-muted/20" : "text-text-muted hover:text-primary hover:bg-black/5"}`} title="Move up">
-                      <MaterialIcon name="arrow_upward" size={16} className="text-[16px]" />
+                      <MaterialIcon name="arrow_upward" size={16} />
                     </button>
                     <button onClick={() => handleMove(idx, 1)} disabled={idx === providers.length - 1} className={`p-1 rounded ${idx === providers.length - 1 ? "text-text-muted/20" : "text-text-muted hover:text-primary hover:bg-black/5"}`} title="Move down">
-                      <MaterialIcon name="arrow_downward" size={16} className="text-[16px]" />
+                      <MaterialIcon name="arrow_downward" size={16} />
                     </button>
                     <button onClick={() => handleRemoveProvider(idx)} className="p-1 rounded text-text-muted hover:text-red-500 hover:bg-red-500/10" title="Remove">
-                      <MaterialIcon name="close" size={16} className="text-[16px]" />
+                      <MaterialIcon name="close" size={16} />
                     </button>
                   </div>
                 </div>
@@ -354,7 +354,7 @@ export default function ComboDetailPage() {
                 <div>
                   <div className="flex items-center justify-end mb-1.5">
                     <a href={testResult.imageUrl} download="image.png" className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary transition-colors">
-                      <MaterialIcon name="download" size={14} className="text-[14px]" />
+                      <MaterialIcon name="download" size={14} />
                       Download
                     </a>
                   </div>
@@ -365,7 +365,7 @@ export default function ComboDetailPage() {
                 <div>
                   <div className="flex items-center justify-end mb-1.5">
                     <a href={testResult.audioUrl} download="speech.mp3" className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary transition-colors">
-                      <MaterialIcon name="download" size={14} className="text-[14px]" />
+                      <MaterialIcon name="download" size={14} />
                       Download
                     </a>
                   </div>

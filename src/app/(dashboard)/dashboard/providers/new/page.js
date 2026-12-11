@@ -134,8 +134,8 @@ export default function NewProviderPage() {
                   onClick={() => handleChange("authMethod", method.value)}
                   className={`flex-1 flex items-center justify-center gap-2 p-4 rounded-lg border transition-all ${
                     formData.authMethod === method.value
-                      ? "border-primary bg-primary/5 text-primary"
-                      : "border-border hover:border-primary/50"
+                      ? "border-brand-500 bg-brand-500/5 text-primary"
+                      : "border-border hover:border-brand-500/50"
                   }`}
                 >
                   <MaterialIcon name={method.value === "api_key" ? "key" : "lock"} size={16} />

@@ -113,8 +113,8 @@ export default function KiroSocialOAuthModal({ isOpen, provider, onSuccess, onCl
         {/* Loading */}
         {step === "loading" && (
           <div className="text-center py-6">
-            <div className="size-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
-              <MaterialIcon name="progress_activity" size={16} className="text-primary animate-spin" />
+            <div className="size-16 mx-auto mb-4 rounded-full bg-brand-500/10 flex items-center justify-center">
+              <MaterialIcon name="progress_activity" size={30} className="text-primary animate-spin" />
             </div>
             <h3 className="text-lg font-semibold mb-2">Initializing...</h3>
             <p className="text-sm text-text-muted">
@@ -170,7 +170,7 @@ export default function KiroSocialOAuthModal({ isOpen, provider, onSuccess, onCl
         {step === "success" && (
           <div className="text-center py-6">
             <div className="size-16 mx-auto mb-4 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-              <MaterialIcon name="check_circle" size={16} className="text-green-600" />
+              <MaterialIcon name="check_circle" size={30} className="text-green-600" />
             </div>
             <h3 className="text-lg font-semibold mb-2">Connected Successfully!</h3>
             <p className="text-sm text-text-muted mb-4">
@@ -186,7 +186,7 @@ export default function KiroSocialOAuthModal({ isOpen, provider, onSuccess, onCl
         {step === "error" && (
           <div className="text-center py-6">
             <div className="size-16 mx-auto mb-4 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-              <MaterialIcon name="error" size={16} className="text-red-600" />
+              <MaterialIcon name="error" size={30} className="text-red-600" />
             </div>
             <h3 className="text-lg font-semibold mb-2">Connection Failed</h3>
             <p className="text-sm text-red-600 mb-4">{error}</p>

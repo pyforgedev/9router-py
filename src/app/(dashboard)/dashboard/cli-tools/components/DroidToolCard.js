@@ -242,14 +242,14 @@ export default function DroidToolCard({
             <p className="text-xs text-text-muted truncate">{tool.description}</p>
           </div>
         </div>
-        <MaterialIcon name="expand_more" size={20} className={`text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+        <MaterialIcon name=expand_more size={20} className={`text-text-muted transition-transform ${isExpanded ? "rotate-180" : ""}`} />
       </div>
 
       {isExpanded && (
         <div className="mt-4 pt-4 border-t border-border flex flex-col gap-4">
           {checkingDroid && (
             <div className="flex items-center gap-2 text-text-muted">
-              <MaterialIcon name="progress_activity" size={16} className="animate-spin" />
+              <MaterialIcon name="progress_activity" size={18} className="animate-spin" />
               <span>Checking Factory Droid CLI...</span>
             </div>
           )}
@@ -258,7 +258,7 @@ export default function DroidToolCard({
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
                 <div className="flex items-start gap-3">
-                  <MaterialIcon name="warning" size={16} className="text-yellow-500" />
+                  <MaterialIcon name="warning" size={18} className="text-yellow-500" />
                   <div className="flex-1">
                     <p className="font-medium text-yellow-600 dark:text-yellow-400">Factory Droid CLI not detected locally</p>
                     <p className="text-sm text-text-muted">Manual configuration is still available if 9router is deployed on a remote server.</p>
@@ -266,11 +266,11 @@ export default function DroidToolCard({
                 </div>
                 <div className="flex items-center gap-2 pl-9">
                   <Button variant="secondary" size="sm" onClick={() => setShowManualConfigModal(true)} className="!bg-yellow-500/20 !border-yellow-500/40 !text-yellow-700 dark:!text-yellow-300 hover:!bg-yellow-500/30">
-                    <MaterialIcon name="content_copy" size={18} className="text-[18px] mr-1" />
+                    <MaterialIcon name="content_copy" size={18} className="mr-1" />
                     Manual Config
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => setShowInstallGuide(!showInstallGuide)}>
-                    <MaterialIcon name={showInstallGuide ? "expand_less" : "help"} size={18} className="text-[18px] mr-1" />
+                    <MaterialIcon name={showInstallGuide ? "expand_less" : "help"} size={18} className="mr-1" />
                     {showInstallGuide ? "Hide" : "How to Install"}
                   </Button>
                 </div>
@@ -295,8 +295,8 @@ export default function DroidToolCard({
               <div className="flex flex-col gap-2">
                 {/* Endpoint (selector) */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                  <span className="text-xs font-medium text-text-muted sm:text-right">Select Endpoint</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                   <BaseUrlSelect
                     value={customBaseUrl || getDisplayUrl()}
                     onChange={setCustomBaseUrl}
@@ -312,9 +312,9 @@ export default function DroidToolCard({
                 {/* Current configured */}
                 {droidStatus?.settings?.customModels?.find(m => m.id?.startsWith("custom:9Router"))?.baseUrl && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
-                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
-                    <span className="min-w-0 truncate rounded bg-surface/40 px-2 py-2 text-xs text-text-muted sm:py-1.5">
+                    <span className="text-xs font-medium text-text-muted sm:text-right">Current</span>
+                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                    <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
                       {droidStatus.settings.customModels.find(m => m.id?.startsWith("custom:9Router")).baseUrl}
                     </span>
                   </div>
@@ -322,17 +322,17 @@ export default function DroidToolCard({
 
                 {/* API Key */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                  <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
                 {/* Models */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">
+                  <span className="text-xs font-medium text-text-muted sm:text-right">
                     Models {modelList.length > 0 && <span className="text-primary">({modelList.length})</span>}
                   </span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                   <div className="flex-1 flex flex-col gap-1">
                     {/* Model list */}
                     {modelList.length > 0 && (
@@ -341,7 +341,7 @@ export default function DroidToolCard({
                           <div key={id} className="flex items-center gap-1.5 px-2 py-1 bg-bg-secondary rounded border border-border">
                             <span className="flex-1 text-xs font-mono truncate">{id}</span>
                             <button onClick={() => removeModel(id)} className="text-text-muted hover:text-red-500 transition-colors shrink-0" title="Remove">
-                              <MaterialIcon name="close" size={12} className="text-[12px]" />
+                              <MaterialIcon name="close" size={12} />
                             </button>
                           </div>
                         ))}
@@ -355,17 +355,17 @@ export default function DroidToolCard({
                         onChange={(e) => setModelInput(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addModel(); } }}
                         placeholder="provider/model-id"
-                        className="w-full min-w-0 px-2 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
+                        className="h-9 w-full min-w-0 rounded-full px-3 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
                       />
                       <button
                         onClick={() => setModalOpen(true)}
                         disabled={!hasActiveProviders}
-                        className={`px-2 py-1.5 rounded border text-xs shrink-0 ${hasActiveProviders ? "bg-surface border-border hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
+                        className={`h-9 rounded-full px-3 border text-xs shrink-0 ${hasActiveProviders ? "bg-surface border-border hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
                       >
                         Select
                       </button>
-                      <button onClick={addModel} disabled={!modelInput.trim()} className="px-2 py-1.5 rounded border bg-surface border-border hover:border-primary text-xs shrink-0 disabled:opacity-50" title="Add model">
-                        <MaterialIcon name="add" size={14} className="text-[14px]" />
+                      <button onClick={addModel} disabled={!modelInput.trim()} className="h-9 rounded-full px-3 border lg-inset hover:border-brand-500 text-xs shrink-0 disabled:opacity-50" title="Add model">
+                        <MaterialIcon name="add" size={14} />
                       </button>
                     </div>
                   </div>
@@ -374,20 +374,20 @@ export default function DroidToolCard({
 
               {message && (
                 <div className={`flex items-center gap-2 px-2 py-1.5 rounded text-xs ${message.type === "success" ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"}`}>
-                  <MaterialIcon name={message.type === "success" ? "check_circle" : "error"} size={14} className="text-[14px]" />
+                  <MaterialIcon name={message.type === "success" ? "check_circle" : "error"} size={14} />
                   <span>{message.text}</span>
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-                <Button variant="primary" size="sm" onClick={handleApplySettings} disabled={modelList.length === 0} loading={applying}>
-                  <MaterialIcon name="save" size={14} className="text-[14px] mr-1" />Apply
+                <Button variant="primary" size="md" onClick={handleApplySettings} disabled={modelList.length === 0} loading={applying}>
+                  <MaterialIcon name="save" size={14} className="mr-1" />Apply
                 </Button>
-                <Button variant="outline" size="sm" onClick={handleResetSettings} disabled={!droidStatus?.has9Router} loading={restoring}>
-                  <MaterialIcon name="restore" size={14} className="text-[14px] mr-1" />Reset
+                <Button variant="secondary" size="md" onClick={handleResetSettings} disabled={!droidStatus?.has9Router} loading={restoring}>
+                  <MaterialIcon name="restore" size={14} className="mr-1" />Reset
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)}>
-                  <MaterialIcon name="content_copy" size={14} className="text-[14px] mr-1" />Manual Config
+                <Button variant="ghost" size="md" onClick={() => setShowManualConfigModal(true)}>
+                  <MaterialIcon name="content_copy" size={14} className="mr-1" />Manual Config
                 </Button>
               </div>
             </>

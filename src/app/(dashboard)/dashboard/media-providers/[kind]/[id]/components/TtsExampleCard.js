@@ -2,7 +2,7 @@
 
 import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState, useEffect } from "react";
-import { Card } from "@/shared/components";
+import { Card, Modal } from "@/shared/components";
 import { AI_PROVIDERS, getProviderAlias } from "@/shared/constants/providers";
 import { getModelsByProviderId, getModelKind } from "@/shared/constants/models";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
@@ -18,14 +18,6 @@ const DEFAULT_TTS_RESPONSE_EXAMPLE = `// Audio will appear here after running.
   "format": "mp3",
   "audio": "//NExAANaAIIAUAAANNNNNNNN..." // base64 encoded MP3
 }`;
-
-// Voice chips render in pages of this size: a language with 96+ voices (English,
-// French) would otherwise push the rest of the card off screen.
-const VOICE_PAGE = 10;
-
-// Cartesia reports masculine / feminine / gender_neutral; the chips have room for one letter.
-const GENDER_WORDS = { m: "masculine", f: "feminine", n: "neutral" };
-const genderWord = (g) => GENDER_WORDS[String(g || "").charAt(0).toLowerCase()] || g || "";
 
 function pcmToWavBlob(pcmArrayBuffer, sampleRate = 24000, numChannels = 1) {
   const bytesPerSample = 2; // 16-bit
@@ -73,7 +65,6 @@ export function TtsExampleCard({ providerId }) {
   const [voiceId, setVoiceId]               = useState(config.defaultVoiceId || ""); // editable voice id (elevenlabs/config providers)
   // Voices shown below Voice row after language selected
   const [countryVoices, setCountryVoices]     = useState([]);
-  const [voiceLimit, setVoiceLimit]           = useState(VOICE_PAGE);
   const [selectedLang, setSelectedLang]       = useState("");
   const [selectedModel, setSelectedModel]     = useState(() => {
     const cfgModels = AI_PROVIDERS[providerId]?.ttsConfig?.models;
@@ -155,7 +146,6 @@ export function TtsExampleCard({ providerId }) {
     setSelectedVoice(config.defaultVoiceId || "");
     setSelectedVoiceName("");
     setCountryVoices([]);
-    setVoiceLimit(VOICE_PAGE);
     setSelectedLang("");
     setResponseFormat(config.defaultFormat || config.formatOptions?.[0]?.value || "mp3");
     setAudioUrl("");
@@ -176,11 +166,9 @@ export function TtsExampleCard({ providerId }) {
           setSelectedVoice(defaultVoice.id);
           setSelectedVoiceName(defaultVoice.name);
           setCountryVoices([{ id: defaultVoice.id, name: defaultVoice.name }]);
-          setVoiceLimit(VOICE_PAGE);
         } else {
           // OpenAI/OpenRouter: set voice chips directly (no language picker)
           setCountryVoices(voices);
-          setVoiceLimit(VOICE_PAGE);
           setSelectedVoice(voices[0].id);
           setSelectedVoiceName(voices[0].name || voices[0].id);
           if (config.hasVoiceIdInput) setVoiceId(voices[0].id);
@@ -197,7 +185,6 @@ export function TtsExampleCard({ providerId }) {
     if (!config.voicesPerModel || !selectedModel) return;
     const voices = getTtsVoicesForModel(providerId, selectedModel) || [];
     setCountryVoices(voices);
-    setVoiceLimit(VOICE_PAGE);
     if (voices.length) {
       setSelectedVoice(voices[0].id);
       setSelectedVoiceName(voices[0].name || voices[0].id);
@@ -250,7 +237,6 @@ export function TtsExampleCard({ providerId }) {
     setSelectedLang(lang.code);
     const voices = byLang[lang.code]?.voices || [];
     setCountryVoices(voices);
-    setVoiceLimit(VOICE_PAGE);
     // Auto-select first voice
     if (voices.length) {
       setSelectedVoice(voices[0].id);
@@ -259,75 +245,12 @@ export function TtsExampleCard({ providerId }) {
     }
   };
 
-  // Click a voice straight from the search results: selects it and shows its
-  // language's chips, without a detour through the language list.
-  const handlePickVoice = (voice) => {
-    setModalOpen(false);
-    setSelectedLang(voice.lang);
-    setCountryVoices(byLang[voice.lang]?.voices || []);
-    setVoiceLimit(VOICE_PAGE);
-    setSelectedVoice(voice.id);
-    setSelectedVoiceName(voice.name);
-    if (config.hasVoiceIdInput) setVoiceId(voice.id);
-  };
-
   const filteredLanguages = modalSearch
     ? languages.filter((c) =>
         c.name.toLowerCase().includes(modalSearch.toLowerCase()) ||
         c.code.toLowerCase().includes(modalSearch.toLowerCase())
       )
     : languages;
-
-  // Search also covers voices: a language such as English has 96 of them, and the
-  // owner usually knows the name, not the language.
-  const voiceSearchResults = (() => {
-    const q = modalSearch.trim().toLowerCase();
-    if (!q) return [];
-    const results = [];
-    for (const lang of Object.values(byLang)) {
-      if (!lang?.voices) continue;
-      for (const v of lang.voices) {
-        if (
-          v.name?.toLowerCase().includes(q) ||
-          v.id?.toLowerCase().includes(q) ||
-          lang.name?.toLowerCase().includes(q)
-        ) {
-          results.push({ ...v, langName: lang.name });
-        }
-        if (results.length >= 60) return results;
-      }
-    }
-    return results;
-  })();
-
-  // The picked voice must stay visible even when it sits outside the first page of
-  // chips: index 57 of 356 used to disappear behind "Load 10 more".
-  const selectedVoiceEntry = selectedVoice
-    ? countryVoices.find((v) => v.id === selectedVoice) || null
-    : null;
-  const orderedVoices = selectedVoiceEntry
-    ? [selectedVoiceEntry, ...countryVoices.filter((v) => v.id !== selectedVoiceEntry.id)]
-    : countryVoices;
-  const hasGenders = countryVoices.some((v) => v.gender);
-
-  // Shared by the language list and the search results, so both stay identical.
-  const languageRow = (c) => (
-    <button
-      key={c.code}
-      onClick={() => handlePickLanguage(c)}
-      className={`flex items-center justify-between w-full px-3 py-2 rounded-lg text-left hover:bg-sidebar transition-colors ${
-        selectedLang === c.code ? "bg-primary/10 text-primary" : ""
-      }`}
-    >
-      <span className="text-sm">{c.name}</span>
-      <div className="flex items-center gap-2 shrink-0">
-        <span className="text-xs text-text-muted">{c.voices.length} voices</span>
-        {selectedLang === c.code && (
-          <MaterialIcon name="check" size={16} className="text-[16px] text-primary" />
-        )}
-      </div>
-    </button>
-  );
 
   const endpoint = useTunnel ? tunnelEndpoint : localEndpoint;
   // For ElevenLabs/config-driven: prefer manual voiceId (if any), else fall back to selectedVoice
@@ -438,7 +361,7 @@ export function TtsExampleCard({ providerId }) {
                     useTunnel ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-text-muted hover:text-primary"
                   }`}
                 >
-                  <MaterialIcon name="wifi_tethering" size={14} className="text-[14px]" />
+                  <MaterialIcon name="wifi_tethering" size={14} />
                   Tunnel
                 </button>
               )}
@@ -517,8 +440,8 @@ export function TtsExampleCard({ providerId }) {
                   onClick={openModal}
                   className="flex w-full items-center justify-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-border text-text-muted hover:text-primary hover:border-primary/40 transition-colors sm:w-auto sm:shrink-0"
                 >
-                  <MaterialIcon name="language" size={14} className="text-[14px]" />
-                  Browse voices
+                  <MaterialIcon name="language" size={14} />
+                  Select language
                 </button>
               </div>
             </Row>
@@ -527,12 +450,10 @@ export function TtsExampleCard({ providerId }) {
           {/* Voice chips — shown after language picked (edge-tts, local-device) or always (OpenAI/ElevenLabs/MiMo) */}
           {countryVoices.length > 0 && (
             <Row label="Voice">
-              <div className="flex flex-col gap-2">
               <div className="flex flex-wrap gap-1.5">
-                {orderedVoices.slice(0, voiceLimit).map((v) => (
+                {countryVoices.map((v) => (
                   <button
                     key={v.id}
-                    title={v.gender ? `Gender: ${genderWord(v.gender)}` : undefined}
                     onClick={() => {
                       setSelectedVoice(v.id);
                       setSelectedVoiceName(v.name);
@@ -548,45 +469,13 @@ export function TtsExampleCard({ providerId }) {
                     {v.language ? ` · ${v.language}` : ""}
                     {v.gender ? ` · ${v.gender[0].toUpperCase()}` : ""}
                     {v.free_users_allowed === true && (
-                      <span className="ml-1.5 px-1 py-0.5 text-[9px] font-semibold rounded bg-green-500/15 text-green-600 border border-green-500/20">Free</span>
+                      <span className="ml-1.5 px-1 py-0.5 text-[9px] font-semibold rounded bg-green-500/15 text-green-700 border border-green-500/20">Free</span>
                     )}
                     {v.free_users_allowed === false && (
-                      <span className="ml-1.5 px-1 py-0.5 text-[9px] font-semibold rounded bg-amber-500/15 text-amber-600 border border-amber-500/20">Paid</span>
+                      <span className="ml-1.5 px-1 py-0.5 text-[9px] font-semibold rounded bg-amber-500/15 text-amber-700 border border-amber-500/20">Paid</span>
                     )}
                   </button>
                 ))}
-              </div>
-              {countryVoices.length > voiceLimit && (
-                <div className="flex flex-wrap items-center gap-2 pl-0.5">
-                  <span className="text-[11px] text-text-muted">
-                    {Math.min(voiceLimit, countryVoices.length)} of {countryVoices.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setVoiceLimit((n) => n + VOICE_PAGE)}
-                    className="px-2 py-0.5 rounded-md text-[11px] border border-border text-text-muted hover:text-primary hover:border-primary/40 transition-colors"
-                  >
-                    Load {Math.min(VOICE_PAGE, countryVoices.length - voiceLimit)} more
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVoiceLimit(countryVoices.length)}
-                    className="px-2 py-0.5 rounded-md text-[11px] border border-border text-text-muted hover:text-primary hover:border-primary/40 transition-colors"
-                  >
-                    Load all {countryVoices.length}
-                  </button>
-                </div>
-              )}
-              {selectedVoice && (selectedVoiceName || voiceId) && (
-                <p className="text-[11px] text-text-muted">
-                  Selected: <span className="text-text-main">{selectedVoiceName || voiceId}</span>
-                  {selectedVoiceEntry?.gender ? ` · ${genderWord(selectedVoiceEntry.gender)}` : ""}
-                  {selectedLang ? ` (${languages.find((l) => l.code === selectedLang)?.name || selectedLang})` : ""}
-                </p>
-              )}
-              {hasGenders && (
-                <p className="text-[11px] text-text-subtle">F = feminine · M = masculine · N = neutral</p>
-              )}
               </div>
             </Row>
           )}
@@ -611,7 +500,7 @@ export function TtsExampleCard({ providerId }) {
                       onClick={() => { setVoiceId(""); setSelectedVoice(""); }}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-primary transition-colors"
                     >
-                      <MaterialIcon name="close" size={14} className="text-[14px]" />
+                      <MaterialIcon name="close" size={14} />
                     </button>
                   )}
                 </div>
@@ -652,7 +541,7 @@ export function TtsExampleCard({ providerId }) {
                   onClick={() => setInput("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-primary transition-colors"
                 >
-                  <MaterialIcon name="close" size={14} className="text-[14px]" />
+                  <MaterialIcon name="close" size={14} />
                 </button>
               )}
             </div>
@@ -675,7 +564,7 @@ export function TtsExampleCard({ providerId }) {
                     onClick={() => setStyle("")}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-primary transition-colors"
                   >
-                    <MaterialIcon name="close" size={14} className="text-[14px]" />
+                    <MaterialIcon name="close" size={14} />
                   </button>
                 )}
               </div>
@@ -704,15 +593,15 @@ export function TtsExampleCard({ providerId }) {
                   onClick={() => copyCurl(curlSnippet)}
                   className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary transition-colors"
                 >
-                  <MaterialIcon name={copiedCurl ? "check" : "content_copy"} size={14} className="text-[14px]" />
+                  <MaterialIcon name={copiedCurl ? "check" : "content_copy"} size={14} />
                   {copiedCurl ? "Copied" : "Copy"}
                 </button>
                 <button
                   onClick={handleRun}
                   disabled={running || !input.trim() || !modelFull}
-                  className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 py-1 rounded-lg bg-primary text-white text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex w-full sm:w-auto items-center justify-center gap-1.5 px-3 py-1 rounded-lg bg-[#e56a4a] text-white text-xs font-medium hover:bg-[#c24a2f] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <MaterialIcon name="play_arrow" size={14} className={running ? "animate-spin" : ""} />
+                  <MaterialIcon name="play_arrow" size={14} />
                   {running ? "Generating..." : "Run"}
                 </button>
               </div>
@@ -734,7 +623,7 @@ export function TtsExampleCard({ providerId }) {
                   download={`speech.${responseFormat === "pcm" ? "pcm" : (responseFormat === "wav" || providerId === "ollama-local") ? "wav" : "mp3"}`}
                   className="inline-flex items-center gap-1 text-xs text-text-muted hover:text-primary transition-colors"
                 >
-                  <MaterialIcon name="download" size={14} className="text-[14px]" />
+                  <MaterialIcon name="download" size={14} />
                   Download
                 </a>
               </div>
@@ -764,85 +653,54 @@ export function TtsExampleCard({ providerId }) {
         </div>
       </Card>
 
-      {/* Country Picker Modal */}
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
-          style={{ backgroundColor: "rgba(0,0,0,0.6)", backdropFilter: "blur(2px)" }}
-          onClick={() => setModalOpen(false)}
-        >
-          <div
-            className="border border-border rounded-xl shadow-2xl w-full max-w-md mx-4 flex flex-col max-h-[80vh]"
-            style={{ backgroundColor: "var(--color-bg)", isolation: "isolate" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0 rounded-t-xl">
-              <h3 className="text-sm font-semibold">Browse voices</h3>
-              <button onClick={() => setModalOpen(false)} className="text-text-muted hover:text-primary transition-colors">
-                <MaterialIcon name="close" size={20} className="text-[20px]" />
-              </button>
-            </div>
-
-            {/* Search */}
-            <div className="px-4 py-2.5 border-b border-border shrink-0">
-              <input
-                autoFocus
-                value={modalSearch}
-                onChange={(e) => setModalSearch(e.target.value)}
-                placeholder="Search voice or language..."
-                className="w-full px-3 py-1.5 text-sm border border-border rounded-lg bg-background focus:outline-none focus:border-primary"
-              />
-            </div>
-
-            {/* Language list */}
-            <div className="overflow-y-auto flex-1 p-2">
-              {modalError && <p className="text-xs text-red-500 px-2 py-1">{modalError}</p>}
-              {modalLoading ? (
-                <p className="text-xs text-text-muted px-2 py-3">Loading...</p>
-              ) : modalSearch.trim() ? (
-                <div className="flex flex-col gap-2">
-                  {filteredLanguages.length > 0 && (
-                    <div className="flex flex-col gap-0.5">
-                      <p className="px-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-text-subtle">Languages</p>
-                      {filteredLanguages.map(languageRow)}
+      <Modal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Select Language"
+        size="md"
+      >
+        <div className="flex flex-col gap-3">
+          <input
+            autoFocus
+            value={modalSearch}
+            onChange={(e) => setModalSearch(e.target.value)}
+            placeholder="Search language..."
+            aria-label="Search language"
+            className="w-full px-3 py-2 text-sm border border-border rounded-[12px] lg-inset focus:outline-none focus:border-primary"
+          />
+          <div className="max-h-[50vh] overflow-y-auto">
+            {modalError && <p role="alert" className="text-xs text-red-700 dark:text-red-400 px-2 py-1">{modalError}</p>}
+            {modalLoading ? (
+              <p className="text-xs text-text-muted px-2 py-3">Loading...</p>
+            ) : (
+              <div className="flex flex-col gap-0.5">
+                {filteredLanguages.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    aria-pressed={selectedLang === c.code}
+                    onClick={() => handlePickLanguage(c)}
+                    className={`flex items-center justify-between w-full px-3 py-2 rounded-[10px] text-left hover:bg-surface-2 transition-colors ${
+                      selectedLang === c.code ? "bg-primary/10 text-primary" : ""
+                    }`}
+                  >
+                    <span className="text-sm">{c.name}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs text-text-muted">{c.voices.length} voices</span>
+                      {selectedLang === c.code && (
+                        <MaterialIcon name="check" size={16} className="text-primary" aria-hidden="true" />
+                      )}
                     </div>
-                  )}
-                  {voiceSearchResults.length > 0 && (
-                    <div className="flex flex-col gap-0.5">
-                      <p className="px-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-text-subtle">Voices</p>
-                      {voiceSearchResults.map((v) => (
-                        <button
-                          key={v.id}
-                          onClick={() => handlePickVoice(v)}
-                          title={v.gender ? `Gender: ${genderWord(v.gender)}` : undefined}
-                          className="flex items-center justify-between w-full px-3 py-2 rounded-lg text-left hover:bg-sidebar transition-colors"
-                        >
-                          <span className="text-sm truncate">
-                            {v.name}
-                            {v.gender ? <span className="text-text-muted"> · {v.gender[0].toUpperCase()}</span> : null}
-                          </span>
-                          <span className="text-xs text-text-muted shrink-0 ml-2">{v.langName}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {filteredLanguages.length === 0 && voiceSearchResults.length === 0 && (
-                    <p className="text-xs text-text-muted px-2 py-3">Nothing matches “{modalSearch.trim()}”.</p>
-                  )}
-                </div>
-              ) : (
-                <div className="flex flex-col gap-0.5">
-                  {filteredLanguages.map(languageRow)}
-                  {filteredLanguages.length === 0 && (
-                    <p className="text-xs text-text-muted px-2 py-3">No languages found.</p>
-                  )}
-                </div>
-              )}
-            </div>
+                  </button>
+                ))}
+                {filteredLanguages.length === 0 && (
+                  <p className="text-xs text-text-muted px-2 py-3">No languages found.</p>
+                )}
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </Modal>
     </>
   );
 }

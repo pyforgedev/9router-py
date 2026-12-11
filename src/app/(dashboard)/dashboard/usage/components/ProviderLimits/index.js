@@ -7,6 +7,7 @@ import ProviderIcon from "@/shared/components/ProviderIcon";
 import QuotaTable from "./QuotaTable";
 import Toggle from "@/shared/components/Toggle";
 import Tooltip from "@/shared/components/Tooltip";
+import { useDialogBehavior } from "@/shared/components/Modal";
 import {
   parseQuotaData,
   filterQuotasByVisibility,
@@ -176,6 +177,12 @@ export default function ProviderLimits() {
   const [resettingLimitId, setResettingLimitId] = useState(null);
   const [resetConfirmState, setResetConfirmState] = useState(null);
   const [resetCreditsState, setResetCreditsState] = useState(null);
+  const resetCreditsPanelRef = useRef(null);
+  useDialogBehavior({
+    isOpen: Boolean(resetCreditsState),
+    onClose: () => setResetCreditsState(null),
+    panelRef: resetCreditsPanelRef,
+  });
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedConnection, setSelectedConnection] = useState(null);
   const [proxyPools, setProxyPools] = useState([]);
@@ -841,7 +848,7 @@ export default function ProviderLimits() {
     return (
       <Card padding="lg">
         <div className="text-center py-12">
-          <MaterialIcon name="cloud_off" size={64} className="text-[64px] text-text-muted opacity-20" />
+          <MaterialIcon name="cloud_off" size={64} className="text-text-muted opacity-20" />
           <h3 className="mt-4 text-lg font-semibold text-text-primary">
             No Providers Connected
           </h3>
@@ -858,7 +865,7 @@ export default function ProviderLimits() {
     return (
       <Card padding="lg">
         <div className="text-center py-12">
-          <MaterialIcon name={emptyState.icon} size={64} className="text-[64px] text-text-muted opacity-20" />
+          <MaterialIcon name={emptyState.icon} size={64} className="text-text-muted opacity-20" />
           <h3 className="mt-4 text-lg font-semibold text-text-primary">
             {emptyState.title}
           </h3>
@@ -879,14 +886,14 @@ export default function ProviderLimits() {
             <button
               type="button"
               onClick={() => setProviderMenuOpen((prev) => !prev)}
-              className="flex h-8 items-center justify-between gap-1 rounded-lg border border-black/10 bg-black/[0.02] px-2 text-xs text-text-primary transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
+              className="flex h-9 items-center justify-between gap-1.5 rounded-full px-3 text-xs text-text-primary lg-inset transition-colors hover:bg-black/5 dark:hover:bg-white/10"
               aria-haspopup="menu"
               aria-expanded={providerMenuOpen}
               title="Filter quota providers"
             >
               <span className="flex min-w-0 items-center gap-1.5">
                 {providerFilter === "all" ? (
-                  <MaterialIcon name="apps" size={14} className="text-[14px] text-text-muted" />
+                  <MaterialIcon name="apps" size={16} className="text-text-muted" />
                 ) : (
                   <ProviderIcon
                     src={`/providers/${providerFilter}.png`}
@@ -900,7 +907,7 @@ export default function ProviderLimits() {
                   {selectedProviderLabel}
                 </span>
               </span>
-              <MaterialIcon name="expand_more" size={14} className="text-[14px] text-text-muted" />
+              <MaterialIcon name="expand_more" size={12} className="text-text-muted" />
             </button>
 
             {providerMenuOpen && (
@@ -911,7 +918,7 @@ export default function ProviderLimits() {
                   aria-label="Close provider filter"
                   onClick={() => setProviderMenuOpen(false)}
                 />
-                <div className="absolute left-0 z-40 mt-2 w-64 overflow-hidden rounded-2xl border border-black/10 bg-surface/95 p-1.5 shadow-xl shadow-black/10 backdrop-blur dark:border-white/10 dark:bg-surface/95 sm:w-72">
+                <div className="absolute left-0 z-40 mt-2 w-64 overflow-hidden rounded-[16px] lg-menu lg-materialize p-1.5 sm:w-72">
                   <button
                     type="button"
                     onClick={() => {
@@ -923,10 +930,10 @@ export default function ProviderLimits() {
                     }}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors ${providerFilter === "all" ? "bg-primary/10 text-primary" : "text-text-primary hover:bg-black/5 dark:hover:bg-white/10"}`}
                   >
-                    <MaterialIcon name="apps" size={22} className="text-[22px]" />
+                    <MaterialIcon name="apps" size={22} />
                     <span className="font-medium">All providers</span>
                     {providerFilter === "all" && (
-                      <MaterialIcon name="check" size={20} className="ml-auto text-[20px]" />
+                      <MaterialIcon name="check" size={20} className="ml-auto" />
                     )}
                   </button>
                   <div className="my-1 h-px bg-black/10 dark:bg-white/10" />
@@ -955,7 +962,7 @@ export default function ProviderLimits() {
                           {providerLabel(provider)}
                         </span>
                         {providerFilter === provider && (
-                          <MaterialIcon name="check" size={20} className="ml-auto text-[20px]" />
+                          <MaterialIcon name="check" size={20} className="ml-auto" />
                         )}
                       </button>
                     ))}
@@ -964,30 +971,33 @@ export default function ProviderLimits() {
               </>
             )}
           </div>
-          <select
-            value={accountFilter}
-            onChange={(event) => {
-              const nextValue = event.target.value;
-              if (shouldResetPage(accountFilter, nextValue)) {
-                setPage(1);
-              }
-              setAccountFilter(nextValue);
-            }}
-            className="h-8 rounded-lg border border-black/10 bg-black/[0.02] px-2 text-xs text-text-primary outline-none transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
-            aria-label="Filter accounts by status"
-          >
-            {ACCOUNT_FILTER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <MaterialIcon name="account_circle" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+            <select
+              value={accountFilter}
+              onChange={(event) => {
+                const nextValue = event.target.value;
+                if (shouldResetPage(accountFilter, nextValue)) {
+                  setPage(1);
+                }
+                setAccountFilter(nextValue);
+              }}
+              className="h-9 rounded-full pl-9 text-xs text-text-primary lg-inset outline-none transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+              aria-label="Filter accounts by status"
+            >
+              {ACCOUNT_FILTER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
           {providerFilter === "codex" && (
             <select
               value={quotaSortMode}
               onChange={(event) => setQuotaSortMode(event.target.value)}
-              className="h-8 rounded-lg border border-black/10 bg-black/[0.02] px-2 text-xs text-text-primary outline-none transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
+              className="h-9 rounded-full px-3 text-xs text-text-primary lg-inset outline-none transition-colors hover:bg-black/5 dark:hover:bg-white/10"
               aria-label="Sort Codex quotas by remaining"
             >
               {QUOTA_SORT_OPTIONS.map((option) => (
@@ -1003,10 +1013,10 @@ export default function ProviderLimits() {
             onClick={() => setExpiringFirst((prev) => !prev)}
             disabled={!expiringFirst && !hasQuotaReset}
             aria-pressed={expiringFirst}
-            className={`flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs transition-colors ${expiringFirst ? "border-amber-500/40 bg-amber-500/10 text-amber-500" : "border-black/10 text-text-primary hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"}`}
+            className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs transition-colors ${expiringFirst ? "border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" : "text-text-muted lg-inset hover:text-text-primary"}`}
             title="Sort accounts by earliest quota reset time"
           >
-            <MaterialIcon name="hourglass_top" size={14} className="text-[14px]" />
+            <MaterialIcon name="hourglass_top" size={16} />
             <span className="hidden sm:inline">Expiring first</span>
           </button>
 
@@ -1015,10 +1025,10 @@ export default function ProviderLimits() {
             type="button"
             onClick={() => bulkSetActive(depletedIds, false)}
             disabled={bulkToggling || !depletedIds.length}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-red-500/30 px-2 text-xs text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs text-red-500 lg-inset transition-colors disabled:opacity-50"
             title="Disable connections with depleted quota on the current page"
           >
-            <MaterialIcon name="block" size={14} className="text-[14px]" />
+            <MaterialIcon name="block" size={16} />
             <span className="hidden sm:inline">Turn off Empty</span>
           </button>
 
@@ -1027,20 +1037,20 @@ export default function ProviderLimits() {
             type="button"
             onClick={() => bulkSetActive(availableIds, true)}
             disabled={bulkToggling || !availableIds.length}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-emerald-500/30 px-2 text-xs text-emerald-500 transition-colors hover:bg-emerald-500/10 disabled:opacity-50"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs text-emerald-500 lg-inset transition-colors disabled:opacity-50"
             title="Enable connections that still have quota on the current page"
           >
-            <MaterialIcon name="check_circle" size={14} className="text-[14px]" />
+            <MaterialIcon name="check_circle" size={16} />
             <span className="hidden sm:inline">Turn on Available</span>
           </button>
 
           {/* Auto-refresh toggle */}
           <button
             onClick={() => setAutoRefresh((prev) => !prev)}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-black/10 px-2 text-xs transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs text-text-muted transition-colors hover:text-text-primary lg-inset"
             title={autoRefresh ? "Disable auto-refresh" : "Enable auto-refresh"}
           >
-            <MaterialIcon name={autoRefresh ? "toggle_on" : "toggle_off"} size={14} className={`text-[14px] ${ autoRefresh ? "text-primary" : "text-text-muted" }`} />
+            <MaterialIcon name={autoRefresh ? "toggle_on" : "toggle_off"} size={16} className={`${ autoRefresh ? "text-primary" : "text-text-muted" }`} />
             <span className="hidden text-text-primary sm:inline">
               Auto-refresh
             </span>
@@ -1057,10 +1067,10 @@ export default function ProviderLimits() {
             type="button"
             onClick={() => refreshAll(true)}
             disabled={refreshingAll}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-black/10 px-2 text-xs text-text-primary transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5 disabled:opacity-50"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-black/5 lg-inset disabled:opacity-50 dark:hover:bg-white/5"
             title="Refresh all"
           >
-            <MaterialIcon name="refresh" size={14} className={`text-[14px] ${refreshingAll ? "animate-spin" : ""}`} />
+            <MaterialIcon name=refresh size={16} className={`${refreshingAll ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
@@ -1140,7 +1150,7 @@ export default function ProviderLimits() {
                               isInactive
                                 ? "bg-surface-2 text-text-muted"
                                 : conn.testStatus === "active" || conn.testStatus === "success"
-                                  ? "bg-green-500/10 text-green-600 dark:text-green-400"
+                                  ? "bg-green-500/10 text-green-700 dark:text-green-400"
                                   : conn.testStatus === "error" || conn.testStatus === "expired" || conn.testStatus === "unavailable"
                                     ? "bg-red-500/10 text-red-600 dark:text-red-400"
                                     : "bg-surface-2 text-text-muted"
@@ -1155,7 +1165,7 @@ export default function ProviderLimits() {
                               title={conn.providerSpecificData.profileArn}
                               className="inline-flex max-w-full items-center gap-1 rounded-full border border-border-subtle px-2 py-0.5 text-[10px] text-text-muted transition-colors hover:text-primary"
                             >
-                              <MaterialIcon name={copied === conn.id ? "check" : "content_copy"} size={12} className="text-[12px]" />
+                              <MaterialIcon name={copied === conn.id ? "check" : "content_copy"} size={12} />
                               <code className="truncate font-mono">
                                 {conn.providerSpecificData.profileArn}
                               </code>
@@ -1190,10 +1200,10 @@ export default function ProviderLimits() {
                             className={`flex h-8 min-w-10 items-center justify-center gap-1 rounded-lg border px-2 text-[11px] font-medium tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/60 disabled:cursor-not-allowed disabled:opacity-60 ${
                               resetCreditCount > 0
                                 ? "border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
-                                : "border-black/10 bg-black/[0.02] text-text-muted dark:border-white/10 dark:bg-white/[0.03]"
+                                : "lg-inset text-text-muted"
                             }`}
                           >
-                            <MaterialIcon name={isResettingLimit ? "progress_activity" : "restart_alt"} size={15} className={`text-[15px] ${isResettingLimit ? "animate-spin" : ""}`} />
+                            <MaterialIcon name={isResettingLimit ? "progress_activity" : "restart_alt"} size={15} className={`${isResettingLimit ? "animate-spin" : ""}`} />
                             <span>{resetCreditCount}</span>
                           </button>
                         </Tooltip>
@@ -1205,7 +1215,7 @@ export default function ProviderLimits() {
                             aria-label={isCodex ? "View Codex reset credit expiry" : "View Claude Code reset expiry"}
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-text-muted transition-colors hover:bg-black/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5"
                           >
-                            <MaterialIcon name="schedule" size={17} className="text-[17px]" />
+                            <MaterialIcon name="schedule" size={17} />
                           </button>
                         </Tooltip>
                       </>
@@ -1237,7 +1247,7 @@ export default function ProviderLimits() {
                             aria-label="Configure auto-ping"
                             className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-black/5 dark:hover:bg-white/5 ${isActive ? "text-primary" : "text-text-muted"}`}
                           >
-                            <MaterialIcon name="bolt" size={18} className="text-[18px]" />
+                            <MaterialIcon name="bolt" size={18} />
                           </button>
                         </Tooltip>
                       );
@@ -1250,7 +1260,7 @@ export default function ProviderLimits() {
                         aria-label="Refresh quota"
                         className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors disabled:opacity-50"
                       >
-                        <MaterialIcon name="refresh" size={18} className={`text-[18px] text-text-muted ${isLoading ? "animate-spin" : ""}`} />
+                        <MaterialIcon name=refresh size={18} className={`text-text-muted ${isLoading ? "animate-spin" : ""}`} />
                       </button>
                     </Tooltip>
                     <Tooltip text="Edit connection">
@@ -1264,7 +1274,7 @@ export default function ProviderLimits() {
                         aria-label="Edit connection"
                         className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-text-muted hover:text-primary transition-colors disabled:opacity-50"
                       >
-                        <MaterialIcon name="edit" size={18} className="text-[18px]" />
+                        <MaterialIcon name="edit" size={18} />
                       </button>
                     </Tooltip>
                     <Tooltip text="Delete connection">
@@ -1275,7 +1285,7 @@ export default function ProviderLimits() {
                         aria-label="Delete connection"
                         className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-red-500/10 text-red-500 transition-colors disabled:opacity-50"
                       >
-                        <MaterialIcon name="delete" size={18} className={`text-[18px] ${deletingId === conn.id ? "animate-pulse" : ""}`} />
+                        <MaterialIcon name=delete size={18} className={`${deletingId === conn.id ? "animate-pulse" : ""}`} />
                       </button>
                     </Tooltip>
                     <div
@@ -1302,11 +1312,11 @@ export default function ProviderLimits() {
               <div className="px-2 py-1.5">
                 {isLoading ? (
                   <div className="text-center py-5 text-text-muted">
-                    <MaterialIcon name="progress_activity" size={28} className="text-[28px] animate-spin" />
+                    <MaterialIcon name="progress_activity" size={28} className="animate-spin" />
                   </div>
                 ) : error ? (
                   <div className="text-center py-5">
-                    <MaterialIcon name="error" size={28} className="text-[28px] text-red-500" />
+                    <MaterialIcon name="error" size={28} className="text-red-500" />
                     <p className="mt-1.5 text-xs text-text-muted">{error}</p>
                   </div>
                 ) : !quota?.message || rawQuotas.length > 0 ? (
@@ -1327,7 +1337,7 @@ export default function ProviderLimits() {
                 )}
                 {hiddenQuotaRows.length > 0 && (
                   <div className="mt-2 flex min-w-0 items-center gap-1 border-t border-black/5 pt-2 text-[10px] text-text-muted dark:border-white/5">
-                    <MaterialIcon name="visibility_off" size={14} className="shrink-0 text-[14px]" />
+                    <MaterialIcon name="visibility_off" size={14} className="shrink-0" />
                     <span className="shrink-0">Hidden:</span>
                     <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto whitespace-nowrap pb-2">
                       {hiddenQuotaRows.map((quotaRow) => (
@@ -1350,7 +1360,7 @@ export default function ProviderLimits() {
         })}
       </div>
 
-      <div className="rounded-xl border border-black/10 bg-black/[0.02] px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="rounded-xl border border-border bg-surface-2 px-3 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-text-muted">{connectionsPageSummary}</span>
             <div className="flex flex-wrap items-center gap-2">
@@ -1366,7 +1376,7 @@ export default function ProviderLimits() {
                     setCustomPageSizeInput(String(nextPageSize));
                   }
                 }}
-                className="h-8 rounded-lg border border-black/10 bg-black/[0.02] px-2 text-xs text-text-primary outline-none transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
+                className="h-9 rounded-full px-3 text-xs text-text-primary lg-inset outline-none transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                 aria-label="Accounts per page"
               >
                 {ACCOUNT_PAGE_SIZE_OPTIONS.map((option) => (
@@ -1406,7 +1416,7 @@ export default function ProviderLimits() {
                   setPageSize(nextPageSize);
                   setCustomPageSizeInput(String(nextPageSize));
                 }}
-                className="h-8 w-20 rounded-lg border border-black/10 bg-black/[0.02] px-2 text-xs text-text-primary outline-none transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
+                className="h-8 w-20 rounded-[12px] lg-inset px-2 text-xs text-text-primary outline-none transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                 aria-label="Custom accounts per page"
                 placeholder="Custom"
               />
@@ -1434,7 +1444,7 @@ export default function ProviderLimits() {
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-text-primary transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:hover:bg-white/5"
                 aria-label="Previous accounts page"
               >
-                <MaterialIcon name="chevron_left" size={16} className="text-[16px]" />
+                <MaterialIcon name="chevron_left" size={16} />
               </button>
               <button
                 type="button"
@@ -1451,7 +1461,7 @@ export default function ProviderLimits() {
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-text-primary transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:hover:bg-white/5"
                 aria-label="Next accounts page"
               >
-                <MaterialIcon name="chevron_right" size={16} className="text-[16px]" />
+                <MaterialIcon name="chevron_right" size={16} />
               </button>
               <button
                 type="button"
@@ -1491,9 +1501,17 @@ export default function ProviderLimits() {
       />
 
       {resetCreditsState && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-2xl overflow-hidden rounded-2xl border border-black/15 bg-white shadow-2xl ring-1 ring-black/10 dark:border-white/15 dark:bg-neutral-950 dark:ring-white/10">
-            <div className="flex items-start justify-between gap-3 border-b border-black/10 bg-black/[0.03] px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div className="absolute inset-0 lg-scrim" aria-hidden="true" onClick={() => setResetCreditsState(null)} />
+          <div
+            ref={resetCreditsPanelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reset credit expiry"
+            tabIndex={-1}
+            className="relative lg-glass-strong w-full max-w-2xl overflow-hidden rounded-[28px] border border-border lg-materialize"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
               <div className="min-w-0">
                 <h3 className="text-base font-semibold text-text-primary">
                   {resetCreditsState.data?.kind === "claude" ? "Claude Code Limit Resets" : "Codex Reset Credit Expiry"}
@@ -1508,14 +1526,14 @@ export default function ProviderLimits() {
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-black/5 hover:text-text-primary dark:hover:bg-white/5"
                 aria-label="Close reset credit expiry modal"
               >
-                <MaterialIcon name="close" size={18} className="text-[18px]" />
+                <MaterialIcon name="close" size={18} />
               </button>
             </div>
 
-            <div className="max-h-[70vh] overflow-auto bg-white p-4 dark:bg-neutral-950">
+            <div className="max-h-[70vh] overflow-auto p-4">
               {resetCreditsState.loading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-text-muted">
-                  <MaterialIcon name="progress_activity" size={20} className="animate-spin text-[20px]" />
+                  <MaterialIcon name="progress_activity" size={20} className="animate-spin" />
                   Loading reset credits...
                 </div>
               ) : resetCreditsState.error ? (
@@ -1524,7 +1542,7 @@ export default function ProviderLimits() {
                 </div>
               ) : resetCreditsState.data?.kind === "claude" && resetCreditsState.data.grants?.length ? (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.02] px-3 py-2 text-xs text-text-muted dark:border-white/10 dark:bg-white/[0.03]">
+                  <div className="flex items-center justify-between rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs text-text-muted">
                     <span>{resetCreditsState.data.availableCount ?? 0} reset{resetCreditsState.data.availableCount === 1 ? "" : "s"} left</span>
                     <span>Weekly reset day: {formatCreditDate(resetCreditsState.data.weeklyResetsAt)}</span>
                   </div>
@@ -1560,7 +1578,7 @@ export default function ProviderLimits() {
                 </div>
               ) : resetCreditsState.data?.credits?.length ? (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.02] px-3 py-2 text-xs text-text-muted dark:border-white/10 dark:bg-white/[0.03]">
+                  <div className="flex items-center justify-between rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs text-text-muted">
                     <span>{resetCreditsState.data.credits.length} reset credit{resetCreditsState.data.credits.length === 1 ? "" : "s"}</span>
                     <span>{resetCreditsState.data.availableCount ?? 0} available</span>
                   </div>
@@ -1592,7 +1610,7 @@ export default function ProviderLimits() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-xl border border-black/10 bg-black/[0.02] px-3 py-8 text-center text-sm text-text-muted dark:border-white/10 dark:bg-white/[0.03]">
+                <div className="rounded-xl border border-border bg-surface-2 px-3 py-8 text-center text-sm text-text-muted">
                   {resetCreditsState.data?.kind === "claude" ? "No limit resets available for this account." : "No reset credit details returned for this account."}
                 </div>
               )}

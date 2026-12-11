@@ -7,12 +7,12 @@ export default function Toggle({
   onChange,
   label,
   description,
+  title,
   disabled = false,
   size = "md",
   className,
 }) {
   const sizes = {
-    compact: { track: "w-9 h-5", thumb: "size-3.5", translate: "translate-x-4" },
     sm: { track: "w-8 h-4", thumb: "size-3", translate: "translate-x-4" },
     md: { track: "w-11 h-6", thumb: "size-5", translate: "translate-x-5" },
     lg: { track: "w-14 h-7", thumb: "size-6", translate: "translate-x-7" },
@@ -34,21 +34,24 @@ export default function Toggle({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label || title || description || "Toggle"}
+        title={title}
         disabled={disabled}
         onClick={handleClick}
         className={cn(
           "relative inline-flex shrink-0 cursor-pointer rounded-full",
-          "transition-colors duration-200 ease-in-out",
+          "before:absolute before:-inset-2.5 before:content-['']",
+          "transition-all duration-300 [transition-timing-function:var(--lg-ease-spring)]",
           "focus:outline-none focus:ring-2 focus:ring-brand-500/30",
-          checked ? "bg-brand-500" : "bg-surface-3 ring-1 ring-inset ring-border",
+          checked ? "bg-brand-600" : "lg-inset",
           sizes[size].track,
           disabled && "cursor-not-allowed"
         )}
       >
         <span
           className={cn(
-            "pointer-events-none inline-block rounded-full bg-white shadow-sm",
-            "transform transition duration-200 ease-in-out",
+            "pointer-events-none inline-block rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.20)]",
+            "transform transition duration-300 [transition-timing-function:var(--lg-ease-spring)]",
             checked ? sizes[size].translate : "translate-x-0.5",
             sizes[size].thumb,
             "mt-0.5"

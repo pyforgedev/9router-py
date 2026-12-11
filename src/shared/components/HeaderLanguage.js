@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getPreferredLocale } from "@/i18n/preference";
-import LocaleFlag from "./LocaleFlag";
+import { LOCALE_FLAGS } from "@/shared/constants/locales";
 import LanguageSwitcher from "./LanguageSwitcher";
 
 export default function HeaderLanguage() {
@@ -16,12 +16,16 @@ export default function HeaderLanguage() {
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center justify-center p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-black/5 dark:hover:bg-white/5 transition-all"
+        className="flex size-8 items-center justify-center rounded-full text-text-muted hover:text-text-main hover:bg-white/45 dark:hover:bg-white/8 transition-all"
         title="Language"
+        aria-label="Change language"
+        aria-haspopup="dialog"
+        aria-expanded={open}
         data-i18n-skip="true"
       >
-        <LocaleFlag locale={locale} size={22} />
+        <span className="text-lg leading-none">{LOCALE_FLAGS[locale] || "🌐"}</span>
       </button>
 
       <LanguageSwitcher

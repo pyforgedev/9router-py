@@ -4,8 +4,7 @@ import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useParams, notFound, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Card, Badge, Button, AddCustomEmbeddingModal, NoAuthProxyCard } from "@/shared/components";
-import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { Card, Badge, Button, AddCustomEmbeddingModal, NoAuthProxyCard, ProviderInfoCard } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS, OAUTH_PROVIDERS, isCustomEmbeddingProvider } from "@/shared/constants/providers";
 import ConnectionsCard from "@/app/(dashboard)/dashboard/providers/components/ConnectionsCard";
@@ -16,36 +15,6 @@ import { EmbeddingExampleCard } from "./components/EmbeddingExampleCard";
 import { TtsExampleCard } from "./components/TtsExampleCard";
 import { GenericExampleCard } from "./components/GenericExampleCard";
 import { SttExampleCard } from "./components/SttExampleCard";
-
-// Read-only config fields, rendered as chips in the header card. Keys mirror the
-// per-kind *Config objects (ttsConfig, searchConfig, embeddingConfig, ...).
-const INFO_FIELDS = [
-  ["mode", "Mode", (v) => v],
-  ["defaultModel", "Model", (v) => v],
-  ["freeTier", "Free tier", (v) => v],
-  ["costPerQuery", "Cost/call", (v) => (v === 0 ? "Free" : `$${Number(v).toFixed(4)}`)],
-  ["freeMonthlyQuota", "Free quota", (v) => (v === 0 ? "—" : v >= 999999 ? "Unlimited" : `${Number(v).toLocaleString()}/mo`)],
-  ["searchTypes", "Types", (v) => (Array.isArray(v) ? v.join(", ") : v)],
-  ["formats", "Formats", (v) => (Array.isArray(v) ? v.join(", ") : v)],
-  ["maxMaxResults", "Max results", (v) => v],
-  ["maxCharacters", "Max chars", (v) => Number(v).toLocaleString()],
-];
-
-function buildInfoChips(config) {
-  if (!config) return [];
-  const chips = INFO_FIELDS
-    .filter(([key]) => config[key] !== undefined && config[key] !== null && config[key] !== "")
-    .map(([key, label, format]) => {
-      const value = format(config[key]);
-      return { label, value, title: `${label}: ${value}` };
-    });
-  // ProviderInfoCard used to render this as a "View pricing" link; without it the eight
-  // providers that declare a pricingUrl lost the link entirely.
-  if (config.pricingUrl) {
-    chips.push({ label: "Pricing", value: "View pricing ↗", href: config.pricingUrl, title: config.pricingUrl });
-  }
-  return chips;
-}
 
 // MediaProviderDetailPage
 export default function MediaProviderDetailPage() {
@@ -67,7 +36,6 @@ export default function MediaProviderDetailPage() {
   const [customNode, setCustomNode] = useState(null);
   const [customLoading, setCustomLoading] = useState(isCustom);
   const [showEditModal, setShowEditModal] = useState(false);
-  const { copy, copied } = useCopyToClipboard();
 
   // Fetch custom node info from API for custom embedding nodes
   useEffect(() => {
@@ -102,19 +70,6 @@ export default function MediaProviderDetailPage() {
   const kinds = isCustom ? ["embedding"] : (provider.serviceKinds ?? ["llm"]);
   if (!isCustom && !kinds.includes(kind)) return notFound();
 
-  // Read-only config meta. It used to live in ProviderInfoCard at the bottom of the page;
-  // the endpoint belongs next to the name, not three screens down.
-  const infoConfig = isCustom ? null : (
-    kind === "webFetch" ? provider.fetchConfig
-      : kind === "tts" ? provider.ttsConfig
-      : kind === "stt" ? provider.sttConfig
-      : kind === "embedding" ? provider.embeddingConfig
-      : kind === "systemone" ? provider.systemoneConfig
-      : provider.searchConfig || { mode: "chat-completions", defaultModel: provider.searchViaChat?.defaultModel, pricingUrl: provider.searchViaChat?.pricingUrl, freeTier: provider.searchViaChat?.freeTier }
-  );
-  const endpoint = infoConfig?.baseUrl || "";
-  const infoChips = buildInfoChips(infoConfig);
-
   return (
     <div className="flex flex-col gap-8">
       {/* Back */}
@@ -123,15 +78,12 @@ export default function MediaProviderDetailPage() {
           href={`/dashboard/media-providers/${kind}`}
           className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary transition-colors mb-4"
         >
-          <MaterialIcon name="arrow_back" size={16} />
+          <MaterialIcon name="arrow_back" size={18} />
           {kindConfig.label}
         </Link>
 
-        {/* Header — identity + config meta in one card, the same shape the LLM
-            provider page uses. The read-only ProviderInfoCard that used to sit at the
-            bottom duplicated the notice banner and put the endpoint far from the name. */}
-        <div className="rounded-xl border border-border bg-surface">
-        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
+        {/* Header */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <div className="size-12 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: `${provider.color}15` }}>
             <ProviderIcon
               src={`/providers/${provider.id}.png`}
@@ -144,7 +96,7 @@ export default function MediaProviderDetailPage() {
           </div>
           <div className="flex-1">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{provider.name}</h1>
+              <h1 className="text-3xl font-semibold tracking-tight">{provider.name}</h1>
               {!isCustom && provider.notice?.apiKeyUrl && (
                 <a
                   href={provider.notice.apiKeyUrl}
@@ -152,7 +104,7 @@ export default function MediaProviderDetailPage() {
                   rel="noopener noreferrer"
                   className="text-xs text-primary hover:underline inline-flex items-center gap-1"
                 >
-                  <MaterialIcon name="open_in_new" size={16} />
+                  <MaterialIcon name="open_in_new" size={14} />
                   Get API Key
                 </a>
               )}
@@ -177,57 +129,12 @@ export default function MediaProviderDetailPage() {
             </div>
           )}
         </div>
-
-        {infoConfig && (endpoint || infoChips.length > 0) && (
-          <>
-            <div className="mx-4 h-px bg-border" />
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                {infoChips.map((c) =>
-                  c.href ? (
-                    <a
-                      key={c.label}
-                      href={c.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={c.title}
-                      className="rounded-md bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-text-muted transition-colors hover:text-primary"
-                    >
-                      {c.label} <span className="text-text-subtle">{c.value}</span>
-                    </a>
-                  ) : (
-                    <span
-                      key={c.label}
-                      title={c.title}
-                      className="rounded-md bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-text-muted"
-                    >
-                      {c.label ? <span className="text-text-subtle">{c.label} </span> : null}
-                      {c.value}
-                    </span>
-                  )
-                )}
-                {endpoint && <code className="truncate font-mono text-[13px] text-text-muted">{endpoint}</code>}
-              </div>
-              {endpoint && (
-                <button
-                  type="button"
-                  onClick={() => copy(endpoint, "media-endpoint")}
-                  className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-text-muted transition-colors hover:text-text-main"
-                >
-                  <MaterialIcon name={copied === "media-endpoint" ? "check" : "content_copy"} size={14} />
-                  Copy URL
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        </div>
       </div>
 
       {/* Kind-specific notice (e.g. codex/image requires Plus) */}
       {!isCustom && provider.kindNotice?.[kind] && (
-        <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400">
-          <MaterialIcon name="warning" size={20} className="text-[20px] mt-0.5" />
+        <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
+          <MaterialIcon name="warning" size={20} className="mt-0.5" />
           <p className="text-sm">{provider.kindNotice[kind]}</p>
         </div>
       )}
@@ -235,14 +142,14 @@ export default function MediaProviderDetailPage() {
       {/* Provider notice text (only when there's actual text content) */}
       {!isCustom && provider.notice?.text && !provider.deprecated && (
         <div className="flex flex-col gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2 sm:flex-row sm:items-center">
-          <MaterialIcon name="info" size={16} className="text-[16px] text-blue-500 shrink-0" />
+          <MaterialIcon name="info" size={16} className="text-blue-500 shrink-0" />
           <p className="min-w-0 flex-1 text-xs leading-relaxed text-blue-600 dark:text-blue-400">{provider.notice.text}</p>
           {provider.notice.apiKeyUrl && (
             <a
               href={provider.notice.apiKeyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex justify-center rounded bg-blue-500 px-2 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-600 sm:py-0.5"
+              className="inline-flex justify-center rounded bg-blue-600 px-2 py-1 text-xs font-medium text-white transition-colors hover:bg-blue-700 sm:py-0.5"
             >
               Get API Key →
             </a>
@@ -272,6 +179,22 @@ export default function MediaProviderDetailPage() {
           providerId={id}
           kindFilter={kind}
           providerAliasOverride={isCustom ? customNode?.prefix : undefined}
+        />
+      )}
+
+      {/* Provider Info — config-driven, supports searchConfig, fetchConfig, ttsConfig, embeddingConfig, systemoneConfig, searchViaChat */}
+      {!isCustom && (provider.searchConfig || provider.fetchConfig || provider.ttsConfig || provider.sttConfig || provider.embeddingConfig || provider.systemoneConfig || provider.searchViaChat) && (
+        <ProviderInfoCard
+          config={
+            kind === "webFetch" ? provider.fetchConfig
+              : kind === "tts" ? provider.ttsConfig
+              : kind === "stt" ? provider.sttConfig
+              : kind === "embedding" ? provider.embeddingConfig
+              : kind === "systemone" ? provider.systemoneConfig
+              : provider.searchConfig || { mode: "chat-completions", defaultModel: provider.searchViaChat?.defaultModel, pricingUrl: provider.searchViaChat?.pricingUrl, freeTier: provider.searchViaChat?.freeTier }
+          }
+          provider={provider}
+          title={`${kindConfig.label} Config`}
         />
       )}
 

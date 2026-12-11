@@ -381,20 +381,20 @@ export default function HermesToolCard({
               {configStatus === "not_configured" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 rounded-full">Not configured</span>}
               {configStatus === "other" && <span className="px-1.5 py-0.5 text-[10px] font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-full">Other</span>}
               {activeProfile !== "default" && (
-                <span className="px-1.5 py-0.5 text-[10px] font-medium bg-primary/10 text-primary rounded-full font-mono" title="Hermes profile shown below">{activeProfile}</span>
+                <span className="px-1.5 py-0.5 text-[10px] font-medium bg-brand-500/10 text-primary rounded-full font-mono" title="Hermes profile shown below">{activeProfile}</span>
               )}
             </div>
             <p className="text-xs text-text-muted truncate">{tool.description}</p>
           </div>
         </div>
-        <MaterialIcon name="expand_more" size={20} className={`text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+        <MaterialIcon name=expand_more size={20} className={`text-text-muted transition-transform ${isExpanded ? "rotate-180" : ""}`} />
       </div>
 
       {isExpanded && (
         <div className="mt-4 pt-4 border-t border-border flex flex-col gap-4">
           {checking && (
             <div className="flex items-center gap-2 text-text-muted">
-              <MaterialIcon name="progress_activity" size={16} className="animate-spin" />
+              <MaterialIcon name="progress_activity" size={18} className="animate-spin" />
               <span>Checking Hermes Agent...</span>
             </div>
           )}
@@ -403,7 +403,7 @@ export default function HermesToolCard({
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-3 p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
                 <div className="flex items-start gap-3">
-                  <MaterialIcon name="warning" size={16} className="text-yellow-500" />
+                  <MaterialIcon name="warning" size={18} className="text-yellow-500" />
                   <div className="flex-1">
                     <p className="font-medium text-yellow-600 dark:text-yellow-400">Hermes Agent not detected locally</p>
                     <p className="text-sm text-text-muted">Install: curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash</p>
@@ -411,7 +411,7 @@ export default function HermesToolCard({
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 pl-0 sm:pl-9">
                   <Button variant="secondary" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto !bg-yellow-500/20 !border-yellow-500/40 !text-yellow-700 dark:!text-yellow-300 hover:!bg-yellow-500/30">
-                    <MaterialIcon name="content_copy" size={18} className="text-[18px] mr-1" />
+                    <MaterialIcon name="content_copy" size={18} className="mr-1" />
                     Manual Config
                   </Button>
                 </div>
@@ -433,9 +433,9 @@ export default function HermesToolCard({
                           key={p.name}
                           onClick={() => selectProfile(p.name)}
                           title={p.isDefault ? `Default profile — ${STATUS_LABEL[status]}` : `${p.command} — ${STATUS_LABEL[status]}`}
-                          className={`flex items-center gap-1.5 px-2 py-1 rounded border text-xs transition-colors ${
+                          className={`flex items-center gap-1.5 h-9 rounded-full px-3 border text-xs transition-colors ${
                             active
-                              ? "border-primary bg-primary/10 text-primary cursor-pointer"
+                              ? "border-brand-500 bg-brand-500/10 text-primary cursor-pointer"
                               : "bg-surface border-border text-text-muted hover:text-text-main hover:border-border-hover cursor-pointer"
                           }`}
                         >
@@ -447,7 +447,7 @@ export default function HermesToolCard({
                     })}
                   </div>
                   <div className="flex items-center gap-2 text-xs text-text-muted">
-                    <MaterialIcon name="terminal" size={14} className="text-[14px]" />
+                    <MaterialIcon name="terminal" size={14} />
                     <code className="px-1.5 py-0.5 bg-surface/60 rounded font-mono text-[11px]">
                       {profiles.find((p) => p.name === activeProfile)?.command || "hermes"}
                     </code>
@@ -460,7 +460,7 @@ export default function HermesToolCard({
                       }`}
                       title="Copy command"
                     >
-                      <MaterialIcon name={copiedCommand === (profiles.find((p) => p.name === activeProfile)?.command || "hermes") ? "check" : "content_copy"} size={14} className="text-[14px]" />
+                      <MaterialIcon name={copiedCommand === (profiles.find((p) => p.name === activeProfile)?.command || "hermes") ? "check" : "content_copy"} size={14} />
                     </button>
                     <span className="hidden sm:inline">— every profile runs as its own agent with its own model.</span>
                   </div>
@@ -469,8 +469,8 @@ export default function HermesToolCard({
 
               <div className="flex flex-col gap-2">
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Select Endpoint</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                  <span className="text-xs font-medium text-text-muted sm:text-right">Select Endpoint</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                   <BaseUrlSelect
                     value={customBaseUrl || getEffectiveBaseUrl()}
                     onChange={setCustomBaseUrl}
@@ -485,33 +485,33 @@ export default function HermesToolCard({
 
                 {hermesStatus?.settings?.model?.base_url && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
-                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
-                    <span className="min-w-0 truncate rounded bg-surface/40 px-2 py-2 text-xs text-text-muted sm:py-1.5">
+                    <span className="text-xs font-medium text-text-muted sm:text-right">Current</span>
+                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
+                    <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
                       {hermesStatus.settings.model.base_url}
                     </span>
                   </div>
                 )}
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                  <span className="text-xs font-medium text-text-muted sm:text-right">API Key</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                   <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Default Model</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                  <span className="text-xs font-medium text-text-muted sm:text-right">Default Model</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                   <div className="relative w-full min-w-0">
-                    <input type="text" value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} placeholder="provider/model-id" className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5" />
-                    {selectedModel && <button onClick={() => setSelectedModel("")} className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors" title="Clear"><MaterialIcon name="close" size={14} className="text-[14px]" /></button>}
+                    <input type="text" value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} placeholder="provider/model-id" className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25" />
+                    {selectedModel && <button onClick={() => setSelectedModel("")} className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500" title="Clear"><MaterialIcon name="close" size={14} /></button>}
                   </div>
-                  <button onClick={() => openModelModal("default")} disabled={!hasActiveProviders} className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select</button>
+                  <button onClick={() => openModelModal("default")} disabled={!hasActiveProviders} className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${hasActiveProviders ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select</button>
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                  <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Audio STT</span>
-                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                  <span className="text-xs font-medium text-text-muted sm:text-right">Audio STT</span>
+                  <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                   <label className="flex items-center gap-2 text-xs text-text-muted cursor-pointer" title="Route Hermes voice & audio transcription through 9router's /v1/audio/transcriptions — usage is tracked on this instance">
                     <input type="checkbox" checked={audioEnabled} onChange={(e) => setAudioEnabled(e.target.checked)} className="w-3.5 h-3.5 accent-primary cursor-pointer shrink-0" />
                     <span>Transcribe voice &amp; audio via 9router (per-profile)</span>
@@ -521,48 +521,48 @@ export default function HermesToolCard({
 
                 {audioEnabled && (
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                    <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">STT Model</span>
-                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                    <span className="text-xs font-medium text-text-muted sm:text-right">STT Model</span>
+                    <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                     <div className="relative w-full min-w-0">
-                      <input type="text" value={sttModel} onChange={(e) => setSttModel(e.target.value)} placeholder="provider/whisper-model-id" className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5" />
-                      {sttModel && <button onClick={() => setSttModel("")} className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors" title="Clear"><MaterialIcon name="close" size={14} className="text-[14px]" /></button>}
+                      <input type="text" value={sttModel} onChange={(e) => setSttModel(e.target.value)} placeholder="provider/whisper-model-id" className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25" />
+                      {sttModel && <button onClick={() => setSttModel("")} className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500" title="Clear"><MaterialIcon name="close" size={14} /></button>}
                     </div>
-                    <button onClick={() => openModelModal("stt")} disabled={!hasActiveProviders} className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select</button>
+                    <button onClick={() => openModelModal("stt")} disabled={!hasActiveProviders} className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${hasActiveProviders ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}>Select</button>
                   </div>
                 )}
 
                 <details className="group">
                   <summary className="cursor-pointer select-none text-xs font-semibold text-text-main hover:text-primary transition-colors">
-                    <MaterialIcon name="chevron_right" size={16} className="align-middle text-[16px] text-text-muted group-open:rotate-90 transition-transform" />
+                    <MaterialIcon name="chevron_right" size={16} className="align-middle text-text-muted group-open:rotate-90 transition-transform" />
                     Model Roles (optional)
                   </summary>
                   <div className="mt-2 flex flex-col gap-1.5">
                     {HERMES_ROLES.map((role) => (
                       <div key={role.id} className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr_auto] sm:items-center sm:gap-2">
-                        <span className="truncate text-xs font-semibold text-text-main sm:text-right sm:text-sm" title={role.label}>{role.label}</span>
-                        <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
+                        <span className="truncate text-xs font-medium text-text-muted sm:text-right" title={role.label}>{role.label}</span>
+                        <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted sm:inline" />
                         <div className="relative w-full min-w-0">
                           <input
                             type="text"
                             value={roleModels[role.id] || ""}
                             onChange={(e) => setRoleModels((prev) => ({ ...prev, [role.id]: e.target.value }))}
                             placeholder="inherit default"
-                            className="w-full min-w-0 pl-2 pr-7 py-2 bg-surface rounded border border-border text-xs focus:outline-none focus:ring-1 focus:ring-primary/50 sm:py-1.5"
+                            className="h-9 w-full min-w-0 rounded-full pl-3 pr-8 text-xs text-text-main lg-inset focus:outline-none focus:ring-2 focus:ring-brand-500/25"
                           />
                           {roleModels[role.id] && (
                             <button
                               onClick={() => setRoleModels((prev) => ({ ...prev, [role.id]: "" }))}
-                              className="absolute right-1 top-1/2 -translate-y-1/2 p-0.5 text-text-muted hover:text-red-500 rounded transition-colors"
+                              className="absolute right-2 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-500"
                               title="Clear"
                             >
-                              <MaterialIcon name="close" size={14} className="text-[14px]" />
+                              <MaterialIcon name="close" size={14} />
                             </button>
                           )}
                         </div>
                         <button
                           onClick={() => openModelModal(role.id)}
                           disabled={!hasActiveProviders}
-                          className={`w-full sm:w-auto rounded border px-2 py-2 text-xs transition-colors sm:py-1.5 whitespace-nowrap sm:shrink-0 ${hasActiveProviders ? "bg-surface border-border text-text-main hover:border-primary cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
+                          className={`h-9 w-full whitespace-nowrap rounded-full px-3 text-xs transition-colors sm:w-auto sm:shrink-0 ${hasActiveProviders ? "lg-inset text-text-main hover:border-brand-500 cursor-pointer" : "opacity-50 cursor-not-allowed border-border"}`}
                         >
                           Select
                         </button>
@@ -575,14 +575,14 @@ export default function HermesToolCard({
 
               {message && (
                 <div className={`flex items-center gap-2 px-2 py-1.5 rounded text-xs ${message.type === "success" ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"}`}>
-                  <MaterialIcon name={message.type === "success" ? "check_circle" : "error"} size={14} className="text-[14px]" />
+                  <MaterialIcon name={message.type === "success" ? "check_circle" : "error"} size={14} />
                   <span>{message.text}</span>
                 </div>
               )}
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                <Button variant="primary" size="sm" onClick={handleApply} disabled={!selectedModel || (audioEnabled && !sttModel.trim())} title={audioEnabled && !sttModel.trim() ? "Select an STT model first" : undefined} loading={applying} className="w-full sm:w-auto">
-                  <MaterialIcon name="save" size={14} className="text-[14px] mr-1" />Apply
+                <Button variant="primary" size="md" onClick={handleApply} disabled={!selectedModel || (audioEnabled && !sttModel.trim())} title={audioEnabled && !sttModel.trim() ? "Select an STT model first" : undefined} loading={applying} className="w-full sm:w-auto">
+                  <MaterialIcon name="save" size={14} className="mr-1" />Apply
                 </Button>
                 {profiles.length > 1 && (
                   <Button
@@ -593,14 +593,14 @@ export default function HermesToolCard({
                     title="Set the endpoint and API key on every profile that routes through 9router. Each profile keeps its own model."
                     className="w-full sm:w-auto"
                   >
-                    <MaterialIcon name="groups" size={14} className="text-[14px] mr-1" />Apply to All Profiles
+                    <MaterialIcon name="groups" size={14} className="mr-1" />Apply to All Profiles
                   </Button>
                 )}
-                <Button variant="outline" size="sm" onClick={handleReset} disabled={!hermesStatus?.has9Router && !hermesStatus?.has9RouterStt} loading={restoring} className="w-full sm:w-auto">
-                  <MaterialIcon name="restore" size={14} className="text-[14px] mr-1" />Reset
+                <Button variant="secondary" size="md" onClick={handleReset} disabled={!hermesStatus?.has9Router && !hermesStatus?.has9RouterStt} loading={restoring} className="w-full sm:w-auto">
+                  <MaterialIcon name="restore" size={14} className="mr-1" />Reset
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto">
-                  <MaterialIcon name="content_copy" size={14} className="text-[14px] mr-1" />Manual Config
+                <Button variant="ghost" size="md" onClick={() => setShowManualConfigModal(true)} className="w-full sm:w-auto">
+                  <MaterialIcon name="content_copy" size={14} className="mr-1" />Manual Config
                 </Button>
               </div>
             </>

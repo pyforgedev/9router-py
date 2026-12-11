@@ -1,7 +1,6 @@
 "use client";
 
 import MaterialIcon from "@/shared/components/MaterialIcon";
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Button, Modal } from "@/shared/components";
@@ -220,7 +219,7 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
                     disabled={busy}
                     onClick={() => pickProfile(name)}
                     className={`flex items-center gap-2 rounded border border-accent/30 bg-sidebar p-2 text-left text-sm transition-colors focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
-                      selected ? "border-primary ring-1 ring-primary" : "hover:border-accent/60"
+                      selected ? "border-brand-500 ring-1 ring-primary" : "hover:border-accent/60"
                     }`}
                   >
                     <MaterialIcon name={profileIcon(name)} size={18} className="text-text-muted" />
@@ -237,13 +236,13 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
           {phase !== "idle" && (
             <div className="rounded border border-accent/20 bg-sidebar/50 p-3">
               {phase === "success" ? (
-                <div className="flex items-center gap-2 text-sm font-medium text-green-400">
+                <div className="flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400">
                   <MaterialIcon name="check_circle" size={18} />
                   ✓ {message || translate("Connection saved")}
                 </div>
               ) : phase === "error" ? (
                 <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2 text-sm font-medium text-yellow-400">
+                  <div className="flex items-center gap-2 text-sm font-medium text-amber-600 dark:text-amber-400">
                     <MaterialIcon name="error" size={18} />
                     {translate("Login failed")}
                   </div>
@@ -258,10 +257,10 @@ export default function WebLoginButton({ providerId, onConnected, size = "sm" })
                       <li
                         key={stage.key}
                         className={`flex items-center gap-2 text-sm ${
-                          done ? "text-green-400" : active ? "text-primary" : "text-text-muted opacity-50"
+                          done ? "text-green-600 dark:text-green-400" : active ? "text-primary" : "text-text-muted opacity-50"
                         }`}
                       >
-                        <MaterialIcon name={done ? "check_circle" : stage.icon} size={18} className={active ? "animate-pulse" : ""} />
+                        <MaterialIcon name={done ? "check_circle" : stage.icon} size={18} className={`${active ? "animate-pulse" : ""}`} />
                         {translate(stage.label)}
                       </li>
                     );

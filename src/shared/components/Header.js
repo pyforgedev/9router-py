@@ -1,15 +1,17 @@
 "use client";
 
+import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import PropTypes from "prop-types";
 import ProviderIcon from "@/shared/components/ProviderIcon";
-import Icon, { MATERIAL_TO_LUCIDE } from "./Icon";
 import HeaderMenu from "@/shared/components/HeaderMenu";
 import HeaderLanguage from "@/shared/components/HeaderLanguage";
 import ThemeToggle from "@/shared/components/ThemeToggle";
+import DonateModal from "@/shared/components/DonateModal";
 import { useHeaderSearchStore } from "@/store/headerSearchStore";
+import { useHeaderFilterStore } from "@/store/headerFilterStore";
 import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
 import { MEDIA_PROVIDER_KINDS, AI_PROVIDERS } from "@/shared/constants/providers";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
@@ -143,9 +145,16 @@ const getPageInfo = (pathname) => {
     };
   if (pathname.includes("/endpoint"))
     return {
-      title: "Endpoint & Key",
-      description: "API endpoint, local keys and remote channel status",
+      title: "Endpoint",
+      description: "API endpoint configuration",
       icon: "api",
+      breadcrumbs: [],
+    };
+  if (pathname.includes("/settings/pricing"))
+    return {
+      title: "Pricing",
+      description: "Configure pricing rates for cost tracking",
+      icon: "payments",
       breadcrumbs: [],
     };
   if (pathname.includes("/profile"))
@@ -169,12 +178,11 @@ const getPageInfo = (pathname) => {
       icon: "monitor",
       breadcrumbs: [],
     };
-  // /dashboard is Home; it used to be the Endpoint page, and this branch kept that title.
   if (pathname === "/dashboard")
     return {
-      title: "Dashboard",
-      description: "Usage, routing health and activity at a glance",
-      icon: "data_usage",
+      title: "Endpoint",
+      description: "API endpoint configuration",
+      icon: "api",
       breadcrumbs: [],
     };
   return { title: "", description: "", breadcrumbs: [] };
@@ -184,6 +192,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
   const pathname = usePathname();
   const [displayName, setDisplayName] = useState("");
   const [loginMethod, setLoginMethod] = useState("");
+  const [donateOpen, setDonateOpen] = useState(false);
 
   // Memoize page info to prevent unnecessary recalculations
   const pageInfo = useMemo(() => getPageInfo(pathname), [pathname]);
@@ -227,15 +236,17 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
   };
 
   return (
-    <header className="shrink-0 flex items-center justify-between gap-3 px-4 lg:px-8 pt-3 pb-2 border-b border-border-subtle bg-surface/60 backdrop-blur-xl lg:bg-transparent lg:backdrop-blur-none z-20">
+    <header className="shrink-0 flex items-center justify-between gap-3 px-4 lg:px-6 py-2 z-20">
       {/* Mobile menu button */}
       <div className="flex items-center gap-3 lg:hidden shrink-0">
         {showMenuButton && (
           <button
+            type="button"
             onClick={onMenuClick}
-            className="text-text-main hover:text-primary transition-colors"
+            className="p-2 -ml-2 rounded-full text-text-main hover:text-primary hover:bg-white/45 dark:hover:bg-white/8 transition-colors"
+            aria-label="Open navigation"
           >
-            <Icon name="menu" size={20} />
+            <MaterialIcon name="menu" size={18} />
           </button>
         )}
       </div>
@@ -252,7 +263,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
                 }`}
               >
                 {index > 0 && (
-                  <Icon name="chevron-right" size={14} className="hidden text-text-muted sm:block" />
+                  <MaterialIcon name="chevron_right" size={16} className="text-text-muted hidden sm:inline" />
                 )}
                 {crumb.href ? (
                   <Link
@@ -284,7 +295,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
           <div>
             <div className="flex items-center gap-2">
               {icon && (
-                <Icon name={MATERIAL_TO_LUCIDE[icon] || "hexagon"} size={22} className="text-primary" />
+                <MaterialIcon name={icon} size={20} className="text-primary lg:text-2xl" />
               )}
               <h1 className="text-base lg:text-2xl font-semibold tracking-tight truncate">
                 {translate(title)}
@@ -300,25 +311,64 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
       </div>
 
       {/* Right actions */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         {displayName && (loginMethod === "OIDC" || loginMethod === "SAML") && (
           <div
-            className="hidden sm:flex items-center max-w-[220px] px-3 py-1.5 rounded-full border border-border bg-surface/70 text-xs text-text-muted truncate"
+            className="hidden sm:flex h-9 items-center max-w-[220px] px-3 rounded-full lg-inset text-xs text-text-muted truncate"
             title={displayName}
           >
-            <Icon name="user" size={14} className="mr-1.5 text-primary" />
+            <MaterialIcon name="person" size={14} className="mr-1.5 text-primary" aria-hidden="true" />
             <span className="truncate">{displayName}</span>
             <span className="ml-2 shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
               {loginMethod}
             </span>
           </div>
         )}
+        <HeaderFilter />
         <HeaderSearch />
-        <ThemeToggle />
-        <HeaderLanguage />
-        <HeaderMenu onLogout={handleLogout} />
+        <button
+          type="button"
+          onClick={() => setDonateOpen(true)}
+          className="hidden sm:flex h-9 items-center gap-1.5 px-3.5 rounded-full lg-inset text-sm font-medium text-text-muted transition-colors hover:text-text-main"
+          aria-label="Donate"
+        >
+          <MaterialIcon name="volunteer_activism" size={18} className="text-brand-500" aria-hidden="true" />
+          <span className="hidden sm:inline">Donate</span>
+        </button>
+        <div className="flex h-9 items-center gap-0.5 rounded-full lg-inset p-0.5">
+          <ThemeToggle />
+          <HeaderLanguage />
+          <HeaderMenu onLogout={handleLogout} />
+        </div>
       </div>
+      <DonateModal isOpen={donateOpen} onClose={() => setDonateOpen(false)} />
     </header>
+  );
+}
+
+function HeaderFilter() {
+  const visible = useHeaderFilterStore((s) => s.visible);
+  const options = useHeaderFilterStore((s) => s.options);
+  const value = useHeaderFilterStore((s) => s.value);
+  const setValue = useHeaderFilterStore((s) => s.setValue);
+
+  if (!visible) return null;
+
+  return (
+    <div className="relative w-[120px] sm:w-[140px]">
+      <select
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-label="Filter"
+        className="w-full h-9 pl-3 rounded-full lg-inset appearance-none text-sm text-text-main cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/40 transition-all"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
@@ -332,13 +382,14 @@ function HeaderSearch() {
 
   return (
     <div className="relative w-[160px] sm:w-[220px]">
-      <Icon name="search" size={15} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-text-muted" />
+      <MaterialIcon name="search" size={18} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
       <input
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
-        className="w-full h-8 pl-7 pr-7 rounded-lg border border-border bg-surface/60 text-sm focus:outline-none focus:border-primary/50 transition-colors"
+        aria-label={placeholder || "Search"}
+        className="w-full h-9 pl-8 pr-8 rounded-full lg-inset text-sm text-text-main placeholder:text-text-muted/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25 focus:border-brand-500/40 transition-all"
       />
       {query && (
         <button
@@ -347,7 +398,7 @@ function HeaderSearch() {
           className="absolute right-1 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main p-0.5 rounded"
           aria-label="Clear search"
         >
-          <Icon name="x" size={15} />
+          <MaterialIcon name="close" size={16} />
         </button>
       )}
     </div>

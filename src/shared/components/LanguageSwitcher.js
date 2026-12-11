@@ -6,48 +6,48 @@ import { createPortal } from "react-dom";
 import { LOCALES } from "@/i18n/config";
 import { getPreferredLocale, savePreferredLocale } from "@/i18n/preference";
 import { reloadTranslations } from "@/i18n/runtime";
-import LocaleFlag from "./LocaleFlag";
+import { useDialogBehavior } from "./Modal";
 
 // Locale display names and flags - will be translated by runtime i18n
 const getLocaleInfo = (locale) => {
   const locales = {
-    "en": { name: "English" },
-    "vi": { name: "Tiếng Việt" },
-    "zh-CN": { name: "简体中文" },
-    "zh-TW": { name: "繁體中文" },
-    "ja": { name: "日本語" },
-    "pt-BR": { name: "Português (Brasil)" },
-    "pt-PT": { name: "Português (Portugal)" },
-    "ko": { name: "한국어" },
-    "es": { name: "Español" },
-    "de": { name: "Deutsch" },
-    "fr": { name: "Français" },
-    "he": { name: "עברית" },
-    "ar": { name: "العربية" },
-    "ru": { name: "Русский" },
-    "pl": { name: "Polski" },
-    "cs": { name: "Čeština" },
-    "nl": { name: "Nederlands" },
-    "tr": { name: "Türkçe" },
-    "uk": { name: "Українська" },
-    "tl": { name: "Tagalog" },
-    "id": { name: "Indonesia" },
-    "th": { name: "ไทย" },
-    "km": { name: "ខ្មែរ" },
-    "hi": { name: "हिन्दी" },
-    "bn": { name: "বাংলা" },
-    "ur": { name: "اردو" },
-    "ro": { name: "Română" },
-    "sv": { name: "Svenska" },
-    "it": { name: "Italiano" },
-    "el": { name: "Ελληνικά" },
-    "hu": { name: "Magyar" },
-    "fi": { name: "Suomi" },
-    "da": { name: "Dansk" },
-    "no": { name: "Norsk" },
-    "fa": { name: "فارسی" }
+    "en": { name: "English", flag: "🇺🇸" },
+    "vi": { name: "Tiếng Việt", flag: "🇻🇳" },
+    "zh-CN": { name: "简体中文", flag: "🇨🇳" },
+    "zh-TW": { name: "繁體中文", flag: "🇹🇼" },
+    "ja": { name: "日本語", flag: "🇯🇵" },
+    "pt-BR": { name: "Português (Brasil)", flag: "🇧🇷" },
+    "pt-PT": { name: "Português (Portugal)", flag: "🇵🇹" },
+    "ko": { name: "한국어", flag: "🇰🇷" },
+    "es": { name: "Español", flag: "🇪🇸" },
+    "de": { name: "Deutsch", flag: "🇩🇪" },
+    "fr": { name: "Français", flag: "🇫🇷" },
+    "he": { name: "עברית", flag: "🇮🇱" },
+    "ar": { name: "العربية", flag: "🇸🇦" },
+    "ru": { name: "Русский", flag: "🇷🇺" },
+    "pl": { name: "Polski", flag: "🇵🇱" },
+    "cs": { name: "Čeština", flag: "🇨🇿" },
+    "nl": { name: "Nederlands", flag: "🇳🇱" },
+    "tr": { name: "Türkçe", flag: "🇹🇷" },
+    "uk": { name: "Українська", flag: "🇺🇦" },
+    "tl": { name: "Tagalog", flag: "🇵🇭" },
+    "id": { name: "Indonesia", flag: "🇮🇩" },
+    "th": { name: "ไทย", flag: "🇹🇭" },
+    "km": { name: "ខ្មែរ", flag: "🇰🇭" },
+    "hi": { name: "हिन्दी", flag: "🇮🇳" },
+    "bn": { name: "বাংলা", flag: "🇧🇩" },
+    "ur": { name: "اردو", flag: "🇵🇰" },
+    "ro": { name: "Română", flag: "🇷🇴" },
+    "sv": { name: "Svenska", flag: "🇸🇪" },
+    "it": { name: "Italiano", flag: "🇮🇹" },
+    "el": { name: "Ελληνικά", flag: "🇬🇷" },
+    "hu": { name: "Magyar", flag: "🇭🇺" },
+    "fi": { name: "Suomi", flag: "🇫🇮" },
+    "da": { name: "Dansk", flag: "🇩🇰" },
+    "no": { name: "Norsk", flag: "🇳🇴" },
+    "fa": { name: "فارسی", flag: "🇮🇷" }
   };
-  return locales[locale] || { name: locale };
+  return locales[locale] || { name: locale, flag: "🌐" };
 };
 
 export default function LanguageSwitcher({ className = "", isOpen: controlledOpen, onClose, hideTrigger = false }) {
@@ -66,9 +66,15 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
     }
   };
 
+  useDialogBehavior({ isOpen, onClose: () => setIsOpen(false), panelRef: modalRef });
+
   useEffect(() => {
     setLocale(getPreferredLocale());
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   // Close modal when clicking outside
   useEffect(() => {
@@ -89,7 +95,7 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
     setIsPending(true);
     try {
       await savePreferredLocale(nextLocale);
-      
+
       // Reload translations without full page reload
       await reloadTranslations();
       setLocale(nextLocale);
@@ -106,15 +112,19 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
       {/* Trigger button */}
       {!hideTrigger && (
         <button
+          type="button"
           onClick={() => setIsOpen(!isOpen)}
           disabled={isPending}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg text-text-muted hover:text-text-main hover:bg-surface/60 transition-colors"
+          className="flex items-center gap-2 px-3 py-2 rounded-full text-text-muted hover:text-text-main hover:bg-white/45 dark:hover:bg-white/8 transition-colors"
           title="Language"
+          aria-label="Change language"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
           data-i18n-skip="true"
         >
-          <MaterialIcon name="language" size={20} className="text-[20px]" />
+          <MaterialIcon name="language" size={20} />
           <span className="text-sm font-medium">{getLocaleInfo(locale).name}</span>
-          <LocaleFlag locale={locale} size={20} />
+          <span className="text-lg">{getLocaleInfo(locale).flag}</span>
         </button>
       )}
 
@@ -123,24 +133,29 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" data-i18n-skip="true">
           {/* Overlay */}
           <div
-            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+            className="absolute inset-0 lg-scrim"
             onClick={() => setIsOpen(false)}
           />
 
           {/* Modal content */}
           <div
             ref={modalRef}
-            className="relative w-full bg-surface border border-black/10 dark:border-white/10 rounded-xl shadow-2xl animate-in fade-in zoom-in-95 duration-200 max-w-2xl flex flex-col max-h-[80vh]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Select Language"
+            tabIndex={-1}
+            className="relative w-full lg-glass-strong rounded-[28px] lg-materialize max-w-2xl flex flex-col max-h-[80vh]"
           >
             {/* Modal header */}
-            <div className="flex items-center justify-between p-3 border-b border-black/5 dark:border-white/5">
+            <div className="flex items-center justify-between p-3 border-b border-border">
               <h2 className="text-lg font-semibold text-text-main">Select Language</h2>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-lg text-text-muted hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                className="p-2.5 rounded-full text-text-muted hover:bg-white/45 dark:hover:bg-white/8 transition-colors"
                 aria-label="Close"
               >
-                <MaterialIcon name="close" size={20} className="text-[20px]" />
+                <MaterialIcon name="close" size={20} />
               </button>
             </div>
 
@@ -153,6 +168,8 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
                   return (
                     <button
                       key={item}
+                      type="button"
+                      aria-pressed={active}
                       onClick={() => handleSetLocale(item)}
                       disabled={isPending}
                       className={`flex flex-col items-center justify-start gap-1 px-2 py-3 rounded-lg text-xs font-medium transition-colors w-full ${
@@ -162,11 +179,11 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
                       } ${isPending ? "opacity-70 cursor-wait" : ""}`}
                       title={info.name}
                     >
-                      <LocaleFlag locale={item} size={24} />
+                      <span className="text-2xl">{info.flag}</span>
                       {/* Fixed 2-line height so all cards are uniform */}
                       <span className="text-center leading-tight line-clamp-2 h-8 flex items-center">{info.name}</span>
                       {active && (
-                        <MaterialIcon name="check" size={16} />
+                        <MaterialIcon name="check" size={14} />
                       )}
                     </button>
                   );

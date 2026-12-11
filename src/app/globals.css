@@ -1047,7 +1047,7 @@ button:disabled,
   background: radial-gradient(140% 110% at 50% 50%, transparent 46%, rgba(0, 0, 0, 0.20) 100%);
 }
 
-  .lg-stage::before { animation: none; }
+
 
 .lg-ambient {
   position: absolute;
@@ -1124,27 +1124,19 @@ button:disabled,
   .lg-glass,
   .lg-glass-strong,
   .lg-glass-clear,
-  .lg-surface {
-    background-color: color-mix(in srgb, var(--color-surface) 95%, transparent);
-    background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+
 
   .lg-glass,
   .lg-glass-strong,
   .lg-glass-clear,
   .lg-surface,
-  .lg-menu {
-    border-color: color-mix(in srgb, var(--color-text-main) 38%, transparent);
-    background-color: color-mix(in srgb, var(--color-surface) 92%, transparent);
-  }
 
-  .lg-blob { animation: none !important; }
 
-  .lg-materialize { animation: none !important; }
 
-  .lg-interactive { transition: none !important; }
+
+
+
+
 
   .lg-glass,
   .lg-glass-strong,
@@ -1212,11 +1204,11 @@ button:disabled,
   background-color: rgba(255, 255, 255, 0.14);
 }
 
-  .lg-blob { filter: blur(52px); opacity: 0.45; }
 
-  .lg-glass { -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
 
-  .lg-glass-strong:not(.lg-pane) { -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); }
+
+
+
 
 .lg-glass-clear {
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
@@ -1261,40 +1253,20 @@ button:disabled,
 
   .lg-stage *,
   .lg-stage *::before,
-  .lg-stage *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+
 
   .lg-scrim,
-  .lg-menu {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 
-  .lg-menu {
-    background-color: color-mix(in srgb, var(--color-surface) 96%, transparent);
-    background-image: none;
-  }
 
-  .lg-toast {
-    background-color: color-mix(in srgb, var(--color-surface) 95%, transparent);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+
+
+
 
   .lg-glass,
   .lg-glass-strong,
   .lg-glass-clear,
   .lg-surface,
-  .lg-menu {
-    background-color: Canvas;
-    border: 1px solid CanvasText;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
-  }
+
 
 .lg-segment-active {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
@@ -1392,14 +1364,9 @@ button:disabled,
   .lg-stage header button,
   .lg-stage select,
   .lg-stage input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),
-  .lg-stage textarea {
-    min-height: 44px;
-  }
 
-  .lg-stage a.lg-nav-item {
-    display: flex;
-    align-items: center;
-  }
+
+
 
 .lg-stage .lg-btn.lg-btn-compact {
   position: relative;
@@ -1416,33 +1383,19 @@ button:disabled,
   .lg-glass,
   .lg-glass-strong,
   .lg-glass-clear,
-  .lg-surface {
-    background-color: color-mix(in srgb, var(--color-surface) 96%, transparent);
-    background-image: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+
 
   .lg-scrim,
   .lg-menu,
-  .lg-toast {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 
-  .lg-menu {
-    background-color: color-mix(in srgb, var(--color-surface) 97%, transparent);
-    background-image: none;
-  }
+
+
 
   .lg-glass,
   .lg-glass-strong,
   .lg-glass-clear,
   .lg-surface,
-  .lg-menu {
-    border-color: color-mix(in srgb, var(--color-text-main) 38%, transparent);
-    background-color: color-mix(in srgb, var(--color-surface) 94%, transparent);
-  }
+
 
   .lg-surface {
     background-color: color-mix(in srgb, var(--color-surface) 96%, transparent);
@@ -1453,19 +1406,10 @@ button:disabled,
   .lg-glass-clear,
   .lg-surface,
   .lg-menu,
-  .dark .lg-menu {
-    background-color: Canvas;
-    border: 1px solid CanvasText;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
-  }
+
 
   .lg-glass,
-  .lg-glass-strong {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+
 
 @keyframes lg-poster-light {
   0%   { transform: translate3d(-1.5%, -1%, 0) scale(1.04); }

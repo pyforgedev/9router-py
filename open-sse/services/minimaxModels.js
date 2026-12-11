@@ -1,9 +1,14 @@
-import { createHash } from "node:crypto";
 import minimaxProvider from "../providers/registry/minimax.js";
 
 const TTL_MS = 10 * 60 * 1000;
 const MAX_ACCOUNTS = 128;
 const cache = new Map();
+
+// Cache key: the connection row's own id. The API key used to be hashed here as a fingerprint,
+// which CodeQL reads as hashing a password (js/insufficient-password-hash) — a cache key never
+// needed the secret, and the id is stable for the row whose credential it identifies. Rows
+// always carry an id; anything else shares the anonymous bucket.
+const cacheKey = (connection) => String(connection?.connectionId || connection?.id || "minimax:anonymous");
 
 async function fetchModels(url, headers, fetchImpl) {
   try {
@@ -25,7 +30,7 @@ async function fetchModels(url, headers, fetchImpl) {
 export async function resolveMiniMaxModels(connection, fetchImpl = fetch) {
   const key = connection?.apiKey;
   if (!key) return null;
-  const fingerprint = createHash("sha256").update(key).digest("hex");
+  const fingerprint = cacheKey(connection);
   const previous = cache.get(fingerprint);
   if (previous?.pending) return previous.pending;
   if (previous?.expiresAt > Date.now()) return previous.result;

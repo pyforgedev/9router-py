@@ -40,7 +40,15 @@ export default function DashboardLayout({ children, initialBrand = null }) {
   }, []);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-bg">
+    <div className="flex h-screen w-full overflow-hidden bg-bg lg-stage lg-app-shell">
+      {/* Upstream v0.6.1's ambient layer: the wallpaper (.lg-stage) plus three soft blobs and a
+          grain overlay that the glass panels sit on. The fork's shell had a flat bg-bg; the
+          wallpaper assets and the .lg-* rules were already ported into globals.css. */}
+      <div className="lg-ambient" aria-hidden="true">
+        <span className="lg-blob lg-blob-1" />
+        <span className="lg-blob lg-blob-2" />
+        <span className="lg-blob lg-blob-3" />
+      </div>
       <BrandRuntime initial={initialBrand} />
       {/* Toasts: bottom-right stack, one accent dot per message, matching the reference. */}
       <div className="pointer-events-none fixed bottom-5 right-5 z-[80] flex w-[min(92vw,360px)] flex-col items-stretch gap-2">

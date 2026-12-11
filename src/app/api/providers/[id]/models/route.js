@@ -20,6 +20,7 @@ import { resolveCommandCodeModels } from "open-sse/services/commandcodeModels.js
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";
 import codexProvider from "open-sse/providers/registry/codex.js";
+import { readModelContextWindow } from "@/shared/utils/modelContextWindow.js";
 
 /**
  * Fill in what the provider omitted, in the field names the pickers already read.
@@ -39,10 +40,14 @@ const withModelCapabilities = (provider, models) => {
 
     const caps = getCapabilitiesForModel(provider, id);
     const levels = getThinkingLevels(provider, id);
+    // The provider we just asked is the authority on the model it serves; the
+    // capabilities table is the fallback. Reading only camelCase `contextLength`
+    // here is what pinned tokenharbor's 1M models to the 200k floor.
+    const declaredContext = readModelContextWindow(model);
 
     return {
       ...model,
-      contextLength: model.contextLength ?? caps.contextWindow,
+      contextLength: declaredContext ?? model.contextLength ?? caps.contextWindow,
       isVL: model.isVL ?? caps.vision,
       isReasoning: model.isReasoning ?? caps.reasoning,
       ...(Array.isArray(levels) && levels.length > 0 ? { thinking_levels: levels } : {}),

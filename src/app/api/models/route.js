@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
+import { getProviderConnections } from "@/lib/localDb";
+import { getDeclaredContextWindows } from "@/lib/declaredModelContext.js";
 import { AI_MODELS } from "@/shared/constants/config";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
@@ -59,10 +61,33 @@ export async function GET() {
       if (seenRouted.has(`${m.providerAlias}/${m.id}`)) return false;
       return !seenFull.has(`${m.providerAlias}/${m.id}`);
     });
+
+    // A model the operator added by hand has no row in the capabilities table, so its 200k
+    // floor would win here and in every combo card built from this endpoint. Aggregators do
+    // declare the real window in their own catalogue (tokenharbor: context_length 1048576);
+    // ask once per provider, cached in src/lib/declaredModelContext.js.
+    const declaredByProvider = new Map();
+    const customProviderIds = [...new Set(customModels.map((m) => ALIAS_TO_ID[m.providerAlias] || m.providerAlias))];
+    if (customProviderIds.length > 0) {
+      let connections = [];
+      try {
+        connections = await getProviderConnections();
+      } catch {
+        connections = [];
+      }
+      for (const providerId of customProviderIds) {
+        const connection = connections.find(
+          (c) => (c.provider === providerId || c.providerId === providerId) && c.isActive !== false,
+        );
+        declaredByProvider.set(providerId, await getDeclaredContextWindows(providerId, connection));
+      }
+    }
+
     for (const m of customModels) {
       const fullModel = `${m.providerAlias}/${m.id}`;
       const providerId = ALIAS_TO_ID[m.providerAlias] || m.providerAlias;
       const c = getCapabilitiesForModel(providerId, m.id);
+      const declaredLimits = declaredByProvider.get(providerId)?.get(m.id);
       const thinkingLevels = getThinkingLevels(providerId, m.id);
       models.push({
         provider: m.providerAlias,
@@ -77,8 +102,8 @@ export async function GET() {
           search: c.search,
           reasoning: c.reasoning,
           audioInput: c.audioInput,
-          contextWindow: c.contextWindow,
-          maxOutput: c.maxOutput,
+          contextWindow: declaredLimits?.contextWindow ?? c.contextWindow,
+          maxOutput: declaredLimits?.maxOutput ?? c.maxOutput,
           // Only true keys: a legacy row that stored `false` must not suppress a
           // capability the catalog declares.
           ...(m.caps ? Object.fromEntries(Object.entries(m.caps).filter(([, v]) => v === true)) : {}),

@@ -544,6 +544,20 @@ PROVIDER_CAPABILITIES["sensenova-intl"] = {
   "sensenova-6.8-flash-lite": SENSENOVA_INTL_CHAT,
   "sensenova-6.7-flash-lite": SENSENOVA_INTL_CHAT,
 };
+// Token Harbor documents each model's maximum output on its own page, but its API
+// (/v1/models and /v1/models/{id}) exposes context_length only — no output field, so there is
+// nothing to read at runtime. The muse-ember family is documented at 128000
+// (tokenharbor.ai/models/muse-ember-1.1: "Context window 1,048,576 tokens", "Maximum output
+// tokens 128,000"; the 1.0 page and the models.dev tokenharbor row agree), well below the
+// 524288 the vendor's own row advertises — publishing the vendor number would let a client ask
+// for four times what this gateway serves. The window is repeated here because a provider
+// override short-circuits the pattern table.
+const TOKENHARBOR_MUSE_EMBER = { contextWindow: 1048576, maxOutput: 128000 };
+PROVIDER_CAPABILITIES["tokenharbor"] = {
+  "muse-ember": TOKENHARBOR_MUSE_EMBER,
+  "muse-ember-1.1": TOKENHARBOR_MUSE_EMBER,
+  "muse-ember-1.1:free": TOKENHARBOR_MUSE_EMBER,
+};
 
 /**
  * Pattern fallback — glob (* = wildcard), matched case-insensitively and
@@ -745,13 +759,13 @@ export const PATTERN_CAPABILITIES = [
   // ── OpenCode Free Muse Spark (multimodal text+image; OpenAI Responses reasoning supports up to xhigh) ─
   { pattern: "*muse*spark*",    caps: { vision: true, reasoning: true, thinkingFormat: "openai", contextWindow: 1048576, maxOutput: 131072 } },
   // ── Meta Muse Ember ──────────────────────────────────────────────
-  // 1M context, 512K output. Sources: tokenharbor's catalogue declares
-  // `context_length: 1048576` for muse-ember-1.1 and muse-ember-1.1:free, and the
-  // models.dev rows for this model (meta, kilo, vercel, cloudflare-ai-gateway, …) give
-  // 1M context with a 524288 output cap in 18 of 20 rows — the two 1048576 rows are
-  // reseller quirks, so the conservative pair is the one published here. Without the
-  // entry every reseller of this model fell through to the 200k/64k floor.
-  { pattern: "*muse*ember*",    caps: { contextWindow: 1048576, maxOutput: 524288 } },
+  // 1M context only. Every catalogue agrees on the window (tokenharbor's model pages and
+  // all 26 models.dev rows read 1048576), but the output cap is a property of the gateway
+  // serving it, not of the model: tokenharbor documents 128000, opencode 270000, Meta and
+  // the direct resellers 524288. Putting one number here advertised 512K to every reseller,
+  // so the cap is left to the provider's own catalogue, its catalog row, or a
+  // PROVIDER_CAPABILITIES entry — see tokenharbor below.
+  { pattern: "*muse*ember*",    caps: { contextWindow: 1048576 } },
   // ── Others ───────────────────────────────────────────────────────
   { pattern: "*hunyuan*",       caps: { reasoning: true, thinkingFormat: "hunyuan", contextWindow: 262144, maxOutput: 262144 } },
   // Tencent hy4-flash variants (incl. the `oc/*` free lane) publish 1M/64k

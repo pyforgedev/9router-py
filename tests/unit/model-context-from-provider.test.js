@@ -49,11 +49,21 @@ describe("provider-declared context window", () => {
 describe("context resolution order for compatible providers", () => {
   const caps = getCapabilitiesForModel("tokenharbor", "muse-ember-1.1:free");
 
-  it("publishes the measured pair for the model, not the 200k/64k floor", () => {
-    // 1M context from tokenharbor's own catalogue; 512K output from the models.dev rows
-    // (18 of 20 agree, the reseller outliers say 1M).
+  it("publishes tokenharbor's documented pair, not the 200k/64k floor and not the vendor's 512K", () => {
+    // tokenharbor.ai/models/muse-ember-1.1 documents 1,048,576 context and 128,000 maximum
+    // output. The 524288 in models.dev belongs to meta's own row and is four times what this
+    // gateway serves.
     expect(caps.contextWindow).toBe(1048576);
-    expect(caps.maxOutput).toBe(524288);
+    expect(caps.maxOutput).toBe(128000);
+  });
+
+  it("does not hand the family's output cap to a reseller that declares none", () => {
+    // The output cap is the gateway's, not the model's, so an id from a provider with no
+    // override, no catalog row and no declaration keeps the table floor instead of inheriting
+    // tokenharbor's or meta's number.
+    const unlisted = getCapabilitiesForModel("some-reseller", "muse-ember-1.1");
+    expect(unlisted.contextWindow).toBe(1048576);
+    expect(unlisted.maxOutput).toBe(64000);
   });
 
   it("prefers the provider's declared window, as /v1/models now resolves it", () => {
@@ -66,7 +76,7 @@ describe("context resolution order for compatible providers", () => {
     const declared = readModelContextWindow({ id: "muse-ember-1.1:free" });
     const declaredMax = readModelMaxOutput({ id: "muse-ember-1.1:free" });
     expect(declared ?? caps.contextWindow).toBe(1048576);
-    expect(declaredMax ?? caps.maxOutput).toBe(524288);
+    expect(declaredMax ?? caps.maxOutput).toBe(128000);
   });
 });
 

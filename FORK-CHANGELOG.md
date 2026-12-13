@@ -3,6 +3,73 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.6.2-py.1 (2026-12-13)
+
+Synced to upstream `467e8ed7` (v0.6.2) — 18 upstream commits, 84 files, 16 new files, no deletions.
+The merge itself is now cheap: every earlier sync landed as a squash merge, so `master` shared no
+ancestry with upstream's tags past `v0.5.123` and a plain `git merge v0.6.2` replayed 109 commits and
+produced **112 conflicted files / 377 hunks**. This sync starts with an empty `git merge -s ours v0.6.1`
+commit that records v0.6.1 as merged — the tree already carried its content, which is what PR #48
+synced — and the same merge then measured **22 files / 37 hunks**. Sync PRs are merged with a merge
+commit from now on so the connection stays intact.
+
+### What the sync brings
+
+- **Cursor** — AgentService streams through the configured HTTP proxy, IDE session import on macOS,
+  eligible sessions refreshed automatically, and the Grok 4.7/4.6/4.5/4/3 plus Composer 2.5/2 models.
+- **Codex** — GPT 6.3 Astra (`gpt-6.3-astra`, `[1m]` extended context) with the client identity at
+  `0.177.1`; queued requests stay failover-eligible for four minutes and queue heartbeats no longer
+  count against the bootstrap frame limit, which is what used to surface a late overload as an empty
+  HTTP 200.
+- **ChatGPT plan** (`chatgpt`) as its own provider with browser sign-in, next to Codex and ChatGPT Web.
+- **OpenDesign Go** — device-code sign-in alongside API keys, with the Control Key and Workspace ID
+  editable on the quota card.
+- **Google AI Plan** — the shared monthly allowance (remaining quota, reset times) in Usage; sign-in
+  callbacks handled server-side, repeated consent prompts gone, and an unsupported per-user quota check
+  no longer marks a valid connection as failed.
+- **MiniMax (China)** — `MiniMax-M3.1-Flash`; **Kimi** routes Moonshot platform keys through
+  `api.moonshot.ai`; **Kiro** translates OpenAI reasoning effort into a thinking budget; **Ollama**
+  keeps accented text, CJK and emoji when a UTF-8 character spans two stream chunks; **Antigravity**
+  requests a Cloud Code project when an account has none, so first-use 403s stop.
+- **Pricing** — rates for GPT 6.3 Astra and the >272K input tier, with zero-cost corrections for
+  GPT 6.2 Astra and Sol.
+- WorkBuddy is added and dropped inside this range, so no WorkBuddy provider reaches the fork.
+
+### Dashboard — glass restyle (fork side)
+
+The fork's own UI pass that landed as PR #49 rides along in this release:
+
+- The dashboard sits on upstream's wallpaper stage (`lg-stage lg-app-shell` plus the `lg-ambient`
+  blob layer) instead of a flat `bg-bg`, and the sidebar is the floating `lg-glass-strong lg-pane
+  rounded-[28px]` pane with `lg-nav-item` / `lg-nav-active` rows; the header drops its border and
+  background and its controls use `lg-inset`.
+- **Two faults the v0.6.1 sync left behind are fixed.** The `--lg-*` custom properties and six
+  `@theme` colour aliases the merged components read were never merged, so `border: 1px solid
+  var(--lg-border)` resolved to `currentColor` (a hard line on every pane and card) and
+  `background-color: var(--lg-tint)` to unset. And 22 of upstream's guarded glass fallbacks had a
+  second copy with its `@media` wrapper lost at top level, so `.lg-glass/.lg-surface/.lg-menu
+  { background-color: Canvas; border: 1px solid CanvasText }` painted every pane opaque with a white
+  outline in dark mode. Both are gone; `Canvas`/`CanvasText` now appear only inside
+  `@media (forced-colors: active)`.
+
+### Resolution notes
+
+- 13 cli-tools cards (27 hunks) take upstream's tidy — the empty fourth grid column is gone — while
+  the fork's label emphasis, `MaterialIcon` arrows and the glass value pill stay.
+- `Sidebar.js` keeps the fork's structure; upstream's 9Remote/9English promo links stay out, as they
+  have since the v0.6.1 absorption.
+- `providers/[id]/page.js` takes only the new `opendesign-go` OAuth label; the fork's removal of the
+  opencode-go/zen label stands. `UsageTable.js` keeps the fork's cost cell; `ProviderLimits/index.js`
+  takes upstream's "hide pagination on a single page" condition with the fork's control classes.
+- `package.json` / `cli/package.json` / `CHANGELOG.md` carry upstream's 0.6.2 version; fork identity,
+  names, descriptions and README stay. The golden URL/header snapshot takes upstream's chatgpt
+  entries and the spec passes unchanged.
+
+`npx vitest run --config vitest.ci.config.js unit`: 470 files, 4,663 tests. Build and postbuild clean;
+preview on the merged tree reports `0.6.2`, every dashboard route answers 200 with a session, the model
+catalog rebuilds at 6,827 models / 328 providers, and the glass tokens resolve to
+`rgba(255,255,255,0.086)` + `blur(24px)` in dark and `rgba(15,23,42,0.08)` + `blur(22px)` in light.
+
 ## v0.5.131-py.1 (2026-12-10)
 
 Synced to upstream `4dc4d3d2` (v0.5.131) — 21 upstream commits, 21 conflicted files resolved by hand.

@@ -108,7 +108,7 @@ export default function HeaderMenu({ onLogout }) {
           ref={triggerRef}
           type="button"
           onClick={() => setIsOpen((v) => !v)}
-          className="flex items-center justify-center p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-black/5 dark:hover:bg-white/5 transition-all"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted hover:text-text-main hover:bg-white/45 dark:hover:bg-white/8 transition-all"
           title="Menu"
           aria-label={isOpen ? "Close menu" : "Open menu"}
           aria-haspopup="menu"

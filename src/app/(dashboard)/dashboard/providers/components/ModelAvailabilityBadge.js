@@ -3,21 +3,48 @@
 /**
  * ModelAvailabilityBadge — compact inline status indicator
  *
- * Shows green when all models are operational, or amber/red when there are
- * issues, with a hover popover for details and cooldown clearing.
+ * Shows green when every account is in rotation, or amber when something is keeping an
+ * account out of it, with a popover for the detail and a clear action.
+ *
+ * Rows come from `/api/models/availability`, which lists one row per connection and only for
+ * state the router actually acts on (model lock, auto-disable, demotion, the owner's switch).
  */
 
 import MaterialIcon from "@/shared/components/MaterialIcon";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
+import { AI_PROVIDERS } from "@/shared/constants/providers.js";
+
+/** Registry display name when the id has one; a compatible node keeps its own id, verbatim. */
+function providerLabel(id) {
+  return AI_PROVIDERS[id]?.name?.trim() || id;
+}
 
 const STATUS_CONFIG = {
-  available: { icon: "check_circle", color: "#22c55e", label: "Available" },
   cooldown: { icon: "schedule", color: "#f59e0b", label: "Cooldown" },
-  unavailable: { icon: "error", color: "#ef4444", label: "Unavailable" },
+  "auto-disabled": { icon: "block", color: "#ef4444", label: "Auto-disabled" },
+  demoted: { icon: "arrow_downward", color: "#f59e0b", label: "Demoted" },
+  off: { icon: "toggle_off", color: "#6b7280", label: "Switched off" },
   unknown: { icon: "help", color: "#6b7280", label: "Unknown" },
 };
+
+/** Only these two are clearing by hand; auto-disable recovers on its own timer. */
+const CLEARABLE = new Set(["cooldown", "demoted"]);
+
+function rowKey(row) {
+  return `${row.connectionId}:${row.model || "account"}`;
+}
+
+function formatUntil(until) {
+  const ms = new Date(until).getTime() - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) return "";
+  const minutes = Math.ceil(ms / 60000);
+  if (minutes < 60) return `in ${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `in ${hours}h`;
+  return `in ${Math.round(hours / 24)}d`;
+}
 
 export default function ModelAvailabilityBadge() {
   const [data, setData] = useState(null);
@@ -68,22 +95,27 @@ export default function ModelAvailabilityBadge() {
     };
   }, [expanded]);
 
-  const handleClearCooldown = async (provider, model) => {
-    setClearing(`${provider}:${model}`);
+  const handleClear = async (row) => {
+    setClearing(rowKey(row));
     try {
       const res = await fetch("/api/models/availability", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "clearCooldown", provider, model }),
+        body: JSON.stringify({
+          action: "clearCooldown",
+          connectionId: row.connectionId,
+          model: row.scope === "model" ? row.model : null,
+        }),
       });
       if (res.ok) {
-        notify.success(`Cooldown cleared for ${model}`);
+        notify.success(`Cleared ${row.connectionName}`);
         await fetchStatus();
       } else {
-        notify.error("Failed to clear cooldown");
+        const body = await res.json().catch(() => ({}));
+        notify.error(body.error || "Failed to clear");
       }
     } catch {
-      notify.error("Failed to clear cooldown");
+      notify.error("Failed to clear");
     } finally {
       setClearing(null);
     }
@@ -91,14 +123,13 @@ export default function ModelAvailabilityBadge() {
 
   if (loading) return null;
 
-  const models = data?.models || [];
-  const unavailableCount = data?.unavailableCount || models.filter((m) => m.status !== "available").length;
-  const isHealthy = unavailableCount === 0;
+  const rows = data?.models || [];
+  const issueCount = data?.unavailableCount ?? rows.filter((m) => m.status !== "off").length;
+  const isHealthy = issueCount === 0;
 
-  // Group unhealthy models by provider
+  // Group by provider, keeping the API order (connection priority).
   const byProvider = {};
-  models.forEach((m) => {
-    if (m.status === "available") return;
+  rows.forEach((m) => {
     const key = m.provider || "unknown";
     if (!byProvider[key]) byProvider[key] = [];
     byProvider[key].push(m);
@@ -121,8 +152,8 @@ export default function ModelAvailabilityBadge() {
       >
         <MaterialIcon name={isHealthy ? "verified" : "warning"} size={14} />
         {isHealthy
-          ? "All models operational"
-          : `${unavailableCount} model${unavailableCount !== 1 ? "s" : ""} with issues`}
+          ? "All accounts operational"
+          : `${issueCount} account${issueCount !== 1 ? "s" : ""} with issues`}
       </button>
 
       {expanded && (
@@ -155,38 +186,54 @@ export default function ModelAvailabilityBadge() {
           <div className="px-4 py-3 max-h-60 overflow-y-auto">
             {isHealthy ? (
               <p className="text-sm text-text-muted text-center py-2">
-                All models are responding normally.
+                No account needs attention.
               </p>
             ) : (
               <div className="flex flex-col gap-2.5">
-                {Object.entries(byProvider).map(([provider, provModels]) => (
+                {Object.entries(byProvider).map(([provider, provRows]) => (
                   <div key={provider}>
-                    <p className="text-xs font-semibold text-text-main mb-1.5 capitalize">{provider}</p>
+                    <p className="text-xs font-semibold text-text-main mb-1.5">{providerLabel(provider)}</p>
                     <div className="flex flex-col gap-1">
-                      {provModels.map((m) => {
+                      {provRows.map((m) => {
                         const status = STATUS_CONFIG[m.status] || STATUS_CONFIG.unknown;
-                        const isClearing = clearing === `${m.provider}:${m.model}`;
+                        const isClearing = clearing === rowKey(m);
+                        const until = m.until ? formatUntil(m.until) : "";
+                        const detail = m.scope === "model"
+                          ? [m.model, until].filter(Boolean).join(" · ")
+                          : [status.label, m.reason, until].filter(Boolean).join(" · ");
                         return (
                           <div
-                            key={`${m.provider}-${m.model}`}
-                            className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface/30"
+                            key={rowKey(m)}
+                            data-row-key={rowKey(m)}
+                            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-surface/30"
                           >
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span
-                                className="shrink-0"
-                                style={{ color: status.color }}
-                              >
+                              <span className="shrink-0" style={{ color: status.color }}>
                                 <MaterialIcon name={status.icon} size={14} />
                               </span>
-                              <span className="font-mono text-xs text-text-main truncate">{m.model}</span>
+                              <div className="min-w-0">
+                                <p
+                                  className="text-xs text-text-main truncate"
+                                  title={m.lastError || m.connectionName}
+                                >
+                                  {m.connectionName}
+                                </p>
+                                <p className="text-[10px] text-text-subtle truncate">
+                                  {m.scope === "model" ? (
+                                    <span className="font-mono">{detail}</span>
+                                  ) : (
+                                    detail
+                                  )}
+                                </p>
+                              </div>
                             </div>
-                            {m.status === "cooldown" && (
+                            {CLEARABLE.has(m.status) && (
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => handleClearCooldown(m.provider, m.model)}
+                                onClick={() => handleClear(m)}
                                 disabled={isClearing}
-                                className="text-[10px] px-1.5! py-0.5! ml-2"
+                                className="text-[10px] px-1.5! py-0.5! shrink-0"
                               >
                                 {isClearing ? "..." : "Clear"}
                               </Button>

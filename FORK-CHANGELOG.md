@@ -3,6 +3,46 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.6.2-py.2 (2026-12-14)
+
+Fixes the `Model Status` panel on the providers page, which reported 67 accounts as broken where 43 of
+them were serving traffic normally, and closes the write path that created those flags.
+
+### Model Status panel
+
+- **The panel lists what the router acts on.** `GET /api/models/availability` walks one priority ladder
+  per connection — a live model lock (`cooldown`) → auto-disabled → demoted → the owner's own switch
+  (`off`) — instead of republishing `testStatus: "unavailable"` raw. Nothing in the request path filters
+  on `testStatus`, and the provider list on the same page already normalises it against cooldown expiry,
+  so the panel contradicted the rows underneath it.
+- **The account-level sentinel `__all` no longer reaches the UI.** Account rows carry `model: null` with
+  `scope: "account"`; model rows carry the model id. Every row also carries the connection id and name,
+  which is the React key — six Ollama accounts used to render six identical rows that shared one key.
+- **The count and the label are honest:** `N accounts with issues`, counting rows that need attention and
+  excluding the owner's own `off` switch, with `accounts` and `providers` returned alongside so the UI
+  never derives a number it cannot know.
+- **`Clear` works, and only where it can.** `POST /api/models/availability` clears by `connectionId`;
+  `{ provider, model: "__all" }` now answers 400 instead of `{ok: true}` after matching the zero
+  connections that carry a `modelLock___all` field. An auto-disabled row shows its reason and remaining
+  time rather than a button that would always refuse.
+- Provider headings use the registry display name; a compatible node keeps its own id verbatim.
+
+### Account health (write path)
+
+- **A model-scoped failure no longer repaints the whole account.** `markAccountUnavailable()` wrote
+  `testStatus: "unavailable"` for every classified error, including a `404` for one model or a `403` tier
+  for one model. The only ways back are a later success or a usage read that proves capacity — which an
+  account whose model is gone never produces — so the flag stuck for weeks: 43 stale flags on the preview
+  database, the oldest 38 days, 9 of them from a single missing embedding model.
+- The flag now follows the scope of the failure: an explicit account-wide lock, a demotion/auto-disable,
+  or a backoff rule (rate-limit / quota / capacity wording, including an exact reset window). A plain
+  per-model cooldown and the transient 5xx default no longer repaint the account; the model lock and
+  `lastError` still record what happened. The boundary comes from the existing error classification, so
+  `codebuddy-intl`'s `request illegal` backoff rule keeps its account-level behaviour.
+
+Tests: `tests/unit/model-availability-route.test.js` (new, 11 cases) and two cases in
+`tests/unit/account-health.test.js`. Full suite 471 files / 4676 tests passing, `npm run build` clean.
+
 ## v0.6.2-py.1 (2026-12-14)
 
 Synced to upstream `467e8ed7` (v0.6.2) — 18 upstream commits, 84 files, 16 new files, no deletions.

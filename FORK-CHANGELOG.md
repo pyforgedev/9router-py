@@ -3,7 +3,7 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
-## v0.6.2-py.1 (2026-12-13)
+## v0.6.2-py.1 (2026-12-14)
 
 Synced to upstream `467e8ed7` (v0.6.2) — 18 upstream commits, 84 files, 16 new files, no deletions.
 The merge itself is now cheap: every earlier sync landed as a squash merge, so `master` shared no

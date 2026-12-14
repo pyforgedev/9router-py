@@ -185,6 +185,34 @@ describe("markAccountUnavailable", () => {
     expect(update.autoDisabled).toMatchObject({ reason: "key revoked", code: 401 });
   });
 
+  it("does not repaint the account for a model-scoped failure", async () => {
+    // The gemini 404 that produced 9 of the stale flags on the preview DB: one embedding
+    // model is missing, the account still serves every chat model.
+    mocks.getProviderConnections.mockResolvedValue([conn({ provider: "gemini" })]);
+
+    await markAccountUnavailable(
+      "acc-1", 404,
+      "[404]: models/text-embedding-004 is not found for API version v1beta",
+      "gemini", "text-embedding-004",
+    );
+
+    const [, update] = mocks.updateProviderConnection.mock.calls[0];
+    expect(update["modelLock_text-embedding-004"]).toBeTruthy();
+    expect(update.lastError).toContain("text-embedding-004");
+    expect(update).not.toHaveProperty("testStatus");
+  });
+
+  it("repaints the account when the outcome is account-wide", async () => {
+    mocks.getProviderConnections.mockResolvedValue([
+      conn({ rateLimitHits: 1, demotedAt: "2026-01-01T00:00:00.000Z", "modelLock_claude-sonnet": "2026-01-01T00:00:00.000Z" }),
+    ]);
+
+    await markAccountUnavailable("acc-1", 429, "rate limited", "anthropic", "claude-sonnet");
+
+    const [, update] = mocks.updateProviderConnection.mock.calls[0];
+    expect(update.testStatus).toBe("unavailable");
+  });
+
   it("clears demotion on success", async () => {
     const demoted = conn({ demotedAt: "2026-01-01T00:00:00.000Z", rateLimitHits: 2, testStatus: "unavailable" });
     await clearAccountError("acc-1", { _connection: demoted }, "claude-sonnet");

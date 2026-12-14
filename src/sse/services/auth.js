@@ -409,10 +409,22 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
     Object.assign(stateUpdate, buildDemotionUpdate(Date.now(), previousHits));
   }
 
+  // `testStatus` is the account's health claim — the providers page prints it as the row
+  // status — so it follows the scope of the failure:
+  //   * account-wide: an explicit account lock (no model), a demotion/auto-disable, or a
+  //     backoff rule (rate-limit/quota/capacity wording, incl. an exact reset window);
+  //   * not: a plain per-model cooldown (404 model gone, 403 tier, 400 model not allowed) and
+  //     the transient 5xx default. Those paint an account the router keeps using: 43 of the 67
+  //     rows on the 2026-12 preview DB were exactly this, and nothing in this file filters on
+  //     the field, so the only effect was a red row. The model lock and `lastError` still
+  //     record the failure.
+  const rateLimited = newBackoffLevel !== undefined;
+  const accountScoped = Boolean(githubResetAtMs) || Boolean(disableReasonFinal) || severity === "demote" || model == null || rateLimited;
+
   await updateProviderConnection(connectionId, {
     ...lockUpdate,
     ...stateUpdate,
-    testStatus: "unavailable",
+    ...(accountScoped ? { testStatus: "unavailable" } : {}),
     lastError: reason,
     errorCode: status,
     lastErrorAt: new Date().toISOString(),

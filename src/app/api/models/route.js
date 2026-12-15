@@ -3,7 +3,7 @@ import { getModelAliases, setModelAlias, getCustomModels } from "@/models";
 import { getDisabledModels } from "@/lib/disabledModelsDb";
 import { getProviderConnections } from "@/lib/localDb";
 import { getDeclaredContextWindows } from "@/lib/declaredModelContext.js";
-import { AI_MODELS } from "@/shared/constants/config";
+import { AI_MODELS } from "@/shared/constants/models";
 import { getProviderAlias, ALIAS_TO_ID } from "@/shared/constants/providers";
 import { getCapabilitiesForModel } from "open-sse/providers/capabilities.js";
 import { getThinkingLevels } from "open-sse/providers/thinkingLevels.js";

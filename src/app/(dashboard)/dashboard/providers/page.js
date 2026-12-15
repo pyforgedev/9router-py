@@ -10,10 +10,11 @@ import {
 } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getProviderIconSrc } from "@/shared/utils/providerIcon";
-import { OAUTH_PROVIDERS, APIKEY_PROVIDERS } from "@/shared/constants/config";
 import {
   FREE_PROVIDERS,
   FREE_TIER_PROVIDERS,
+  OAUTH_PROVIDERS,
+  APIKEY_PROVIDERS,
   WEB_COOKIE_PROVIDERS,
   OPENAI_COMPATIBLE_PREFIX,
   ANTHROPIC_COMPATIBLE_PREFIX,
@@ -367,11 +368,11 @@ export default function ProvidersPage() {
         !info.hidden &&
         (info.serviceKinds ?? ["llm"]).includes("llm") &&
         matchSearch(info.name) &&
-        matchStatus(getProviderStats(key, "apikey"), info.noAuth),
+        matchStatus(getProviderStats(key, dualAuthTypes(info, key)), info.noAuth),
     )
     .sort(([ka, a], [kb, b]) => {
-      const ca = getProviderStats(ka, "apikey").total > 0 ? 0 : 1;
-      const cb = getProviderStats(kb, "apikey").total > 0 ? 0 : 1;
+      const ca = getProviderStats(ka, dualAuthTypes(a, ka)).total > 0 ? 0 : 1;
+      const cb = getProviderStats(kb, dualAuthTypes(b, kb)).total > 0 ? 0 : 1;
       if (ca !== cb) return ca - cb;
       return (a.name || "").localeCompare(b.name || "");
     }));
@@ -463,14 +464,18 @@ export default function ProvidersPage() {
       );
     }
     if (kind === "apikey") {
+      // Some API-key providers also support OAuth (OpenDesign Go, OpenCode Go/Zen);
+      // count oauth + apikey/api_key so OAuth connections show on the card and the
+      // stats match the detail page (upstream 34fffdc3).
+      const authTypes = dualAuthTypes(info, key);
       return (
         <ApiKeyProviderCard
           key={key}
           providerId={key}
           provider={info}
-          stats={getProviderStats(key, "apikey")}
+          stats={getProviderStats(key, authTypes)}
           authType="apikey"
-          onToggle={(active) => handleToggleProvider(key, "apikey", active)}
+          onToggle={(active) => handleToggleProvider(key, authTypes, active)}
           mode={mode}
           onRestore={() => toggleHiddenProvider(item.id || item[0])}
         />

@@ -1,4 +1,4 @@
-import { DashboardLayout } from "@/shared/components";
+import DashboardLayout from "@/shared/components/layouts/DashboardLayout";
 import { getSettings } from "@/lib/localDb";
 
 // The dashboard is auth-gated and every page already loads its data on the client, so a

@@ -46,4 +46,10 @@ export default {
   ],
   modelsFetcher: { url: "https://tokenharbor.ai/v1/models", type: "openai" },
   passthroughModels: true,
+  // The quota page lists providers flagged here; usageApikey lets
+  // /api/usage/[connectionId] read the allowance with a plain API key.
+  features: {
+    usage: true,
+    usageApikey: true,
+  },
 };

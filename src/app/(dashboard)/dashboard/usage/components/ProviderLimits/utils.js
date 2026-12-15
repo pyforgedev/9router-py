@@ -830,6 +830,22 @@ export function parseQuotaData(provider, data) {
         }
         break;
 
+      case "tokenharbor":
+        // 7-day allowance bars measured in percent (Free allowance / Pass).
+        // remainingPercentage only — the UI treats a bare `remaining` as %.
+        if (data.quotas) {
+          Object.entries(data.quotas).forEach(([name, quota]) => {
+            normalizedQuotas.push({
+              name,
+              used: quota.used || 0,
+              total: quota.total || 0,
+              resetAt: quota.resetAt || null,
+              remainingPercentage: quota.remainingPercentage,
+            });
+          });
+        }
+        break;
+
       case "zed":
         // Edit predictions + optional hosted model_requests; unlimited uses remainingPercentage.
         if (data.quotas) {

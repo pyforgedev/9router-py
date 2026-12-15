@@ -29,8 +29,8 @@ describe("gpt-6 / gpt-5.4+ context windows", () => {
   it("leaves the gateways that truncate lower on their own numbers", () => {
     expect(getCapabilitiesForModel("kiro", "gpt-5.6-luna").contextWindow).toBe(272000);
     expect(getCapabilitiesForModel("kiro", "gpt-5.6-luna-thinking-agentic").contextWindow).toBe(272000);
-    expect(getCapabilitiesForModel("codex", "gpt-5.6-luna").contextWindow).toBe(272000);
-    expect(getCapabilitiesForModel("codex", "gpt-5.6-sol").contextWindow).toBe(372000);
+    expect(getCapabilitiesForModel("codex", "gpt-5.6-luna").contextWindow).toBe(500000);
+    expect(getCapabilitiesForModel("codex", "gpt-5.6-sol").contextWindow).toBe(500000);
     expect(getCapabilitiesForModel("codex", "gpt-6-astra").contextWindow).toBe(272000);
   });
 

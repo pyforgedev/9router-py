@@ -1329,8 +1329,6 @@ button:disabled,
   .lg-stage .lg-btn,
   .lg-stage .lg-nav-item,
   .lg-stage header button,
-  .lg-stage select,
-  .lg-stage input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="file"]),
 
 
 

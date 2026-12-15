@@ -246,9 +246,7 @@ export const MODEL_CAPABILITIES = {
 
 const KIRO_GPT_5_6_CAPABILITIES = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 };
 
-// Codex OAuth (ChatGPT backend) — per-model context window reported by upstream
-// (lower than OpenAI API's 1.05M). Sol differs from Terra/Luna. #2720
-const CODEX_GPT_56_SOL_CAPS  = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 372000, maxOutput: 128000 };
+// Codex OAuth client budgets are separate from the OpenAI API window.
 const CODEX_GPT_56_DEFAULT_CAPS = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 };
 const CODEX_EXTENDED_CAPS = { ...CODEX_GPT_56_DEFAULT_CAPS, contextWindow: 872000 };
 
@@ -350,27 +348,24 @@ export const PROVIDER_CAPABILITIES = {
     "claude-haiku-5-5": { vision: true, reasoning: true, search: true, thinkingFormat: "commandcode", thinkingEffortSupported: true, contextWindow: 1000000, maxOutput: 128000 },
   },
   "codex": {
-    "gpt-6-astra":               { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
-    "gpt-6-sol":                 { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
-    // Without its own entry gpt-6.1-sol fell through to *gpt-6* (1.05M), overstating
-    // the Codex window like any unlisted sibling would.
-    "gpt-6.1-sol":               { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
-    // codex-rs/models-manager/models.json: gpt-6.1-terra has context_window 500000 on Codex
-    // (the API model is 1.05M; Codex caps the default window like its siblings).
-    "gpt-6.1-terra":             { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 500000, maxOutput: 128000 },
-    "gpt-6-luna":                { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
+    // Owner-selected Codex client budgets; these do not change backend limits.
+    ...Object.fromEntries([
+      "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-sol", "gpt-6-luna",
+      "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
+      "gpt-5.6-sol-review", "gpt-5.6-terra-review", "gpt-5.6-luna-review",
+    ].map(id => [id, { ...CODEX_GPT_56_DEFAULT_CAPS, contextWindow: 500000 }])),
+    ...Object.fromEntries([
+      "gpt-6.3-astra", "gpt-6.2-astra", "gpt-6-astra",
+    ].map(id => [id, CODEX_GPT_56_DEFAULT_CAPS])),
+    ...Object.fromEntries([
+      "gpt-6.3-astra[1m]", "gpt-6.2-sol[1m]", "gpt-6.2-astra[1m]",
+    ].map(id => [id, CODEX_EXTENDED_CAPS])),
     "gpt-6-astra[1m]":           CODEX_EXTENDED_CAPS,
     "gpt-6-sol[1m]":             CODEX_EXTENDED_CAPS,
     "gpt-6-luna[1m]":            CODEX_EXTENDED_CAPS,
     "gpt-5.6-sol[1m]":           CODEX_EXTENDED_CAPS,
     "gpt-5.6-terra[1m]":         CODEX_EXTENDED_CAPS,
     "gpt-5.6-luna[1m]":          CODEX_EXTENDED_CAPS,
-    "gpt-5.6-sol":               CODEX_GPT_56_SOL_CAPS,
-    "gpt-5.6-sol-review":        CODEX_GPT_56_SOL_CAPS,
-    "gpt-5.6-terra":             CODEX_GPT_56_DEFAULT_CAPS,
-    "gpt-5.6-terra-review":      CODEX_GPT_56_DEFAULT_CAPS,
-    "gpt-5.6-luna":              CODEX_GPT_56_DEFAULT_CAPS,
-    "gpt-5.6-luna-review":       CODEX_GPT_56_DEFAULT_CAPS,
   },
   "kiro": {
     // "auto" is a router mode, not a model in the synced catalog. Without an

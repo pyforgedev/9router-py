@@ -39,18 +39,25 @@ export default function DashboardLayout({ children, initialBrand = null }) {
     }
   }, []);
 
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    document.documentElement.classList.add("lg-sidebar-open");
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.documentElement.classList.remove("lg-sidebar-open");
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [sidebarOpen]);
+
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-bg lg-stage lg-app-shell">
-      {/* Upstream v0.6.1's ambient layer: the wallpaper (.lg-stage) plus three soft blobs and a
-          grain overlay that the glass panels sit on. The fork's shell had a flat bg-bg; the
-          wallpaper assets and the .lg-* rules were already ported into globals.css. */}
-      <div className="lg-ambient" aria-hidden="true">
-        <span className="lg-blob lg-blob-1" />
-        <span className="lg-blob lg-blob-2" />
-        <span className="lg-blob lg-blob-3" />
-      </div>
+    <div className="flex h-dvh w-full overflow-hidden bg-bg lg-stage lg-app-shell">
       <BrandRuntime initial={initialBrand} />
-      {/* Toasts: bottom-right stack, one accent dot per message, matching the reference. */}
+      {/* Toasts: bottom-right stack, one accent dot per message, matching the reference. The
+          ambient blob layer that used to sit here is gone (see globals.css): the static stage
+          gradients carry the room light without a permanently composited blur surface. */}
       <div className="pointer-events-none fixed bottom-5 right-5 z-[80] flex w-[min(92vw,360px)] flex-col items-stretch gap-2">
         {notifications.map((n) => {
           const style = getToastStyle(n.type);

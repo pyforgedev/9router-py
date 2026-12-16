@@ -55,7 +55,7 @@ const MCODE_LEASE_PROVIDERS = new Set(["minimax-code", "minimax-code-global"]);
 // Providers whose registry list is only an offline fallback: the dashboard
 // renders the live per-connection catalog from GET /api/providers/[id]/models
 // when one resolves, and falls back to the static rows otherwise.
-const LIVE_MODEL_CATALOG_PROVIDERS = new Set(["cursor", "zed", "claude", "commandcode", "antigravity"]);
+const LIVE_MODEL_CATALOG_PROVIDERS = new Set(["cursor", "claude", "commandcode", "antigravity"]);
 
 const AUTO_PING_SETTINGS_KEYS = {
   claude: "claudeAutoPing",
@@ -109,6 +109,7 @@ export default function ProviderDetailPage() {
   const [liveModels, setLiveModels] = useState([]);
   // Live-catalog fetch warning/error (surfaced for zed only; cursor behavior unchanged).
   const [liveModelsError, setLiveModelsError] = useState(null);
+  const [importingZedModels, setImportingZedModels] = useState(false);
   const [kiloFreeModels, setKiloFreeModels] = useState([]);
   const [disabledModelIds, setDisabledModelIds] = useState([]);
   const [confirmState, setConfirmState] = useState(null);
@@ -555,8 +556,22 @@ export default function ProviderDetailPage() {
 
     let cancelled = false;
     if (providerId === "zed") setLiveModelsError(null);
-    fetch(`/api/providers/${connection.id}/models`, { cache: "no-store" })
-      .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => null) }))
+    const loadModels = async () => {
+      const candidates = providerId === "zed" ? connections.filter((item) => item.isActive !== false && item.id) : [connection];
+      let result;
+      for (const candidate of candidates) {
+        try {
+          const res = await fetch(`/api/providers/${candidate.id}/models`, { cache: "no-store" });
+          result = { ok: res.ok, data: await res.json().catch(() => null) };
+          if (result.ok && result.data?.models?.length) return result;
+        } catch {
+          result = { ok: false, data: null };
+        }
+        if (cancelled) break;
+      }
+      return result || { ok: false, data: null };
+    };
+    loadModels()
       .then(({ ok, data }) => {
         if (cancelled) return;
         if (ok && Array.isArray(data?.models) && data.models.length > 0) {
@@ -650,6 +665,22 @@ export default function ProviderDetailPage() {
     } catch (error) {
       console.log("Error deleting custom model:", error);
     }
+  };
+
+  const handleGetZedModels = async () => {
+    const active = connections.find((item) => item.isActive !== false && item.id);
+    if (!active) { setLiveModelsError("Add an active Zed connection first."); return; }
+    setImportingZedModels(true);
+    setLiveModelsError(null);
+    try {
+      const response = await fetch(`/api/providers/${active.id}/models`, { method: "POST", cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.models?.length || data.warning) throw new Error(data.warning || data.error || "Zed returned no models.");
+      await fetchCustomModels();
+      window.dispatchEvent(new CustomEvent("customModelChanged"));
+      toastSuccess(`Imported ${data.models.length} models`);
+    } catch (error) { setLiveModelsError(error.message || "Failed to fetch Zed models."); }
+    finally { setImportingZedModels(false); }
   };
 
   // Fetch Qoder model list and automatically add to available models
@@ -1498,7 +1529,8 @@ export default function ProviderDetailPage() {
             isTesting={testingModelIds.has(model.id)}
             isCustom
             isFree={false}
-            caps={model.caps || getCaps(`${providerId}/${model.id}`)}
+            caps={model.caps || getCaps(`${providerStorageAlias}/${model.id}`)}
+            limits={getCaps(`${providerStorageAlias}/${model.id}`)}
             thinkingSuffix={resolveThinkingSuffix(model.id)}
           />
         ))}
@@ -1524,7 +1556,8 @@ export default function ProviderDetailPage() {
               isTesting={testingModelIds.has(model.id)}
               isFree={model.isFree}
               onDisable={() => handleDisableModel(model.id)}
-              caps={model.caps || getCaps(`${providerId}/${model.id}`)}
+              caps={model.caps || getCaps(`${providerStorageAlias}/${model.id}`)}
+              limits={getCaps(`${providerStorageAlias}/${model.id}`)}
               thinkingSuffix={resolveThinkingSuffix(model.id)}
             />
           );
@@ -2178,6 +2211,7 @@ export default function ProviderDetailPage() {
                     Disable All
                   </button>
                 )}
+                {providerId === "zed" && <button type="button" onClick={handleGetZedModels} disabled={importingZedModels} className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 text-xs font-medium text-text-main disabled:opacity-50">{importingZedModels ? "Getting models..." : "Get Models"}</button>}
                 <button
                   type="button"
                   onClick={() => setShowAddCustomModel(true)}

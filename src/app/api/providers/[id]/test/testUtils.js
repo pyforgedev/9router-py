@@ -417,6 +417,15 @@ function isTokenExpired(connection) {
 }
 
 async function testOAuthConnection(connection, effectiveProxy = null) {
+  if (connection.provider === "zed") {
+    try {
+      const { fetchZedAuthenticatedUser } = await import("open-sse/shared/zedAuth.js");
+      await fetchZedAuthenticatedUser(connection, { proxyOptions: effectiveProxy, signal: AbortSignal.timeout(15000) });
+      return { valid: true, error: null, refreshed: false };
+    } catch (error) {
+      return { valid: false, error: error.status === 401 ? "Token invalid or revoked" : `Zed test failed${error.status ? ` (HTTP ${error.status})` : ": " + error.message}`, refreshed: false };
+    }
+  }
   const config = OAUTH_TEST_CONFIG[connection.provider];
   if (!config) return { valid: false, error: "Provider test not supported", refreshed: false };
   if (!connection.accessToken) return { valid: false, error: "No access token", refreshed: false };

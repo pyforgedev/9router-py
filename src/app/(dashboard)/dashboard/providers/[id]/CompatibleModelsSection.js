@@ -60,6 +60,7 @@ export default function CompatibleModelsSection({ providerStorageAlias, provider
               model={{ id: row.id, name: row.name }}
               fullModel={`${providerDisplayAlias}/${row.id}`}
               caps={row.caps || getCaps(`${providerStorageAlias}/${row.id}`)}
+              limits={getCaps(`${providerStorageAlias}/${row.id}`)}
               copied={copied}
               onCopy={onCopy}
               testStatus={test ? (test.ok ? "ok" : "error") : null}

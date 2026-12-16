@@ -3,6 +3,16 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.6.3-py.2 (2026-12-16)
+
+- **Zed:** seed two Luna models locally, import models explicitly with Get Models, and use saved provider metadata for request routing. Account connectivity can be tested without model discovery.
+- **Available Models:** compact model cards show context and output limits, with viewport-aware hover tooltips and capability icons.
+- **Codex:** correct provider-scoped context metadata for Astra, Sol, Terra, Luna and extended-context variants, including the dashboard alias lookup.
+- **Dashboard:** restore scroll position on navigation and remove a forced control height that clipped input and select text.
+- Includes the upstream v0.6.3 sync and the fork changes through PR #58. Imported Zed models are shared across connections; availability remains account-dependent.
+
+Verification before release: unit suite 476 files / 4722 tests passed; production build and postbuild passed. Zed live completion and imported-model persistence across restart were not verified.
+
 ## v0.6.2-py.2 (2026-12-14)
 
 Fixes the `Model Status` panel on the providers page, which reported 67 accounts as broken where 43 of

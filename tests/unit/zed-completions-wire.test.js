@@ -18,6 +18,8 @@ import {
   resolveZedModels,
   zedLlmFetch,
 } from "open-sse/shared/zedAuth.js";
+vi.mock("@/lib/db/index.js", () => ({ getCustomModels: vi.fn() }));
+import { getCustomModels } from "@/lib/db/index.js";
 import ZedExecutor from "open-sse/executors/zed.js";
 
 function catalogFor(entries) {
@@ -42,6 +44,7 @@ const CHAT_BODY = { messages: [{ role: "user", content: "hi" }] };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  getCustomModels.mockResolvedValue([]);
 });
 
 describe("wire provider enum", () => {
@@ -55,7 +58,7 @@ describe("wire provider enum", () => {
     ["XAi", "x_ai"],
     ["x_ai", "x_ai"],
   ])("catalog provider %j normalizes to wire %j", async (catalogValue, wire) => {
-    resolveZedModels.mockResolvedValue(catalogFor([["m", { provider: catalogValue }]]));
+    getCustomModels.mockResolvedValue([{ providerAlias: "zd", id: "m", zedProvider: catalogValue }]);
     const executor = makeExecutor();
     const { provider } = await executor.resolveModel("m", {}, null, null);
     expect(provider).toBe(wire);

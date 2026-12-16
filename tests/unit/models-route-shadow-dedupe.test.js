@@ -43,6 +43,12 @@ beforeEach(() => {
 });
 
 describe("/api/models — custom-model shadow dedupe", () => {
+  it("resolves built-in Codex aliases with provider-scoped context budgets", async () => {
+    const models = await fetchModels();
+    for (const [id, expected] of [["gpt-6.3-astra", 272000], ["gpt-6.2-sol", 500000], ["gpt-6.1-terra", 500000], ["gpt-6-luna", 500000], ["gpt-6.2-sol[1m]", 872000]]) {
+      expect(models.find((m) => m.routedModel === `cx/${id}`)?.caps.contextWindow, id).toBe(expected);
+    }
+  });
   it("drops the ocg/claude-haiku-5-5 shadow and keeps the 1M registry entry", async () => {
     vi.mocked(getCustomModels).mockResolvedValueOnce([
       { providerAlias: "ocg", id: "claude-haiku-5-5", type: "llm", name: "claude-haiku-5-5", caps: { vision: true, reasoning: true } },

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProviderConnectionById, getProviderNodeById } from "@/models";
+import { getProviderConnectionById, getProviderNodeById, addCustomModel } from "@/models";
 import { isOpenAICompatibleProvider, isAnthropicCompatibleProvider } from "@/shared/constants/providers";
 import { resolveProbeUrls } from "@/lib/network/providerProbe.js";
 import { GEMINI_CONFIG, ZED_HOSTED_CONFIG } from "@/lib/oauth/constants/oauth";
@@ -443,7 +443,7 @@ const PROVIDER_MODELS_CONFIG = {
   // exposed to the browser), return rich metadata, drop disabled entries.
   // Empty/failure yields an explicit warning, never a silent zero list.
   zed: {
-    customResolver: async (connection) => {
+    customResolver: async (connection, request) => {
       try {
         const result = await resolveZedModels({
           accessToken: connection.accessToken,
@@ -468,7 +468,14 @@ const PROVIDER_MODELS_CONFIG = {
             supportsStreamingTools: m.supportsStreamingTools,
             supportsParallelToolCalls: m.supportsParallelToolCalls,
           }));
-        if (models.length > 0) return { models };
+        if (models.length > 0) {
+          if (request?.method === "POST") for (const model of models) {
+            if (typeof model.id !== "string" || !model.id.trim() || model.id.length > 256 || /[\r\n\0]/.test(model.id)) continue;
+            const zedProvider = ["open_ai", "anthropic", "google", "x_ai"].includes(model.provider) ? model.provider : undefined;
+            await addCustomModel({ providerAlias: "zd", id: model.id, name: model.name, zedProvider });
+          }
+          return { models };
+        }
         return { models: [], warning: "Zed returned no live models." };
       } catch (error) {
         console.log("Failed to fetch Zed models dynamically:", error.message);
@@ -626,6 +633,13 @@ const PROVIDER_MODELS_CONFIG = {
 /**
  * GET /api/providers/[id]/models - Get models list from provider
  */
+export async function POST(request, context) {
+  const { id } = await context.params;
+  const connection = await getProviderConnectionById(id);
+  if (!connection || connection.provider !== "zed") return NextResponse.json({ error: "Zed connection not found" }, { status: 404 });
+  return GET(request, context);
+}
+
 export async function GET(request, { params }) {
   try {
     const { id } = await params;
@@ -724,7 +738,7 @@ export async function GET(request, { params }) {
 
     // Config-driven custom resolver path (OAuth refresh, non-OpenAI shape, etc.)
     if (typeof config.customResolver === "function") {
-      const result = await config.customResolver(connection);
+      const result = await config.customResolver(connection, request);
       if (result.error) {
         return NextResponse.json({ error: result.error }, { status: result.status || 500 });
       }

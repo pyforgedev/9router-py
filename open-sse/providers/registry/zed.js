@@ -39,15 +39,15 @@ export default {
     usage: {
       url: "https://cloud.zed.dev/client/users/me", // verified in zed_account.rs
     },
-    // Live catalog discovery — Zed's hosted model list changes frequently and is fetched
-    // per-connection rather than hardcoded.
+    // Live catalog discovery is available on explicit import.
     modelsUrl: "https://cloud.zed.dev/models",
   },
 
-  // Empty static catalog + passthrough: Zed fronts a rotating set of upstream models
-  // (Claude/GPT/Gemini/Grok). Resolved live via modelsUrl; any client-sent model id is
-  // forwarded as-is rather than validated against a frozen list.
-  models: [],
+  // Starter models; other model IDs can be added or imported.
+  models: [
+    { id: "gpt-6-luna", name: "GPT-6 Luna", contextLength: 400000, maxOutputTokens: 128000 },
+    { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", contextLength: 400000, maxOutputTokens: 128000 },
+  ],
   passthroughModels: true,
 
   oauth: {

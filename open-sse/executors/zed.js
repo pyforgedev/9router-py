@@ -25,7 +25,6 @@ import { geminiToOpenAIResponse } from "../translator/response/gemini-to-openai.
 import { openaiResponsesToOpenAIResponse } from "../translator/response/openai-responses.js";
 import {
   ZED_HEADERS,
-  resolveZedModels,
   zedLlmFetch,
 } from "../shared/zedAuth.js";
 
@@ -225,17 +224,10 @@ class ZedExecutor extends BaseExecutor {
 
   async resolveModel(model, credentials, signal, log) {
     try {
-      const catalog = await resolveZedModels(credentials, { config: this.config, signal });
-      let raw = catalog?.rawById?.get(model) ?? null;
-      if (!raw) {
-        const refreshed = await resolveZedModels(credentials, {
-          config: this.config,
-          signal,
-          forceRefresh: true,
-        });
-        raw = refreshed?.rawById?.get(model) ?? null;
-      }
-      return { raw, provider: normalizeZedProvider(raw?.provider, model) };
+      const { getCustomModels } = await import("@/lib/db/index.js");
+      const models = await getCustomModels();
+      const saved = models.find((item) => item.providerAlias === "zd" && item.id === model);
+      return { raw: null, provider: normalizeZedProvider(saved?.zedProvider, model) };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       log?.warn?.("ZED", `model catalog unavailable, inferring provider for ${model}: ${message}`);

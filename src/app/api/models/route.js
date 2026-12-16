@@ -24,7 +24,7 @@ export async function GET() {
         const fullModel = `${m.provider}/${m.model}`;
         const providerAlias = getProviderAlias(m.provider) || m.provider;
         const routedModel = `${providerAlias}/${m.model}`;
-        const c = getCapabilitiesForModel(m.provider, m.model);
+        const c = getCapabilitiesForModel(ALIAS_TO_ID[m.provider] || m.provider, m.model);
         const thinkingLevels = getThinkingLevels(m.provider, m.model);
         return {
           ...m,

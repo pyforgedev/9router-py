@@ -31,6 +31,9 @@ const chatgpt = {
   transport: {
     baseUrl: CHATGPT_RESPONSES_URL,
     format: "openai-responses",
+    // Public Responses API rejects top-level reasoning_effort; nest it as
+    // reasoning:{effort,summary} instead of the capability's default "openai" shape.
+    thinkingFormat: "openai-responses",
     forceStream: true,
     headers: {
       "User-Agent": "9Router",

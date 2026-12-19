@@ -3,6 +3,13 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.6.3-py.3 (2026-12-19)
+
+- **ChatGPT plan:** declare the Responses thinking format on the provider transport so reasoning effort is sent as nested `reasoning: { effort, summary }`. Requests to `cgt/gpt-*` no longer fail with `Unsupported parameter: reasoning_effort`; Codex keeps its top-level format.
+- **Combos:** refresh combo traces after a per-combo test, so the `last` model label updates without reloading the page.
+
+Verification before release: unit suite 477 files / 4725 tests passed; production build and postbuild passed. A live ChatGPT plan completion was not verified because the preview has no ChatGPT connection.
+
 ## v0.6.3-py.2 (2026-12-16)
 
 - **Zed:** seed two Luna models locally, import models explicitly with Get Models, and use saved provider metadata for request routing. Account connectivity can be tested without model discovery.

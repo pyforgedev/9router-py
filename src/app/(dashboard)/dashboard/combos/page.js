@@ -214,6 +214,18 @@ export default function CombosPage() {
     } catch (err) {
       storeLatency(name, { ms: null, ok: false, at: Date.now(), error: err.message });
     } finally {
+      try {
+        const response = await fetch("/api/combos", { cache: "no-store" });
+        if (response.ok) {
+          const data = await response.json();
+          const traces = data.traces?.[name];
+          if (traces?.length) {
+            setComboTraces((prev) => ({ ...prev, [name]: traces }));
+          }
+        }
+      } catch (error) {
+        console.error("Error refreshing combo trace:", error);
+      }
       setTestingNames((prev) => prev.filter((n) => n !== name));
     }
   };

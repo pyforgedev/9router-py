@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash } from "node:crypto";
 import { readThinking, writeThinking } from "../../src/lib/db/repos/thinkingRepo.js";
 import { FORMATS } from "../translator/formats.js";
 import {
@@ -30,8 +30,8 @@ export const { frameChars: MAX_FRAME_CHARS, items: MAX_THINKING_ITEMS } = THINKI
 const MAX_STREAM_CHARS = THINKING_LIMITS.streamChars;
 
 export function digest(value) {
-  // Non-secret storage fingerprint, not password storage.
-  return createHmac("sha256", "9router:thinking-digest:v1").update(typeof value === "string" ? value : JSON.stringify(value)).digest("hex");
+  // codeql[js/insufficient-password-hash]: non-secret storage fingerprint, not password storage.
+  return createHash("sha256").update(typeof value === "string" ? value : JSON.stringify(value)).digest("hex");
 }
 
 export function isSignature(value, limit = MAX_FRAME_CHARS) {

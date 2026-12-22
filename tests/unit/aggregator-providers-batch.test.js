@@ -95,10 +95,10 @@ describe("provider icons", () => {
 });
 
 describe("authenticated model discovery", () => {
-  const ROUTE = join(
-    dirname(fileURLToPath(import.meta.url)), "..", "..",
-    "src", "app", "api", "providers", "[id]", "models", "route.js"
-  );
+    const ROUTE = join(
+      dirname(fileURLToPath(import.meta.url)), "..", "..",
+      "src", "lib", "modelCatalog", "discovery.js"
+    );
   const source = readFileSync(ROUTE, "utf8");
 
   it("registers every batch provider in the /models resolver", () => {

@@ -8,9 +8,17 @@ vi.mock("@/lib/localDb", () => ({
   getCustomModels: async () => [],
   getModelAliases: async () => ({}),
 }));
+vi.mock("@/lib/db/repos/connectionsRepo.js", () => ({
+  getProviderConnections: async (filter = {}) => (db.connection && (!filter.provider || filter.provider === db.connection.provider) ? [db.connection] : []),
+  listCatalogProviders: async () => [],
+  readProviderCatalogs: async () => new Map(),
+  saveProviderCatalog: async () => true,
+}));
 vi.mock("@/lib/disabledModelsDb", () => ({ getDisabledModels: async () => ({}) }));
 vi.mock("@/models", () => ({
   getProviderConnectionById: async (id) => (id === db.connection?.id ? db.connection : null),
+  getProviderNodeById: async () => null,
+  addCustomModel: async () => {},
 }));
 
 const { GET } = await import("../../src/app/api/providers/[id]/models/route.js");
@@ -89,7 +97,7 @@ describe("CodeBuddy dashboard live catalog", () => {
       new URL("../../src/app/(dashboard)/dashboard/providers/[id]/page.js", import.meta.url),
       "utf-8"
     );
-    expect(pageSource).toContain('"codebuddy-cn"');
-    expect(pageSource).toContain('"codebuddy-intl"');
+    expect(pageSource).toContain("supportsLiveCatalog");
+    expect(pageSource).toContain("mergeCatalogModels");
   });
 });

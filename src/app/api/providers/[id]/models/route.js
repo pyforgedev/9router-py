@@ -99,9 +99,11 @@ async function listModels({ params }, forceRefresh) {
       });
     }
 
-    const result = supportsLiveCatalog(connection)
-      ? await getProviderCatalog(connection.provider, forceRefresh)
-      : await discoverConnectionModels(connection);
+    const result = !forceRefresh || connection.provider === "zed"
+      ? await discoverConnectionModels(connection)
+      : supportsLiveCatalog(connection)
+        ? await getProviderCatalog(connection.provider, true)
+        : await discoverConnectionModels(connection);
     if (result.error) return NextResponse.json({ error: result.error }, { status: result.status || 502 });
     const { provider } = connection;
     if (provider === "zed" && forceRefresh) {

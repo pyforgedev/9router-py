@@ -77,7 +77,7 @@ describe("LIVE_CATALOG_PROVIDERS includes zed (#4244)", () => {
   });
 
   it("zedModels hook call is present in the file", () => {
-    expect(src).toContain("zedModels");
-    expect(src).toContain("zedConnectionIds");
+    expect(src).toContain("liveModelsByProvider");
+    expect(src).toContain("LIVE_CATALOG_PROVIDERS");
   });
 });

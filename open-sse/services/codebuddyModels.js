@@ -7,7 +7,7 @@
 // parsed metadata into a global store that capabilities.js / thinkingLevels.js
 // read synchronously through the server-installed source hooks.
 
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import {
   getCodeBuddyLegacyPublishedModels,
   getCodeBuddyLegacyAliases,
@@ -103,7 +103,8 @@ function getStore() {
 }
 
 function tokenKey(providerId, accessToken) {
-  const digest = createHash("sha256").update(String(accessToken)).digest("hex").slice(0, 16);
+  // Non-secret cache fingerprint, not password storage.
+  const digest = createHmac("sha256", "9router:token-key:v1").update(String(accessToken)).digest("hex").slice(0, 16);
   return `${providerId}:${digest}`;
 }
 

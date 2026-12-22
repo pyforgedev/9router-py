@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "crypto";
 import { CLAUDE_TOOL_SUFFIX, CC_DEFAULT_TOOLS, CLAUDE_SYSTEM_PROMPT } from "../config/appConstants.js";
 import { TRANSIENT_COOLDOWN_MS } from "../config/errorConfig.js";
 import { mapStainlessArch, mapStainlessOs, CLAUDE_CODE_ENTRYPOINT } from "../providers/shared.js";
@@ -718,9 +718,10 @@ export function signClaudeBody(body) {
   return result;
 }
 
-// Derive a deterministic UUID-v4-shaped string from a seed (stable per account)
+// Derive a deterministic UUID-v4-shaped string from a seed (stable per account).
+// HMAC keeps the seed pseudonymous without treating it as password storage.
 function deriveUuid(seed) {
-  const h = createHash("sha256").update(seed).digest("hex");
+  const h = createHmac("sha256", "9router:claude-identity:v1").update(seed).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${((parseInt(h[16], 16) & 0x3) | 0x8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
@@ -728,7 +729,7 @@ function deriveUuid(seed) {
 // {"device_id":"<64hex>","account_uuid":"<uuid>","session_id":"<uuid>"}
 // Placeholder only: finalizeClaudeRequest rebuilds it from the connection identity.
 function generateFakeUserID(sessionId, apiKey) {
-  const deviceId = apiKey ? createHash("sha256").update(`device:${apiKey}`).digest("hex") : randomBytes(32).toString("hex");
+  const deviceId = apiKey ? createHmac("sha256", "9router:claude-identity:v1").update(`device:${apiKey}`).digest("hex") : randomBytes(32).toString("hex");
   const accountUuid = apiKey ? deriveUuid(`account:${apiKey}`) : randomUUID();
   const cleanSessionId = typeof sessionId === "string" ? sessionId.replace(/^claude:/i, "").trim() : null;
   const sessionUuid = cleanSessionId || randomUUID();

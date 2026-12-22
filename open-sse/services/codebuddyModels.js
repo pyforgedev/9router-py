@@ -103,7 +103,8 @@ function getStore() {
 }
 
 function tokenKey(providerId, accessToken) {
-  // codeql[js/insufficient-password-hash]: non-secret in-memory cache fingerprint, not password storage.
+  // Non-secret in-memory cache fingerprint, not password storage.
+  // codeql[js/insufficient-password-hash]
   const digest = createHash("sha256").update(String(accessToken)).digest("hex").slice(0, 16);
   return `${providerId}:${digest}`;
 }

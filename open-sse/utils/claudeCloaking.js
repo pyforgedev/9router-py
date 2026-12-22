@@ -720,7 +720,8 @@ export function signClaudeBody(body) {
 
 // Derive a deterministic UUID-v4-shaped string from a seed (stable per account)
 function deriveUuid(seed) {
-  // codeql[js/insufficient-password-hash]: pseudonymous identity seed, not password storage.
+  // Pseudonymous identity seed, not password storage.
+  // codeql[js/insufficient-password-hash]
   const h = createHash("sha256").update(seed).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${((parseInt(h[16], 16) & 0x3) | 0x8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
@@ -729,7 +730,8 @@ function deriveUuid(seed) {
 // {"device_id":"<64hex>","account_uuid":"<uuid>","session_id":"<uuid>"}
 // Placeholder only: finalizeClaudeRequest rebuilds it from the connection identity.
 function generateFakeUserID(sessionId, apiKey) {
-  // codeql[js/insufficient-password-hash]: pseudonymous device fingerprint, not password storage.
+  // Pseudonymous device fingerprint, not password storage.
+  // codeql[js/insufficient-password-hash]
   const deviceId = apiKey ? createHash("sha256").update(`device:${apiKey}`).digest("hex") : randomBytes(32).toString("hex");
   const accountUuid = apiKey ? deriveUuid(`account:${apiKey}`) : randomUUID();
   const cleanSessionId = typeof sessionId === "string" ? sessionId.replace(/^claude:/i, "").trim() : null;

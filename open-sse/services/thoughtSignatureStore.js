@@ -30,7 +30,8 @@ export const { frameChars: MAX_FRAME_CHARS, items: MAX_THINKING_ITEMS } = THINKI
 const MAX_STREAM_CHARS = THINKING_LIMITS.streamChars;
 
 export function digest(value) {
-  // codeql[js/insufficient-password-hash]: non-secret storage fingerprint, not password storage.
+  // Non-secret storage fingerprint, not password storage.
+  // codeql[js/insufficient-password-hash]
   return createHash("sha256").update(typeof value === "string" ? value : JSON.stringify(value)).digest("hex");
 }
 

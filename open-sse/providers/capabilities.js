@@ -288,8 +288,8 @@ const OPENCODE_FAST_CAPS = {
  */
 export const PROVIDER_CAPABILITIES = {
   openrouter: {
-    "meta/muse-ember-1.1": MUSE_EMBER_CAPS,
-    "meta/muse-ember-1.0": MUSE_EMBER_CAPS,
+    "meta/muse-ember-1.1": { ...MUSE_EMBER_CAPS, thinkingCanDisable: true, thinkingLevels: ["none", ...EFFORT_WITH_MINIMAL] },
+    "meta/muse-ember-1.0": { ...MUSE_EMBER_CAPS, thinkingCanDisable: true, thinkingLevels: ["none", ...EFFORT_WITH_MINIMAL] },
   },
   gemini: {
     "gemini-4-carbon": { ...GEMINI_LONG_DECODE_CAPS, nonStreamingHopTokens: 32768 },

@@ -31,3 +31,12 @@ export function getProviderStatusLine(stats, isNoAuth = false) {
   if (error > 0) parts.push(`${error} error${errorCode ? ` (${errorCode})` : ""}`);
   return { text: parts.join(" · "), tone: error > 0 ? "error" : "ok" };
 }
+
+export function sortProviderCards(cards) {
+  const isReady = ({ info, stats }) => !stats.allDisabled && Boolean(info.noAuth || stats.hasActiveConnection);
+  return [...cards].sort((a, b) =>
+    Number(isReady(b)) - Number(isReady(a)) ||
+    (a.info.priority ?? 999) - (b.info.priority ?? 999) ||
+    (a.info.name || "").localeCompare(b.info.name || ""),
+  );
+}

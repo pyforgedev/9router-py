@@ -134,29 +134,30 @@ export default function ProvidersPage() {
     return name.toLowerCase().includes(searchQuery.trim().toLowerCase());
   };
 
+  const isReady = (info, stats) => !stats.allDisabled && Boolean(info.noAuth || stats.hasActiveConnection);
   const sortByPriority = (entries, authType) =>
     [...entries].sort(([ka, a], [kb, b]) => {
+      const sa = getProviderStats(ka, authType);
+      const sb = getProviderStats(kb, authType);
+      const ra = isReady(a, sa) ? 1 : 0;
+      const rb = isReady(b, sb) ? 1 : 0;
+      if (ra !== rb) return rb - ra;
       const pa = a.priority ?? 999;
       const pb = b.priority ?? 999;
       if (pa !== pb) return pa - pb;
-      const sa = getProviderStats(ka, authType);
-      const sb = getProviderStats(kb, authType);
-      const ca = sa.connected > 0 ? 1 : 0;
-      const cb = sb.connected > 0 ? 1 : 0;
-      if (ca !== cb) return cb - ca;
       return (a.name || "").localeCompare(b.name || "");
     });
 
   const sortItemsByPriority = (items, authType) =>
     [...items].sort((a, b) => {
+      const sa = getProviderStats(a.id, authType);
+      const sb = getProviderStats(b.id, authType);
+      const ra = isReady(a, sa) ? 1 : 0;
+      const rb = isReady(b, sb) ? 1 : 0;
+      if (ra !== rb) return rb - ra;
       const pa = a.priority ?? 999;
       const pb = b.priority ?? 999;
       if (pa !== pb) return pa - pb;
-      const sa = getProviderStats(a.id, authType);
-      const sb = getProviderStats(b.id, authType);
-      const ca = sa.connected > 0 ? 1 : 0;
-      const cb = sb.connected > 0 ? 1 : 0;
-      if (ca !== cb) return cb - ca;
       return (a.name || "").localeCompare(b.name || "");
     });
 
@@ -206,6 +207,9 @@ export default function ProvidersPage() {
       const status = getEffectiveStatus(c);
       return status === "active" || status === "success";
     }).length;
+    const hasActiveConnection = providerConnections.some(
+      (c) => (getEffectiveStatus(c) === "active" || getEffectiveStatus(c) === "success") && c.isActive !== false,
+    );
 
     const errorConns = providerConnections.filter((c) => {
       const status = getEffectiveStatus(c);
@@ -227,7 +231,7 @@ export default function ProvidersPage() {
       ? getRelativeTime(latestError.lastErrorAt)
       : null;
 
-    return { connected, error, total, errorCode, errorTime, allDisabled };
+    return { connected, hasActiveConnection, error, total, errorCode, errorTime, allDisabled };
   };
 
   const matchStatus = (stats, isNoAuth) =>

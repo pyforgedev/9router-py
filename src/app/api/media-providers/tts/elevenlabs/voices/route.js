@@ -66,6 +66,7 @@ export async function GET(request) {
 
     return NextResponse.json({ languages, byLang });
   } catch (err) {
-    return NextResponse.json({ error: err.message || "Failed to fetch voices" }, { status: 502 });
+    const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 500 ? 400 : 502;
+    return NextResponse.json({ error: err.message || "Failed to fetch voices" }, { status });
   }
 }

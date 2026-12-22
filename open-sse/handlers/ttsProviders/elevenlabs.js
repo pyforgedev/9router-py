@@ -13,7 +13,16 @@ export async function fetchElevenLabsVoices(apiKey) {
   const res = await fetch("https://api.elevenlabs.io/v1/voices", {
     headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
   });
-  if (!res.ok) throw new Error(`ElevenLabs voices fetch failed: ${res.status}`);
+  if (!res.ok) {
+    let detail = "";
+    try {
+      const data = await res.json();
+      detail = data?.detail?.message || data?.detail?.code || "";
+    } catch {}
+    const err = new Error(`ElevenLabs voices fetch failed: ${res.status}${detail ? ` — ${detail}` : ""}`);
+    err.status = res.status;
+    throw err;
+  }
   const data = await res.json();
   // Normalize: derive lang from labels for grouping
   const voices = (data.voices || []).map((v) => ({ ...v, lang: v.labels?.language || "en" }));

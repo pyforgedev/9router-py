@@ -232,6 +232,11 @@ export function TtsExampleCard({ providerId }) {
           ? config.apiEndpoint
           : `/api/media-providers/tts/voices?provider=${providerId === "local-device" ? "local-device" : "edge-tts"}`;
         const r = await fetch(url);
+        const contentType = r.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          setModalError(`Voice list request failed (HTTP ${r.status})`);
+          return;
+        }
         const d = await r.json();
         if (d.error) { setModalError(d.error); return; }
         setLanguages(d.languages || []);

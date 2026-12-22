@@ -3,6 +3,28 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.6.5-py.1 (2026-12-22)
+
+Synced to upstream `e6214d74` (v0.6.5) with a merge commit, preserving fork ancestry for future syncs. The merge measured 14 conflicted files / 36 hunks across 30 overlapping files.
+
+### Upstream v0.6.5 sync
+
+- **Model catalog:** refresh provider catalogs every six hours using one available account per provider, with saved catalogs shared by `/v1/models` and the dashboard pickers.
+- **Models and thinking:** Claude Opus/Sonnet 5.6, Gemini Helium/Carbon/Neon, GPT-6.3 Astra, Persistent effort for Codex, encrypted Claude/Codex replay data in SQLite, Gemini tool-signature recovery, and provider-specific replay policies.
+- **Providers and search:** Jina Search, OpenRouter quotas, Antigravity PKCE/eligibility, Google AI Ultra manual callback, CodeBuddy live metadata, Muse Ember, DeepSeek V4.1, and NVIDIA catalog updates.
+- **Usage and dashboard:** per-API-key usage attribution with `keyId` filters, connected providers sorted first, console log colors, and updated pricing/reasoning metadata.
+
+### Fork behavior preserved
+
+- Zed static starter models and explicit **Get Models** persistence; compatible-provider model discovery still honors configured `modelsPath`.
+- Compact model cards, flexible tooltips, Codex context/output metadata, ChatGPT Responses thinking format, combo trace refresh, Token Harbor quota tracker, and dashboard scroll/control fixes.
+- Provider page keeps fork UI features (pinned providers, hidden-provider handling, Ready/no-status semantics) while adopting upstream connected-first ordering and generic catalog refresh.
+- Combo per-attempt deadlines and usage attribution remain wired alongside upstream nested-combo defer handling.
+- **TTS ElevenLabs:** voice-list upstream 4xx errors now return JSON with the upstream permission message, and the dashboard guards against non-JSON responses.
+- **Security:** documented CodeQL false-positive suppressions for non-secret cache/identity fingerprints derived from API keys.
+
+Verification before release: unit suite **495 files passed, 4 skipped; 4885 tests passed, 23 skipped, 1 todo**; `npm run build && npm run postbuild` passed. Preview production build verified on `:20127`: health 200, build `0.6.5`, dashboard/providers/Codex/Zed/combos/usage/endpoint render, Codex caps and Zed static catalog intact, ElevenLabs voice list returned JSON 200.
+
 ## v0.6.3-py.3 (2026-12-19)
 
 - **ChatGPT plan:** declare the Responses thinking format on the provider transport so reasoning effort is sent as nested `reasoning: { effort, summary }`. Requests to `cgt/gpt-*` no longer fail with `Unsupported parameter: reasoning_effort`; Codex keeps its top-level format.

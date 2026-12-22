@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { handleTtsCore, fetchElevenLabsModels } from "../../open-sse/handlers/ttsCore.js";
+import { handleTtsCore, fetchElevenLabsModels, fetchElevenLabsVoices } from "../../open-sse/handlers/ttsCore.js";
 import { buildTtsProviderModels } from "../../open-sse/config/ttsModels.js";
 import { PROVIDER_MODELS } from "../../open-sse/config/providerModels.js";
 
@@ -157,5 +157,20 @@ describe("ElevenLabs live model list", () => {
     await expect(fetchElevenLabsModels("")).rejects.toThrow("API key required");
     global.fetch.mockResolvedValueOnce(new Response("{}", { status: 401 }));
     await expect(fetchElevenLabsModels("bad-key")).rejects.toThrow("401");
+  });
+});
+
+describe("ElevenLabs voice list errors", () => {
+  beforeEach(() => { global.fetch = vi.fn(); });
+  afterEach(() => { global.fetch = originalFetch; });
+
+  it("keeps the upstream status and permission message", async () => {
+    global.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
+      detail: { code: "missing_permissions", message: "The API key you used is missing the permission voices_read to execute this operation." },
+    }), { status: 401 }));
+    const err = await fetchElevenLabsVoices("voices-permission-key").catch((e) => e);
+    expect(err.status).toBe(401);
+    expect(err.message).toContain("401");
+    expect(err.message).toContain("missing the permission voices_read");
   });
 });

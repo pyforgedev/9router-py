@@ -78,7 +78,7 @@ const USAGE_HANDLERS = {
   "opencode-zen": (c) => getOpenCodeZenUsage(c.apiKey || c.accessToken, c.proxyOptions),
   deepseek: (c) => getDeepseekUsage(c.apiKey, c.proxyOptions),
   // Allowance endpoint is address-rate-limited; the handler caches and paces.
-  tokenharbor: (c) => getTokenHarborUsage(c.apiKey, c.proxyOptions, { force: c.force }),
+  tokenharbor: (c) => getTokenHarborUsage(c.apiKey, c.proxyOptions, { force: c.force, isActive: c.isActive }),
   groq: (c) => getGroqUsage(c.apiKey, c.proxyOptions),
   openrouter: (c) => getOpenRouterUsage(c.apiKey || c.accessToken, c.proxyOptions),
   zed: (c) => getZedUsage(c.accessToken, c.providerSpecificData, c.proxyOptions),
@@ -124,5 +124,6 @@ export async function getUsageForProvider(connection, proxyOptions = null, optio
     providerDataWithProjectId,
     proxyOptions,
     force: options.force === true,
+    isActive: connection.isActive !== false,
   });
 }

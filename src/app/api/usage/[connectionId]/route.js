@@ -183,9 +183,12 @@ export async function GET(request, { params }) {
       }
     }
 
-    // A 429-limited account needs a fresh read (not the cached one) to prove its quota is back.
+    // A 429-limited active account needs a fresh read (not the cached one) to
+    // prove its quota is back. Disabled accounts stay on the 1-day cache unless
+    // the user explicitly refreshes them.
+    const isDisabled = connection.isActive === false;
     const isRateLimited = Number(connection.errorCode) === 429;
-    const readOptions = { force: force || isRateLimited };
+    const readOptions = { force: force || (isRateLimited && !isDisabled) };
     const readStartedAt = Date.now();
 
     // Fetch usage from provider API

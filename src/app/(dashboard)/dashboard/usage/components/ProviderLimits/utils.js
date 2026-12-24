@@ -62,6 +62,14 @@ export function getQuotaAvailability(quotas = []) {
     : "available";
 }
 
+export function prioritizeActiveConnections(connections) {
+  // Stable partition: active connections refresh first, disabled accounts keep
+  // their relative order so their 1-day cache is only refreshed on manual force.
+  return [...connections].sort(
+    (a, b) => Number(a.isActive === false) - Number(b.isActive === false),
+  );
+}
+
 export function sortVisibleConnections(
   connections,
   quotaData,

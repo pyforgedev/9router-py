@@ -29,6 +29,9 @@ import { parseResetTime, toFiniteNumber } from "./shared.js";
 const ALLOWANCE_URL = "https://tokenharbor.ai/api/cli/free-tier";
 
 const TTL_MS = 6 * 60_000;
+// Disabled connections are not used for traffic; keep their allowance result
+// for a day so the 6/min address budget goes to active accounts first.
+const DISABLED_TTL_MS = 24 * 60 * 60_000;
 const ERROR_TTL_MS = 60_000;
 const WINDOW_MS = 60_000;
 // Measured 2026-12-15 from this host: a burst of 6 distinct keys passes and the
@@ -128,7 +131,7 @@ async function fetchAllowance(apiKey, proxyOptions) {
       proxyOptions,
     );
   } catch (error) {
-    return { result: { message: `Token Harbor usage error: ${error.message}` } };
+    return { result: { message: `Token Harbor usage error: ${error.message}` }, isError: true };
   }
 
   const body = await response.json().catch(() => null);
@@ -140,6 +143,7 @@ async function fetchAllowance(apiKey, proxyOptions) {
         plan: "Token Harbor",
         message: "Token Harbor authentication failed. Check the API key.",
       },
+      isError: true,
     };
   }
   if (response.status === 403) {
@@ -148,6 +152,7 @@ async function fetchAllowance(apiKey, proxyOptions) {
         plan: "Token Harbor",
         message: detail || "Token Harbor refused the allowance check for this account (403).",
       },
+      isError: true,
     };
   }
   if (response.status === 429) {
@@ -158,6 +163,7 @@ async function fetchAllowance(apiKey, proxyOptions) {
           detail ||
           "Token Harbor is rate limiting allowance checks from this address. Try again in a minute.",
       },
+      isError: true,
       retryAfterMs: parseRetryAfterMs(body) || WINDOW_MS,
     };
   }
@@ -167,6 +173,7 @@ async function fetchAllowance(apiKey, proxyOptions) {
         plan: "Token Harbor",
         message: detail || `Token Harbor allowance API error (${response.status}).`,
       },
+      isError: true,
     };
   }
   if (!body || typeof body !== "object") {
@@ -175,6 +182,7 @@ async function fetchAllowance(apiKey, proxyOptions) {
         plan: "Token Harbor",
         message: "Token Harbor allowance response was not JSON.",
       },
+      isError: true,
     };
   }
   return { result: buildResult(body) };
@@ -193,10 +201,21 @@ async function waitForSlot() {
     }
     pruneCallTimes(now);
     if (callTimes.length < MAX_CALLS_PER_WINDOW) {
-      callTimes.push(now);
       return;
     }
     await sleep(WINDOW_MS - (now - callTimes[0]) + 50);
+  }
+}
+
+function enqueue(job) {
+  if (job.priority) {
+    // Active accounts (and explicit manual refreshes) jump ahead of queued
+    // disabled-account background refreshes.
+    const idx = queue.findIndex((queued) => !queued.priority);
+    if (idx === -1) queue.push(job);
+    else queue.splice(idx, 0, job);
+  } else {
+    queue.push(job);
   }
 }
 
@@ -205,19 +224,24 @@ async function drain() {
   draining = true;
   try {
     while (queue.length > 0) {
-      const job = queue.shift();
       await waitForSlot();
+      if (queue.length === 0) break;
+      const job = queue.shift();
+      callTimes.push(Date.now());
       let result;
+      let isError = false;
       try {
         const fetched = await fetchAllowance(job.apiKey, job.proxyOptions);
         result = fetched.result;
+        isError = fetched.isError === true;
         if (fetched.retryAfterMs) {
           blockedUntil = Math.max(blockedUntil, Date.now() + fetched.retryAfterMs);
         }
       } catch (error) {
         result = { message: `Token Harbor usage error: ${error.message}` };
+        isError = true;
       }
-      cache.set(job.apiKey, { at: Date.now(), result });
+      cache.set(job.apiKey, { at: Date.now(), result, isError });
       inflight.delete(job.apiKey);
       job.resolve(result);
     }
@@ -226,7 +250,7 @@ async function drain() {
   }
 }
 
-function schedule(apiKey, proxyOptions) {
+function schedule(apiKey, proxyOptions, options = {}) {
   const existing = inflight.get(apiKey);
   if (existing) return existing;
   let resolve;
@@ -234,7 +258,7 @@ function schedule(apiKey, proxyOptions) {
     resolve = res;
   });
   inflight.set(apiKey, promise);
-  queue.push({ apiKey, proxyOptions, resolve });
+  enqueue({ apiKey, proxyOptions, priority: options.priority === true, resolve });
   void drain();
   return promise;
 }
@@ -261,7 +285,7 @@ function slotReady() {
 /**
  * @param {string|null|undefined} apiKey
  * @param {object|null} proxyOptions
- * @param {{ force?: boolean }} options
+ * @param {{ force?: boolean, isActive?: boolean }} options
  */
 export async function getTokenHarborUsage(apiKey = null, proxyOptions = null, options = {}) {
   if (!apiKey || typeof apiKey !== "string" || !apiKey.trim()) {
@@ -269,9 +293,11 @@ export async function getTokenHarborUsage(apiKey = null, proxyOptions = null, op
   }
   const key = apiKey.trim();
   const force = options.force === true;
+  const isActive = options.isActive !== false;
+  const priority = isActive || force;
   const entry = cache.get(key);
   const age = entry ? Date.now() - entry.at : Infinity;
-  const ttl = entry?.result?.message ? ERROR_TTL_MS : TTL_MS;
+  const ttl = isActive ? (entry?.isError ? ERROR_TTL_MS : TTL_MS) : DISABLED_TTL_MS;
 
   if (!force && entry && age < ttl) return entry.result;
 
@@ -280,12 +306,12 @@ export async function getTokenHarborUsage(apiKey = null, proxyOptions = null, op
   if (entry && !canGoNow) {
     // Stale (or a forced refresh that has to wait its turn): serve what we
     // have and let the queue refresh it.
-    void schedule(key, proxyOptions);
+    void schedule(key, proxyOptions, { priority });
     return entry.result;
   }
   if (!entry && !canGoNow) {
-    void schedule(key, proxyOptions);
+    void schedule(key, proxyOptions, { priority });
     return { plan: "Token Harbor", message: QUEUED_MESSAGE };
   }
-  return await schedule(key, proxyOptions);
+  return await schedule(key, proxyOptions, { priority });
 }

@@ -17,6 +17,7 @@ import {
 import {
   parseQuotaData,
   getRemainingPercentage,
+  prioritizeActiveConnections,
 } from "../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/utils.js";
 
 const USAGE_URL = "https://tokenharbor.ai/api/cli/free-tier";
@@ -376,6 +377,119 @@ describe("tokenharbor allowance cache and pacing", () => {
 
     const result = await getTokenHarborUsage("th_after_limit");
     expect(result.quotas["Free allowance (7d)"]).toBeDefined();
+  });
+
+  it("keeps a disabled account's allowance cached for one day", async () => {
+    proxyAwareFetch.mockResolvedValue(jsonResponse(ALLOWANCE));
+
+    const first = await getTokenHarborUsage("th_disabled", null, { isActive: false });
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(TTL_MS + 1000);
+    const second = await getTokenHarborUsage("th_disabled", null, { isActive: false });
+    expect(second).toEqual(first);
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(24 * 60 * 60_000);
+    await getTokenHarborUsage("th_disabled", null, { isActive: false });
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("caches a disabled account's error for one day unless forced", async () => {
+    proxyAwareFetch.mockResolvedValue(jsonResponse({ error: "unauthorized" }, 401));
+
+    const first = await getTokenHarborUsage("th_disabled_error", null, { isActive: false });
+    expect(first.message).toMatch(/authentication failed/i);
+
+    vi.advanceTimersByTime(TTL_MS + 1000);
+    await getTokenHarborUsage("th_disabled_error", null, { isActive: false });
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(1);
+
+    await getTokenHarborUsage("th_disabled_error", null, { isActive: false, force: true });
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("refreshes a disabled account's cache on manual force", async () => {
+    proxyAwareFetch
+      .mockResolvedValueOnce(jsonResponse(ALLOWANCE))
+      .mockResolvedValueOnce(jsonResponse({ ...ALLOWANCE, used_pct: 80 }));
+
+    const first = await getTokenHarborUsage("th_disabled_manual", null, { isActive: false });
+    expect(first.quotas["Free allowance (7d)"].used).toBe(37);
+
+    vi.advanceTimersByTime(TTL_MS + 1000);
+    const cached = await getTokenHarborUsage("th_disabled_manual", null, { isActive: false });
+    expect(cached.quotas["Free allowance (7d)"].used).toBe(37);
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(1);
+
+    const forced = await getTokenHarborUsage("th_disabled_manual", null, {
+      isActive: false,
+      force: true,
+    });
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(2);
+    expect(forced.quotas["Free allowance (7d)"].used).toBe(80);
+  });
+
+  it("passes the connection's isActive flag through getUsageForProvider", async () => {
+    proxyAwareFetch.mockResolvedValue(jsonResponse(ALLOWANCE));
+
+    await getUsageForProvider({
+      provider: "tokenharbor",
+      apiKey: "th_disabled_conn",
+      isActive: false,
+    });
+    vi.advanceTimersByTime(TTL_MS + 1000);
+    await getUsageForProvider({
+      provider: "tokenharbor",
+      apiKey: "th_disabled_conn",
+      isActive: false,
+    });
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("queues active accounts ahead of disabled accounts", async () => {
+    const calls = [];
+    proxyAwareFetch.mockImplementation(async (url, init) => {
+      calls.push(init.headers.Authorization);
+      return jsonResponse(ALLOWANCE);
+    });
+
+    await Promise.all(
+      Array.from({ length: 6 }, (_, i) => getTokenHarborUsage(`th_budget_${i}`)),
+    );
+    expect(calls).toHaveLength(6);
+
+    const disabled = await getTokenHarborUsage("th_priority_disabled", null, {
+      isActive: false,
+    });
+    expect(disabled.message).toMatch(/queued/i);
+    const active = await getTokenHarborUsage("th_priority_active", null, {
+      isActive: true,
+    });
+    expect(active.message).toMatch(/queued/i);
+
+    await vi.advanceTimersByTimeAsync(60_100);
+    expect(calls.slice(6)).toEqual([
+      "Bearer th_priority_active",
+      "Bearer th_priority_disabled",
+    ]);
+  });
+});
+
+describe("prioritizeActiveConnections", () => {
+  it("orders active connections before disabled ones without changing within-group order", () => {
+    const input = [
+      { id: "off-1", isActive: false },
+      { id: "on-1", isActive: true },
+      { id: "off-2", isActive: false },
+      { id: "on-2", isActive: true },
+    ];
+    expect(prioritizeActiveConnections(input).map((c) => c.id)).toEqual([
+      "on-1",
+      "on-2",
+      "off-1",
+      "off-2",
+    ]);
   });
 });
 

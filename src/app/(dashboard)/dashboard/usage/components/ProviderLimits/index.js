@@ -28,6 +28,7 @@ import {
   shouldResetPage,
   getPaginationPageValue,
   getProviderOptions,
+  prioritizeActiveConnections,
   reconcileConnectionsPage,
   getQuotaCache,
   setQuotaCache,
@@ -588,10 +589,11 @@ export default function ProviderLimits() {
         filterQuotaStateByConnections(prev, visibleConnections),
       );
 
+      const targets = prioritizeActiveConnections(
+        visibleConnections.filter(shouldFetch),
+      );
       await Promise.all(
-        visibleConnections
-          .filter(shouldFetch)
-          .map((conn) => fetchQuota(conn.id, conn.provider)),
+        targets.map((conn) => fetchQuota(conn.id, conn.provider, { force })),
       );
 
       setLastUpdated(new Date());
@@ -618,7 +620,9 @@ export default function ProviderLimits() {
       );
 
       await Promise.all(
-        visibleConnections.map((conn) => fetchQuota(conn.id, conn.provider)),
+        prioritizeActiveConnections(visibleConnections).map((conn) =>
+          fetchQuota(conn.id, conn.provider),
+        ),
       );
       setLastUpdated(new Date());
     };

@@ -16,6 +16,8 @@ import { translate } from "@/i18n/runtime";
 import { mergeCatalogModels, supportsLiveCatalog } from "@/shared/utils/selectableModels";
 import { fetchSuggestedModels } from "@/shared/utils/providerModelsFetcher";
 import { applyQoderModelNames, getProviderCustomModelRows } from "@/shared/utils/providerCustomModels";
+import { applyDisabledModelChange } from "@/shared/utils/modelManagement";
+import { getProviderConnectionActionPatch } from "@/shared/utils/providerConnectionActions";
 import ModelRow from "./ModelRow";
 import PassthroughModelsSection from "./PassthroughModelsSection";
 import CompatibleModelsSection from "./CompatibleModelsSection";
@@ -111,6 +113,10 @@ export default function ProviderDetailPage() {
   const [importingZedModels, setImportingZedModels] = useState(false);
   const [kiloFreeModels, setKiloFreeModels] = useState([]);
   const [disabledModelIds, setDisabledModelIds] = useState([]);
+  const [updatingModelIds, setUpdatingModelIds] = useState(() => new Set());
+  const [updatingAllModels, setUpdatingAllModels] = useState(false);
+  const [bulkConnectionAction, setBulkConnectionAction] = useState(null);
+  const [disabledModelsExpanded, setDisabledModelsExpanded] = useState(false);
   const [confirmState, setConfirmState] = useState(null);
   const [showAgRiskModal, setShowAgRiskModal] = useState(false);
   const [oneByOneRunning, setOneByOneRunning] = useState(false);
@@ -264,27 +270,40 @@ export default function ProviderDetailPage() {
     }
   }, [providerStorageAlias]);
 
-  const handleDisableModel = async (modelId) => {
+  const setModelActionPending = (modelId, pending) => {
+    setUpdatingModelIds((prev) => {
+      const next = new Set(prev);
+      if (pending) next.add(modelId);
+      else next.delete(modelId);
+      return next;
+    });
+  };
+
+  const updateModelDisabledState = async (modelId, disabled) => {
+    if (updatingModelIds.has(modelId)) return;
+    const previous = disabledModelIds;
+    setModelActionPending(modelId, true);
+    setDisabledModelIds((current) => applyDisabledModelChange(current, [modelId], disabled));
     try {
-      const res = await fetch("/api/models/disabled", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ providerAlias: providerStorageAlias, ids: [modelId] }),
-      });
-      if (res.ok) await fetchDisabledModels();
+      const response = disabled
+        ? await fetch("/api/models/disabled", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ providerAlias: providerStorageAlias, ids: [modelId] }),
+          })
+        : await fetch(`/api/models/disabled?providerAlias=${encodeURIComponent(providerStorageAlias)}&id=${encodeURIComponent(modelId)}`, { method: "DELETE" });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
     } catch (error) {
-      console.log("Error disabling model:", error);
+      console.log(`Error ${disabled ? "disabling" : "enabling"} model:`, error);
+      setDisabledModelIds(previous);
+      toastError(`Could not ${disabled ? "disable" : "restore"} ${modelId}`);
+    } finally {
+      setModelActionPending(modelId, false);
     }
   };
 
-  const handleEnableModel = async (modelId) => {
-    try {
-      const res = await fetch(`/api/models/disabled?providerAlias=${encodeURIComponent(providerStorageAlias)}&id=${encodeURIComponent(modelId)}`, { method: "DELETE" });
-      if (res.ok) await fetchDisabledModels();
-    } catch (error) {
-      console.log("Error enabling model:", error);
-    }
-  };
+  const handleDisableModel = (modelId) => updateModelDisabledState(modelId, true);
+  const handleEnableModel = (modelId) => updateModelDisabledState(modelId, false);
 
   const handleDisableAll = async (ids) => {
     if (!ids.length) return;
@@ -293,26 +312,40 @@ export default function ProviderDetailPage() {
       message: `Disable all ${ids.length} model(s)?`,
       onConfirm: async () => {
         setConfirmState(null);
+        setUpdatingAllModels(true);
+        const previous = disabledModelIds;
+        setDisabledModelIds((current) => applyDisabledModelChange(current, ids, true));
         try {
           const res = await fetch("/api/models/disabled", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ providerAlias: providerStorageAlias, ids }),
           });
-          if (res.ok) await fetchDisabledModels();
+          if (!res.ok) throw new Error(`Request failed (${res.status})`);
         } catch (error) {
           console.log("Error disabling all models:", error);
+          setDisabledModelIds(previous);
+          toastError("Could not disable all models");
+        } finally {
+          setUpdatingAllModels(false);
         }
       }
     });
   };
 
   const handleEnableAll = async () => {
+    setUpdatingAllModels(true);
+    const previous = disabledModelIds;
+    setDisabledModelIds([]);
     try {
       const res = await fetch(`/api/models/disabled?providerAlias=${encodeURIComponent(providerStorageAlias)}`, { method: "DELETE" });
-      if (res.ok) await fetchDisabledModels();
+      if (!res.ok) throw new Error(`Request failed (${res.status})`);
     } catch (error) {
       console.log("Error enabling all models:", error);
+      setDisabledModelIds(previous);
+      toastError("Could not restore all models");
+    } finally {
+      setUpdatingAllModels(false);
     }
   };
 
@@ -969,6 +1002,37 @@ export default function ProviderDetailPage() {
     });
   };
 
+  const handleBulkConnectionAction = async (action) => {
+    const ids = [...selectedConnectionIds];
+    const patch = getProviderConnectionActionPatch(action);
+    if (!ids.length || !patch || bulkConnectionAction) return;
+    const previous = connections;
+    setBulkConnectionAction(action);
+    setConnections((prev) => prev.map((c) => (ids.includes(c.id) ? { ...c, ...patch } : c)));
+    const results = await Promise.all(ids.map(async (id) => {
+      try {
+        const res = await fetch(`/api/providers/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        return res.ok ? { id, ok: true } : { id, ok: false };
+      } catch {
+        return { id, ok: false };
+      }
+    }));
+    const failed = new Set(results.filter((r) => !r.ok).map((r) => r.id));
+    if (failed.size) {
+      setConnections((prev) => prev.map((c) => (
+        failed.has(c.id) ? (previous.find((old) => old.id === c.id) || c) : c
+      )));
+      toastError(`${action === "enable" ? "Enabled" : "Cleared"} ${ids.length - failed.size} connection(s), ${failed.size} failed.`);
+    } else {
+      toastSuccess(`${action === "enable" ? "Enabled" : "Cleared"} ${ids.length} connection(s).`);
+    }
+    setBulkConnectionAction(null);
+  };
+
   const handleOAuthSuccess = () => {
     fetchConnections();
     setShowOAuthModal(false);
@@ -1473,15 +1537,6 @@ export default function ProviderDetailPage() {
         />
       );
     }
-    // Combine hardcoded models with Kilo free models (deduplicated)
-    // Exclude non-llm models (embedding, tts, etc.) — they have dedicated pages under media-providers
-    const allModels = [
-      ...models,
-      ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
-    ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; });
-    const disabledSet = new Set(disabledModelIds);
-    const displayModels = allModels.filter((m) => !disabledSet.has(m.id));
-    const disabledDisplayModels = allModels.filter((m) => disabledSet.has(m.id));
     const customModelRows = getProviderCustomModelRows({
       customModels,
       modelAliases,
@@ -1489,11 +1544,27 @@ export default function ProviderDetailPage() {
       builtInModels: models,
       type: "llm",
     });
+    const seenModelIds = new Set();
+    const allModels = [
+      ...models,
+      ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
+      ...customModelRows.map((row) => ({ id: row.id, name: row.name })),
+    ].filter((m) => {
+      const k = getModelKind(m);
+      if ((k && k !== "llm") || seenModelIds.has(m.id)) return false;
+      seenModelIds.add(m.id);
+      return true;
+    });
+    const disabledSet = new Set(disabledModelIds);
+    const activeCustomModelRows = customModelRows.filter((row) => !disabledSet.has(row.id));
+    const activeCustomIds = new Set(activeCustomModelRows.map((row) => row.id));
+    const displayModels = allModels.filter((m) => !disabledSet.has(m.id) && !activeCustomIds.has(m.id));
+    const disabledDisplayModels = allModels.filter((m) => disabledSet.has(m.id));
 
     return (
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-2 md:grid-cols-2">
         {/* Custom models first */}
-        {customModelRows.map((model) => (
+        {activeCustomModelRows.map((model) => (
           <ModelRow
             key={`${model.source}-${model.fullModel}`}
             model={{ id: model.id, name: model.name }}
@@ -1605,23 +1676,40 @@ export default function ProviderDetailPage() {
           );
         })()}
 
-        {/* Disabled models — restorable */}
+        {/* Disabled models — restorable, collapsed by default so the list never stretches model rows */}
         {disabledDisplayModels.length > 0 && (
-          <div className="w-full mt-2">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-text-subtle">Disabled models ({disabledDisplayModels.length})</p>
-            <div className="flex flex-wrap gap-1.5">
-              {disabledDisplayModels.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => handleEnableModel(m.id)}
-                  className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-2/50 px-1.5 py-1 font-mono text-[11px] text-text-muted transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
-                  title="Restore model"
-                >
-                  <Icon name="plus" size={11} />
-                  {m.id}
-                </button>
-              ))}
-            </div>
+          <div className="col-span-full mt-3 w-full overflow-hidden rounded-xl border border-border bg-surface-2/30">
+            <button
+              type="button"
+              onClick={() => setDisabledModelsExpanded((prev) => !prev)}
+              aria-expanded={disabledModelsExpanded}
+              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wide text-text-muted transition-colors hover:bg-surface-2/60"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name="chevron-down" size={13} className={disabledModelsExpanded ? "" : "-rotate-90"} />
+                Disabled models ({disabledDisplayModels.length})
+              </span>
+              <span className="normal-case tracking-normal text-text-subtle">
+                {disabledModelsExpanded ? "Hide" : "Show"}
+              </span>
+            </button>
+            {disabledModelsExpanded && (
+              <div className="flex flex-wrap gap-1.5 border-t border-border px-3 py-2">
+                {disabledDisplayModels.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={updatingModelIds.has(m.id) || updatingAllModels}
+                    onClick={() => handleEnableModel(m.id)}
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-2/50 px-1.5 py-1 font-mono text-[11px] text-text-muted transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary disabled:opacity-50"
+                    title="Restore model"
+                  >
+                    <Icon name="plus" size={11} />
+                    {m.id}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1673,23 +1761,27 @@ export default function ProviderDetailPage() {
         type: "llm",
       })
     : [];
-  // Active = what the provider can serve right now: llm models that are not
-  // disabled, kilo-free and custom rows included (the rows listed above the
-  // section's "Disabled models" group).
-  const offeredLlmModels = [
-    ...models,
-    ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
-  ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; });
-  const activeModelCount = isCompatible
-    ? compatibleModelRows.length
-    : offeredLlmModels.filter((m) => !disabledModelIds.includes(m.id)).length +
-      getProviderCustomModelRows({
+  // Active = every llm row this section renders with disabled rows removed.
+  // Custom rows are included and deduplicated against catalog/free rows so the
+  // header count matches the rendered model cards and the disabled list below.
+  const disabledSet = new Set(disabledModelIds);
+  const providerCustomModelRows = isCompatible
+    ? []
+    : getProviderCustomModelRows({
         customModels,
         modelAliases,
         providerAlias: providerStorageAlias,
         builtInModels: models,
         type: "llm",
-      }).length;
+      });
+  const offeredLlmModels = [
+    ...models,
+    ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
+    ...providerCustomModelRows.map((row) => ({ id: row.id, name: row.name })),
+  ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; });
+  const activeModelCount = isCompatible
+    ? compatibleModelRows.length
+    : new Set(offeredLlmModels.filter((m) => !disabledSet.has(m.id)).map((m) => m.id)).size;
   const activeConnectionCount = connections.filter((conn) => conn.isActive !== false).length;
   const disabledConnectionCount = connections.length - activeConnectionCount;
 
@@ -2058,6 +2150,26 @@ export default function ProviderDetailPage() {
                       </span>
                       <button
                         type="button"
+                        onClick={() => handleBulkConnectionAction("enable")}
+                        disabled={!!bulkConnectionAction}
+                        title="Enable selected accounts and clear router auto-disable/demotion flags"
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-success transition-colors hover:bg-success/10 disabled:opacity-50"
+                      >
+                        <Icon name="check-circle" size={11} />
+                        Enable
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleBulkConnectionAction("clear")}
+                        disabled={!!bulkConnectionAction}
+                        title="Clear router auto-disable/demotion/error flags without changing enabled/paused state"
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                      >
+                        <Icon name="play" size={11} />
+                        Clear
+                      </button>
+                      <button
+                        type="button"
                         onClick={handleBulkDelete}
                         className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-danger transition-colors hover:bg-danger/10"
                       >
@@ -2170,9 +2282,12 @@ export default function ProviderDetailPage() {
           </div>
           {!isCompatible && (() => {
             const allIds = [
-              ...models,
-              ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
-            ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; }).map((m) => m.id);
+              ...new Set([
+                ...models,
+                ...kiloFreeModels.filter((fm) => !models.some((m) => m.id === fm.id)),
+                ...providerCustomModelRows.map((row) => ({ id: row.id })),
+              ].filter((m) => { const k = getModelKind(m); return !k || k === "llm"; }).map((m) => m.id)),
+            ];
             const activeIds = allIds.filter((id) => !disabledModelIds.includes(id));
             return (
               <div className="flex flex-wrap items-center gap-2">
@@ -2191,18 +2306,20 @@ export default function ProviderDetailPage() {
                 {disabledModelIds.length > 0 && (
                   <button
                     type="button"
+                    disabled={updatingAllModels}
                     onClick={handleEnableAll}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2 disabled:opacity-50"
                   >
                     <Icon name="check-circle" size={14} />
-                    Enable All
+                    {updatingAllModels ? "Restoring..." : "Enable All"}
                   </button>
                 )}
                 {activeIds.length > 0 && (
                   <button
                     type="button"
+                    disabled={updatingAllModels}
                     onClick={() => handleDisableAll(activeIds)}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-surface-2/60 px-2.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2 disabled:opacity-50"
                   >
                     <Icon name="ban" size={14} />
                     Disable All

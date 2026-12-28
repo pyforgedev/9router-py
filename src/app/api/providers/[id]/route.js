@@ -6,6 +6,7 @@ import {
   deleteProviderConnection,
 } from "@/models";
 import { toProviderConnectionResponse, usesAwsCredentialForm } from "@/lib/providerConnectionResponse";
+import { getProviderConnectionActionPatch } from "@/shared/utils/providerConnectionActions";
 
 function normalizeProxyConfig(body = {}) {
   const hasAnyProxyField =
@@ -112,22 +113,8 @@ export async function PUT(request, { params }) {
 
     const updateData = {};
 
-    // "Enable" is the owner overriding the router's own decision: it clears the
-    // auto-disable and the demotion together, because an account that was disabled for
-    // a second 429 and then manually re-enabled must not also stay at the back.
-    if (body.action === "enable") {
-      Object.assign(updateData, {
-        autoDisabled: null,
-        demotedAt: null,
-        rateLimitHits: 0,
-        lastRateLimitAt: null,
-        testStatus: "active",
-        lastError: null,
-        errorCode: null,
-        lastErrorAt: null,
-        backoffLevel: 0,
-      });
-    }
+    const actionPatch = getProviderConnectionActionPatch(body.action);
+    if (actionPatch) Object.assign(updateData, actionPatch);
 
     if (name !== undefined) updateData.name = name;
     if (priority !== undefined) updateData.priority = priority;

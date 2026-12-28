@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDisabledModels, disableModels, enableModels } from "@/lib/disabledModelsDb";
+import { getDisabledByProvider, disableModels, enableModels } from "@/lib/disabledModelsDb";
 
 export const dynamic = "force-dynamic";
 
@@ -8,9 +8,11 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
     const providerAlias = searchParams.get("providerAlias");
-    const all = await getDisabledModels();
-    if (providerAlias) return NextResponse.json({ ids: all[providerAlias] || [] });
-    return NextResponse.json({ disabled: all });
+    if (providerAlias) {
+      const ids = await getDisabledByProvider(providerAlias);
+      return NextResponse.json({ ids });
+    }
+    return NextResponse.json({ disabled: await getDisabledModels() });
   } catch (error) {
     console.log("Error fetching disabled models:", error);
     return NextResponse.json({ error: "Failed to fetch disabled models" }, { status: 500 });

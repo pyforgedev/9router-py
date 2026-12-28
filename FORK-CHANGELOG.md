@@ -3,6 +3,21 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.6.5-py.3 (2026-12-28)
+
+- **Quota tracker:** show `disabled`, `demoted`, and auto-disabled reason badges on connection cards. Add a per-card **Clear** action that resets router auto-disable/demotion/error flags without changing the owner's enabled/paused switch.
+- **Quota tracker mobile:** keep action buttons compact in a single row down to 320px, use short account filter labels (`All` / `Active` / `Disabled`) below 640px, and stack card headers on mobile.
+- **Zed:** set `gpt-5.6-luna` and `gpt-6-luna` to 272k input / 128k output in the registry seed, capability table (`zed`/`zd`), and live catalog mapper.
+- **Provider detail:** add bulk Enable/Clear connection actions, make model disable/restore actions optimistic, include custom models in the active count, collapse the disabled-model list by default, and keep it on a full-width grid row so it cannot stretch adjacent cards.
+
+Verification before release: unit suite **497 files passed, 4 skipped; 4905 tests passed, 23 skipped, 1 todo**; `npm run build && npm run postbuild` passed. Built preview verified at 320/360/390px (single-row 32px toolbar, zero overflow) and Zed live models returned 272000/128000 for both Luna IDs.
+
+## v0.6.5-py.2 (2026-12-25)
+
+- **Token Harbor quota:** prioritize active accounts and manual refreshes over disabled background checks in the refresh queue; cache disabled-account allowance results for one day while manual `force=1` refresh bypasses the cache. Quota page auto-refresh orders active connections first and Refresh all forwards the force flag.
+
+Verification before release: unit suite **495 files passed, 4 skipped; 4891 tests passed, 23 skipped, 1 todo**; `npm run build && npm run postbuild` passed.
+
 ## v0.6.5-py.1 (2026-12-22)
 
 Synced to upstream `e6214d74` (v0.6.5) with a merge commit, preserving fork ancestry for future syncs. The merge measured 14 conflicted files / 36 hunks across 30 overlapping files.

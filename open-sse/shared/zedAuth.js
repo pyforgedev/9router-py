@@ -346,17 +346,25 @@ function normalizeZedModelId(id) {
   return String(id);
 }
 
+function zedModelLimits(id) {
+  if (id === "gpt-5.6-luna" || id === "gpt-6-luna") {
+    return { contextLength: 272000, maxOutputTokens: 128000 };
+  }
+  return null;
+}
+
 export function mapZedModel(model) {
   const id = normalizeZedModelId(model?.id);
   if (!id) return null;
+  const limits = zedModelLimits(id);
   return {
     id,
     name: model.display_name || model.displayName || id,
     provider: model.provider,
     isLatest: !!model.is_latest,
-    contextLength: model.max_token_count ?? model.maxTokenCount,
+    contextLength: limits?.contextLength ?? model.max_token_count ?? model.maxTokenCount,
     contextLengthInMaxMode: model.max_token_count_in_max_mode ?? model.maxTokenCountInMaxMode,
-    maxOutputTokens: model.max_output_tokens ?? model.maxOutputTokens,
+    maxOutputTokens: limits?.maxOutputTokens ?? model.max_output_tokens ?? model.maxOutputTokens,
     supportsTools: !!model.supports_tools,
     supportsImages: !!model.supports_images,
     supportsThinking: !!model.supports_thinking,

@@ -307,6 +307,10 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-6.1-sol": GPT_6_API_CAPS,
     "gpt-6-luna": GPT_6_OPTIONAL_CAPS,
   },
+  zed: {
+    "gpt-5.6-luna": { contextWindow: 272000, maxOutput: 128000 },
+    "gpt-6-luna": { contextWindow: 272000, maxOutput: 128000 },
+  },
   "muse": {
     "muse-ember-1.1": MUSE_EMBER_CAPS,
     "muse-ember-1.0": MUSE_EMBER_CAPS,
@@ -698,6 +702,7 @@ PROVIDER_CAPABILITIES["alicode-intl"] = PROVIDER_CAPABILITIES.alicode;
 PROVIDER_CAPABILITIES.gh = PROVIDER_CAPABILITIES.github;
 PROVIDER_CAPABILITIES.ocz = PROVIDER_CAPABILITIES["opencode-zen"];
 PROVIDER_CAPABILITIES.mm = PROVIDER_CAPABILITIES["minimax-code"];
+PROVIDER_CAPABILITIES.zd = PROVIDER_CAPABILITIES.zed;
 PROVIDER_CAPABILITIES.mmg = PROVIDER_CAPABILITIES["minimax-code"];
 PROVIDER_CAPABILITIES.kgw = PROVIDER_CAPABILITIES["kilo-gateway"];
 PROVIDER_CAPABILITIES.bzl = PROVIDER_CAPABILITIES.bazaarlink;

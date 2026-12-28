@@ -11,9 +11,9 @@ export const CONNECTIONS_PAGE_SIZE = 20;
 export const ACCOUNT_PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 export const ACCOUNT_PAGE_SIZE_MAX = 500;
 export const ACCOUNT_FILTER_OPTIONS = [
-  { value: "all", label: "All accounts" },
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Turned off" },
+  { value: "all", label: "All accounts", shortLabel: "All" },
+  { value: "active", label: "Active", shortLabel: "Active" },
+  { value: "inactive", label: "Turned off", shortLabel: "Disabled" },
 ];
 export const QUOTA_SORT_OPTIONS = [
   { value: "default", label: "Default quota order" },
@@ -60,6 +60,20 @@ export function getQuotaAvailability(quotas = []) {
   return measured.some(({ used, total }) => calculatePercentage(used, total) <= DEPLETED_QUOTA_THRESHOLD)
     ? "depleted"
     : "available";
+}
+
+export function getConnectionRouterFlags(conn) {
+  const autoDisabled = conn?.autoDisabled || null;
+  const untilMs = autoDisabled?.until ? new Date(autoDisabled.until).getTime() : NaN;
+  const autoDisabledActive = Boolean(autoDisabled) && (!autoDisabled.until || !Number.isFinite(untilMs) || untilMs > Date.now());
+  const isDemoted = Boolean(conn?.demotedAt) && !autoDisabledActive;
+  return {
+    isDisabled: conn?.isActive === false,
+    isDemoted,
+    autoDisabledActive,
+    autoDisabledReason: autoDisabledActive ? (autoDisabled.reason || "auto-disabled") : null,
+    hasFlags: Boolean(autoDisabled || conn?.demotedAt || Number(conn?.rateLimitHits) > 0),
+  };
 }
 
 export function prioritizeActiveConnections(connections) {

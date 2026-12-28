@@ -28,6 +28,7 @@ import {
   shouldResetPage,
   getPaginationPageValue,
   getProviderOptions,
+  getConnectionRouterFlags,
   prioritizeActiveConnections,
   reconcileConnectionsPage,
   getQuotaCache,
@@ -50,6 +51,7 @@ import UsageCredentialModal from "./UsageCredentialModal";
 import { getScheduleSlotLabels } from "@/shared/services/quotaPingSchedule";
 import { USAGE_SUPPORTED_PROVIDERS, AI_PROVIDERS } from "@/shared/constants/providers";
 import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { getProviderConnectionActionPatch } from "@/shared/utils/providerConnectionActions";
 
 // Maps the stored providerSpecificData.authMethod to a human label for Kiro.
 // Values come from the Kiro connect flows: builder-id/idc (device code),
@@ -172,7 +174,7 @@ function RefreshCountdown() {
   }, []);
 
   return (
-    <span className="text-[10px] text-text-muted tabular-nums">
+    <span className="text-[10px] text-text-muted tabular-nums max-[359px]:hidden">
       ({countdown}s)
     </span>
   );
@@ -203,10 +205,20 @@ export default function ProviderLimits() {
   const [scheduleConnection, setScheduleConnection] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
   const [hasHydratedAutoRefresh, setHasHydratedAutoRefresh] = useState(false);
+  const [isNarrow, setIsNarrow] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const [refreshingAll, setRefreshingAll] = useState(false);
   const [connectionsLoading, setConnectionsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState(null);
   const [togglingId, setTogglingId] = useState(null);
+  const [clearingId, setClearingId] = useState(null);
   const [resettingLimitId, setResettingLimitId] = useState(null);
   const [resetConfirmState, setResetConfirmState] = useState(null);
   const [resetCreditsState, setResetCreditsState] = useState(null);
@@ -524,6 +536,30 @@ export default function ProviderLimits() {
       }
     },
     [fetchConnections, page],
+  );
+
+  const handleClearConnectionFlags = useCallback(
+    async (id) => {
+      const patch = getProviderConnectionActionPatch("clear");
+      if (!patch) return;
+      setClearingId(id);
+      const previous = connections.find((conn) => conn.id === id) || null;
+      setConnections((prev) => prev.map((conn) => (conn.id === id ? { ...conn, ...patch } : conn)));
+      try {
+        const res = await fetch(`/api/providers/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "clear" }),
+        });
+        if (!res.ok) throw new Error(`Request failed (${res.status})`);
+      } catch (error) {
+        console.error("Error clearing connection flags:", error);
+        if (previous) setConnections((prev) => prev.map((conn) => (conn.id === id ? previous : conn)));
+      } finally {
+        setClearingId(null);
+      }
+    },
+    [connections],
   );
 
   const handleUpdateConnection = useCallback(
@@ -895,13 +931,13 @@ export default function ProviderLimits() {
   return (
     <div className="space-y-6">
       {/* Header Controls */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-end">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setProviderMenuOpen((prev) => !prev)}
-              className="flex h-8 items-center justify-between gap-1 rounded-lg border border-black/10 bg-black/[0.02] px-2 text-xs text-text-primary transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-end">
+        <div className="flex flex-wrap items-center gap-0.5 sm:flex-nowrap sm:justify-end sm:gap-1.5">
+          <div className="relative min-w-0">
+              <button
+                type="button"
+                onClick={() => setProviderMenuOpen((prev) => !prev)}
+                className="flex h-8 items-center justify-between gap-1 rounded-lg border border-black/10 bg-black/[0.02] px-1.5 text-xs text-text-primary transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
               aria-haspopup="menu"
               aria-expanded={providerMenuOpen}
               title="Filter quota providers"
@@ -995,12 +1031,12 @@ export default function ProviderLimits() {
               }
               setAccountFilter(nextValue);
             }}
-            className="h-8 rounded-lg border border-black/10 bg-black/[0.02] px-2 text-xs text-text-primary outline-none transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10"
+            className="h-8 w-[78px] shrink-0 rounded-lg border border-black/10 bg-black/[0.02] px-1.5 text-xs text-text-primary outline-none transition-colors hover:bg-black/5 dark:border-white/10 dark:bg-white/[0.03] dark:hover:bg-white/10 sm:w-auto"
             aria-label="Filter accounts by status"
           >
             {ACCOUNT_FILTER_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {isNarrow ? option.shortLabel : option.label}
               </option>
             ))}
           </select>
@@ -1025,7 +1061,7 @@ export default function ProviderLimits() {
             onClick={() => setExpiringFirst((prev) => !prev)}
             disabled={!expiringFirst && !hasQuotaReset}
             aria-pressed={expiringFirst}
-            className={`flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs transition-colors ${expiringFirst ? "border-amber-500/40 bg-amber-500/10 text-amber-500" : "border-black/10 text-text-primary hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"}`}
+            className={`flex h-8 shrink-0 items-center gap-1 rounded-lg border px-1.5 text-xs transition-colors ${expiringFirst ? "border-amber-500/40 bg-amber-500/10 text-amber-500" : "border-black/10 text-text-primary hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"}`}
             title="Sort accounts by earliest quota reset time"
           >
             <MaterialIcon name="hourglass_top" size={14} className="text-[14px]" />
@@ -1037,7 +1073,7 @@ export default function ProviderLimits() {
             type="button"
             onClick={() => bulkSetActive(depletedIds, false)}
             disabled={bulkToggling || !depletedIds.length}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-red-500/30 px-2 text-xs text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-red-500/30 px-1.5 text-xs text-red-500 transition-colors hover:bg-red-500/10 disabled:opacity-50"
             title="Disable connections with depleted quota on the current page"
           >
             <MaterialIcon name="block" size={14} className="text-[14px]" />
@@ -1049,7 +1085,7 @@ export default function ProviderLimits() {
             type="button"
             onClick={() => bulkSetActive(availableIds, true)}
             disabled={bulkToggling || !availableIds.length}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-emerald-500/30 px-2 text-xs text-emerald-500 transition-colors hover:bg-emerald-500/10 disabled:opacity-50"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-emerald-500/30 px-1.5 text-xs text-emerald-500 transition-colors hover:bg-emerald-500/10 disabled:opacity-50"
             title="Enable connections that still have quota on the current page"
           >
             <MaterialIcon name="check_circle" size={14} className="text-[14px]" />
@@ -1059,7 +1095,7 @@ export default function ProviderLimits() {
           {/* Auto-refresh toggle */}
           <button
             onClick={() => setAutoRefresh((prev) => !prev)}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-black/10 px-2 text-xs transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-black/10 px-1.5 text-xs transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5"
             title={autoRefresh ? "Disable auto-refresh" : "Enable auto-refresh"}
           >
             <MaterialIcon name={autoRefresh ? "toggle_on" : "toggle_off"} size={14} className={`text-[14px] ${ autoRefresh ? "text-primary" : "text-text-muted" }`} />
@@ -1075,7 +1111,7 @@ export default function ProviderLimits() {
             type="button"
             onClick={() => refreshAll(true)}
             disabled={refreshingAll}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-black/10 px-2 text-xs text-text-primary transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5 disabled:opacity-50"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-black/10 px-1.5 text-xs text-text-primary transition-colors hover:bg-black/5 dark:border-white/10 dark:hover:bg-white/5 disabled:opacity-50"
             title="Refresh all"
           >
             <MaterialIcon name="refresh" size={14} className={`text-[14px] ${refreshingAll ? "animate-spin" : ""}`} />
@@ -1099,12 +1135,13 @@ export default function ProviderLimits() {
 
           // Use table layout for all providers
           const isInactive = conn.isActive === false;
+          const routerFlags = getConnectionRouterFlags(conn);
           const isCodex = conn.provider === "codex";
           const claudeReset = conn.provider === "claude" ? quota?.raw?.resetCredits : null;
           const resetLabel = isCodex ? "Codex reset credit" : "Claude limit reset";
           const resetCreditCount = getCodexResetCreditCount(quota);
           const isResettingLimit = resettingLimitId === conn.id;
-          const rowBusy = deletingId === conn.id || togglingId === conn.id || isResettingLimit;
+          const rowBusy = deletingId === conn.id || togglingId === conn.id || clearingId === conn.id || isResettingLimit;
           const rawQuotas = quota?.quotas || [];
           const visibleQuotas = filterQuotasByVisibility(conn.provider, rawQuotas, quotaVisibility);
           const hiddenQuotaRows = getHiddenQuotaRows(conn.provider, rawQuotas, quotaVisibility);
@@ -1117,8 +1154,8 @@ export default function ProviderLimits() {
               className={`min-w-0 ${isInactive ? "opacity-60" : ""}`}
             >
               <div className="px-3 py-2 border-b border-black/10 dark:border-white/10">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex min-w-0 items-center gap-2">
                     <div className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center overflow-hidden">
                       <ProviderIcon
                         src={`/providers/${conn.provider}.png`}
@@ -1144,6 +1181,31 @@ export default function ProviderLimits() {
                           {getConnectionSecondaryLabel(conn)}
                         </p>
                       ) : null}
+                      {(routerFlags.isDisabled || routerFlags.isDemoted || routerFlags.autoDisabledActive) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          {routerFlags.isDisabled && (
+                            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-text-muted">
+                              disabled
+                            </span>
+                          )}
+                          {routerFlags.isDemoted && (
+                            <span
+                              title={`Demoted at ${new Date(conn.demotedAt).toLocaleString()} (rate-limit hit ${conn.rateLimitHits || 1})`}
+                              className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300"
+                            >
+                              demoted
+                            </span>
+                          )}
+                          {routerFlags.autoDisabledActive && (
+                            <span
+                              title={conn.autoDisabled?.until ? `Auto-disabled until ${new Date(conn.autoDisabled.until).toLocaleString()}` : "Auto-disabled"}
+                              className="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:text-red-300"
+                            >
+                              {routerFlags.autoDisabledReason}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {conn.provider === "kiro" && (
                         <div className="mt-1 flex flex-wrap items-center gap-1">
                           <span className="rounded-full bg-brand-500/10 px-2 py-0.5 text-[10px] font-semibold text-brand-600 dark:text-brand-300">
@@ -1185,7 +1247,21 @@ export default function ProviderLimits() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1 sm:flex-nowrap sm:shrink-0">
+                    {routerFlags.hasFlags && (
+                      <Tooltip text="Clear demoted and auto-disabled flags">
+                        <button
+                          type="button"
+                          onClick={() => handleClearConnectionFlags(conn.id)}
+                          disabled={rowBusy}
+                          aria-label="Clear status flags"
+                          className="flex h-8 items-center justify-center gap-1 rounded-lg border border-amber-500/30 px-2 text-[11px] font-medium text-amber-600 transition-colors hover:bg-amber-500/10 disabled:opacity-50 dark:text-amber-300"
+                        >
+                          <MaterialIcon name="restart_alt" size={16} className="text-[16px]" />
+                          <span>Clear</span>
+                        </button>
+                      </Tooltip>
+                    )}
                     {(isCodex || claudeReset) && (
                       <>
                         <Tooltip

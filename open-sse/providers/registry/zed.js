@@ -45,8 +45,8 @@ export default {
 
   // Starter models; other model IDs can be added or imported.
   models: [
-    { id: "gpt-6-luna", name: "GPT-6 Luna", contextLength: 400000, maxOutputTokens: 128000 },
-    { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", contextLength: 400000, maxOutputTokens: 128000 },
+    { id: "gpt-6-luna", name: "GPT-6 Luna", contextLength: 272000, maxOutputTokens: 128000 },
+    { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", contextLength: 272000, maxOutputTokens: 128000 },
   ],
   passthroughModels: true,
 

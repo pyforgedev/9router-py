@@ -1,6 +1,6 @@
 import { getProviderConnections, getProviderConnectionById, validateApiKey, updateProviderConnection, getSettings, getProxyPools } from "@/lib/localDb";
 import { resolveConnectionProxyConfig, pickProxyPoolId } from "@/lib/network/connectionProxy";
-import { formatRetryAfter, checkFallbackError, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil, buildDemotionUpdate, buildAutoDisableUpdate, isAutoDisabled, orderByDemotion, MODEL_LOCK_PREFIX, MODEL_LOCK_ALL } from "open-sse/services/accountFallback.js";
+import { formatRetryAfter, checkFallbackError, getFreeTierLimitRetryMs, isModelLockActive, buildModelLockUpdate, getEarliestModelLockUntil, buildDemotionUpdate, buildAutoDisableUpdate, isAutoDisabled, orderByDemotion, MODEL_LOCK_PREFIX, MODEL_LOCK_ALL } from "open-sse/services/accountFallback.js";
 import { MAX_RATE_LIMIT_COOLDOWN_MS } from "open-sse/config/errorConfig.js";
 import { getAzureDeploymentPool } from "open-sse/providers/azureDeployment.js";
 import { resolveProviderId, FREE_PROVIDERS } from "@/shared/constants/providers.js";
@@ -356,6 +356,9 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
 
   // GitHub premium-request exhaustion is account-wide until the next UTC month.
   const githubResetAtMs = githubMonthlyResetMs(status, errorText, provider);
+  const freeTierRetryMs = getFreeTierLimitRetryMs(errorText);
+  const freeTierCooldown = !resetsAtMs && freeTierRetryMs > 0;
+  if (freeTierCooldown) resetsAtMs = Date.now() + freeTierRetryMs;
 
   // Provider-specific precise cooldown (e.g. codex usage_limit_reached resets_at) overrides backoff
   let shouldFallback, cooldownMs, newBackoffLevel, severity = "cooldown", disableReason = null;
@@ -419,7 +422,7 @@ export async function markAccountUnavailable(connectionId, status, errorText, pr
   //     the field, so the only effect was a red row. The model lock and `lastError` still
   //     record the failure.
   const rateLimited = newBackoffLevel !== undefined;
-  const accountScoped = Boolean(githubResetAtMs) || Boolean(disableReasonFinal) || severity === "demote" || model == null || rateLimited;
+  const accountScoped = !freeTierCooldown && (Boolean(githubResetAtMs) || Boolean(disableReasonFinal) || severity === "demote" || model == null || rateLimited);
 
   await updateProviderConnection(connectionId, {
     ...lockUpdate,

@@ -40,7 +40,7 @@ vi.mock("@/sse/utils/logger.js", () => ({
   maskKey: vi.fn((v) => v),
 }));
 
-import { checkFallbackError, isAutoDisabled, orderByDemotion, buildAutoDisableUpdate, buildDemotionUpdate } from "open-sse/services/accountFallback.js";
+import { checkFallbackError, getFreeTierLimitRetryMs, isAutoDisabled, orderByDemotion, buildAutoDisableUpdate, buildDemotionUpdate } from "open-sse/services/accountFallback.js";
 import { markAccountUnavailable, clearAccountError, getProviderCredentials, resolveAutoRecoveryDays } from "@/sse/services/auth.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -77,6 +77,36 @@ describe("account health classification", () => {
     for (const status of [500, 502, 503, 504]) {
       expect(checkFallbackError(status, "upstream exploded", 0, "anthropic").severity).not.toBe("disable");
     }
+  });
+
+  it("keeps Token Harbor free-tier throttles as cooldowns, not demotion", () => {
+    const throttle = checkFallbackError(
+      429,
+      JSON.stringify({
+        error: {
+          message: "You're sending free-model requests too fast (max 5/min). Retry in 20s.",
+          type: "free_tier_limit_reached",
+          code: "free_tier_limit_reached",
+        },
+      }),
+      1,
+      "tokenharbor",
+    );
+    expect(throttle).toMatchObject({ shouldFallback: true, cooldownMs: 60000 });
+    expect(throttle.severity).toBeUndefined();
+
+    const unavailable = checkFallbackError(
+      429,
+      "Free allowance isn't available for this account at the moment.",
+      1,
+      "tokenharbor",
+    );
+    expect(unavailable).toMatchObject({ shouldFallback: true });
+    expect(unavailable.severity).toBeUndefined();
+
+    expect(getFreeTierLimitRetryMs(
+      "You're sending free-model requests too fast (max 5/min). Retry in 27s.",
+    )).toBe(27000);
   });
 });
 
@@ -173,6 +203,39 @@ describe("markAccountUnavailable", () => {
 
     const [, update] = mocks.updateProviderConnection.mock.calls[0];
     expect(update.autoDisabled).toBeUndefined();
+  });
+
+  it("does not demote or disable on Token Harbor max 5/min free-route throttle", async () => {
+    mocks.getProviderConnections.mockResolvedValue([
+      conn({
+        id: "acc-th",
+        provider: "tokenharbor",
+        rateLimitHits: 1,
+        demotedAt: "2026-01-01T00:00:00.000Z",
+        "modelLock_deepseek-v4.1-flash:free": "2026-01-01T00:00:00.000Z",
+      }),
+    ]);
+
+    await markAccountUnavailable(
+      "acc-th",
+      429,
+      JSON.stringify({
+        error: {
+          message: "You're sending free-model requests too fast (max 5/min). Retry in 20s.",
+          type: "free_tier_limit_reached",
+          code: "free_tier_limit_reached",
+        },
+      }),
+      "tokenharbor",
+      "deepseek-v4.1-flash:free",
+    );
+
+    const [, update] = mocks.updateProviderConnection.mock.calls[0];
+    expect(update.autoDisabled).toBeUndefined();
+    expect(update.demotedAt).toBeUndefined();
+    expect(update.rateLimitHits).toBeUndefined();
+    expect(update["modelLock_deepseek-v4.1-flash:free"]).toBeTruthy();
+    expect(update.testStatus).toBeUndefined();
   });
 
   it("disables immediately for a dead key, kill switch or not", async () => {

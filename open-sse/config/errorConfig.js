@@ -89,6 +89,13 @@ export const ERROR_RULES = [
   // --- Rate limits: the account is alive, its quota for now is not ---
   // demote: move the account to the back for good; a second 429 after it has been
   // rotated back up is proof the quota is gone, and that is where disable happens.
+  // Token Harbor free-route limits are short per-minute/per-allowance throttles.
+  // Keep them at a plain model cooldown: demoting twice would auto-disable a
+  // healthy account for a transient 20-second free-tier burst.
+  { text: "free_tier_limit_reached",  cooldownMs: 60 * 1000 },
+  { text: "free-model requests too fast", cooldownMs: 60 * 1000 },
+  { text: "free allowance isn't available", cooldownMs: MAX_RATE_LIMIT_COOLDOWN_MS },
+  { text: "free allowance isn’t available", cooldownMs: MAX_RATE_LIMIT_COOLDOWN_MS },
   { text: "rate limit",               backoff: true, severity: "demote" },
   { text: "too many requests",        backoff: true, severity: "demote" },
   { text: "capacity",                 backoff: true, severity: "demote" },

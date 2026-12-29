@@ -12,6 +12,7 @@ const HEALTH_RESET = {
 
 export function getProviderConnectionActionPatch(action) {
   if (action === "enable") return { ...HEALTH_RESET, isActive: true };
+  if (action === "disable") return { isActive: false };
   if (action === "clear") return { ...HEALTH_RESET };
   return null;
 }

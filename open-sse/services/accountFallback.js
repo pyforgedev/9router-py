@@ -13,6 +13,27 @@ export function getQuotaCooldown(backoffLevel = 0) {
 }
 
 /**
+ * Token Harbor's free-route throttle ("max 5/min") carries its retry window in
+ * the error body. It is a short per-model cooldown, not account exhaustion:
+ * parse the hint so a 429 does not increment rateLimitHits or auto-disable.
+ */
+export function getFreeTierLimitRetryMs(errorText) {
+  const text = errorText
+    ? (typeof errorText === "string" ? errorText : JSON.stringify(errorText))
+    : "";
+  if (!/free_tier_limit_reached|free-model requests too fast|max\s+5\s*\/\s*min/i.test(text)) {
+    return 0;
+  }
+  const match =
+    text.match(/retry(?:\s+again)?\s+in\s+(\d+)\s*s/i) ||
+    text.match(/"retry_after"\s*:\s*(\d+)/i);
+  const seconds = match ? Number(match[1]) : 0;
+  return seconds > 0
+    ? Math.min(seconds * 1000, 5 * 60_000)
+    : 60_000;
+}
+
+/**
  * Check if error should trigger account fallback (switch to next account)
  * Config-driven: matches ERROR_RULES top-to-bottom (text rules first, then status)
  * @param {number} status - HTTP status code

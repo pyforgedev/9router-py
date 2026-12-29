@@ -116,6 +116,15 @@ function parseRetryAfterMs(body) {
   return match ? Number(match[1]) * 1000 : 0;
 }
 
+function parseRetryAfterHeader(response) {
+  const raw = response?.headers?.get?.("retry-after");
+  if (!raw) return 0;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+  const at = Date.parse(raw);
+  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : 0;
+}
+
 async function fetchAllowance(apiKey, proxyOptions) {
   let response;
   try {
@@ -164,7 +173,7 @@ async function fetchAllowance(apiKey, proxyOptions) {
           "Token Harbor is rate limiting allowance checks from this address. Try again in a minute.",
       },
       isError: true,
-      retryAfterMs: parseRetryAfterMs(body) || WINDOW_MS,
+      retryAfterMs: Math.max(parseRetryAfterHeader(response), parseRetryAfterMs(body)) || WINDOW_MS,
     };
   }
   if (!response.ok) {

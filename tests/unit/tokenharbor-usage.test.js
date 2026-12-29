@@ -23,10 +23,10 @@ import {
 const USAGE_URL = "https://tokenharbor.ai/api/cli/free-tier";
 const TTL_MS = 6 * 60_000;
 
-function jsonResponse(body, status = 200) {
+function jsonResponse(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...extraHeaders },
   });
 }
 
@@ -377,6 +377,29 @@ describe("tokenharbor allowance cache and pacing", () => {
 
     const result = await getTokenHarborUsage("th_after_limit");
     expect(result.quotas["Free allowance (7d)"]).toBeDefined();
+  });
+
+  it("honours Retry-After header when the 429 body has no retry hint", async () => {
+    proxyAwareFetch
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { error: "rate_limited", message: "Too many allowance checks from this address." },
+          429,
+          { "Retry-After": "90" },
+        ),
+      )
+      .mockResolvedValueOnce(jsonResponse(ALLOWANCE));
+
+    const limited = await getTokenHarborUsage("th_header_limited");
+    expect(limited.message).toMatch(/Too many allowance checks/);
+
+    const queued = await getTokenHarborUsage("th_header_after_limit");
+    expect(queued.message).toMatch(/queued/i);
+    await vi.advanceTimersByTimeAsync(60_100);
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(proxyAwareFetch).toHaveBeenCalledTimes(2);
   });
 
   it("keeps a disabled account's allowance cached for one day", async () => {

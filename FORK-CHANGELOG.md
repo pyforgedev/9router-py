@@ -3,6 +3,15 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.6.5-py.4 (2026-12-28)
+
+- **Mobile shell:** lock `html` / `body` scrolling and overscroll, contain overscroll inside the dashboard scroll region, and reset outer / visual-viewport scroll on navigation and focus loss so the header cannot be dragged offscreen.
+- **Provider detail:** add bulk **Disable** beside Enable, Clear and Remove; it sets only `isActive: false` and preserves router demotion/auto-disable/health flags.
+- **Token Harbor limits:** treat free-route `max 5/min` throttles (`free_tier_limit_reached`) and temporary free-allowance unavailability as model-level cooldowns instead of demote/auto-disable; honour retry hints from the error body and parse `Retry-After` headers on allowance endpoint 429s.
+- **Dependencies:** `node-forge` bumped to 1.5.0 in the root and CLI packages.
+
+Verification before release: unit suite **498 files passed, 4 skipped; 4912 tests passed, 23 skipped, 1 todo**; `npm run build && npm run postbuild` passed. CI on PRs #72-#74 green.
+
 ## v0.6.5-py.3 (2026-12-28)
 
 - **Quota tracker:** show `disabled`, `demoted`, and auto-disabled reason badges on connection cards. Add a per-card **Clear** action that resets router auto-disable/demotion/error flags without changing the owner's enabled/paused switch.

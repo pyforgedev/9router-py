@@ -27,7 +27,20 @@ export default function DashboardLayout({ children, initialBrand = null }) {
   const scrollRegionRef = useRef(null);
   useEffect(() => {
     if (scrollRegionRef.current) scrollRegionRef.current.scrollTop = 0;
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
   }, [pathname]);
+
+  useEffect(() => {
+    const resetOuterScroll = () => {
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    };
+    window.addEventListener("focusout", resetOuterScroll);
+    window.visualViewport?.addEventListener("resize", resetOuterScroll);
+    return () => {
+      window.removeEventListener("focusout", resetOuterScroll);
+      window.visualViewport?.removeEventListener("resize", resetOuterScroll);
+    };
+  }, []);
 
   useEffect(() => {
     if (!sidebarOpen) return;

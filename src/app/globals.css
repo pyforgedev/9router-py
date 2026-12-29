@@ -231,6 +231,13 @@ select {
   --font-mono: var(--font-jetbrains), 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   background-color: var(--color-bg);
   /* kertas grafik halus seperti referensi: 40px, kontras sangat rendah */
@@ -1307,6 +1314,10 @@ button:disabled,
   background-image: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+.lg-scroll-region {
+  overscroll-behavior: contain;
 }
 
 .lg-app-shell {

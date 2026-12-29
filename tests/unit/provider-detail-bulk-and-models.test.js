@@ -66,6 +66,10 @@ describe("provider detail bulk actions", () => {
     });
   });
 
+  it("disable only pauses the account and preserves router health flags", () => {
+    expect(getProviderConnectionActionPatch("disable")).toEqual({ isActive: false });
+  });
+
   it("PUT action=clear keeps a paused account paused", async () => {
     mocks.getProviderConnectionById.mockResolvedValue({
       id: "c1", provider: "tokenharbor", isActive: false,
@@ -96,6 +100,21 @@ describe("provider detail bulk actions", () => {
       autoDisabled: null,
       demotedAt: null,
     });
+  });
+
+  it("PUT action=disable pauses the account without touching router health flags", async () => {
+    mocks.getProviderConnectionById.mockResolvedValue({
+      id: "c1", provider: "tokenharbor", isActive: true,
+      autoDisabled: { reason: "rate-limit x2" }, demotedAt: "2026-12-28T00:00:00Z", rateLimitHits: 2,
+    });
+    await updateConnection(
+      request("PUT", "https://9router.local/api/providers/c1", { action: "disable" }),
+      { params: Promise.resolve({ id: "c1" }) },
+    );
+    const patch = mocks.updateProviderConnection.mock.calls[0][1];
+    expect(patch).toMatchObject({ isActive: false });
+    expect(patch).not.toHaveProperty("autoDisabled");
+    expect(patch).not.toHaveProperty("demotedAt");
   });
 });
 
@@ -129,6 +148,7 @@ describe("provider detail model actions", () => {
     expect(src).toContain('className="col-span-full mt-3 w-full overflow-hidden rounded-xl border');
     expect(src).toContain('!activeCustomIds.has(m.id)');
     expect(src).toContain('handleBulkConnectionAction("enable")');
+    expect(src).toContain('handleBulkConnectionAction("disable")');
     expect(src).toContain('handleBulkConnectionAction("clear")');
   });
 });

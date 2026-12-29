@@ -1022,13 +1022,14 @@ export default function ProviderDetailPage() {
       }
     }));
     const failed = new Set(results.filter((r) => !r.ok).map((r) => r.id));
+    const actionLabel = action === "enable" ? "Enabled" : action === "disable" ? "Disabled" : "Cleared";
     if (failed.size) {
       setConnections((prev) => prev.map((c) => (
         failed.has(c.id) ? (previous.find((old) => old.id === c.id) || c) : c
       )));
-      toastError(`${action === "enable" ? "Enabled" : "Cleared"} ${ids.length - failed.size} connection(s), ${failed.size} failed.`);
+      toastError(`${actionLabel} ${ids.length - failed.size} connection(s), ${failed.size} failed.`);
     } else {
-      toastSuccess(`${action === "enable" ? "Enabled" : "Cleared"} ${ids.length} connection(s).`);
+      toastSuccess(`${actionLabel} ${ids.length} connection(s).`);
     }
     setBulkConnectionAction(null);
   };
@@ -2157,6 +2158,16 @@ export default function ProviderDetailPage() {
                       >
                         <Icon name="check-circle" size={11} />
                         Enable
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleBulkConnectionAction("disable")}
+                        disabled={!!bulkConnectionAction}
+                        title="Disable selected accounts without clearing their router health flags"
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-amber-500 transition-colors hover:bg-amber-500/10 disabled:opacity-50"
+                      >
+                        <Icon name="power" size={11} />
+                        Disable
                       </button>
                       <button
                         type="button"

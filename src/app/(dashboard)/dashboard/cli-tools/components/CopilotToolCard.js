@@ -6,7 +6,7 @@ import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/comp
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
-import ApiKeySelect from "./ApiKeySelect";
+import ApiKeySelect, { useCliApiKey } from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 
 export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, apiKeys, activeProviders, cloudEnabled, initialStatus, tunnelEnabled, tunnelPublicUrl, tailscaleEnabled, tailscaleUrl }) {
@@ -15,7 +15,8 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
   const [applying, setApplying] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
-  const [selectedApiKey, setSelectedApiKey] = useState("");
+  const currentEntry = Array.isArray(status?.config) ? status.config.find((entry) => entry?.name === "9Router") : null;
+  const { picker, keyToUse, manualKey, resetKey } = useCliApiKey(apiKeys, currentEntry?.apiKey, cloudEnabled);
   const [customBaseUrl, setCustomBaseUrl] = useState("");
   const [modelAliases, setModelAliases] = useState({});
   const [showManualConfigModal, setShowManualConfigModal] = useState(false);
@@ -26,12 +27,6 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
   useEffect(() => {
     selectedModelsRef.current = selectedModels;
   }, [selectedModels]);
-
-  useEffect(() => {
-    if (apiKeys?.length > 0 && !selectedApiKey) {
-      setSelectedApiKey(apiKeys[0].key);
-    }
-  }, [apiKeys, selectedApiKey]);
 
   useEffect(() => {
     if (initialStatus) setStatus(initialStatus);
@@ -46,13 +41,10 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
 
   // Pre-fill from existing config
   useEffect(() => {
-    if (status?.config && Array.isArray(status.config) && selectedModels.length === 0) {
-      const entry = status.config.find((e) => e.name === "9Router");
-      if (entry?.models?.length > 0) {
-        setSelectedModels(entry.models.map((m) => m.id));
-      }
+    if (currentEntry?.models?.length && selectedModels.length === 0) {
+      setSelectedModels(currentEntry.models.map((m) => m.id));
     }
-  }, [status]);
+  }, [currentEntry]);
 
   const fetchModelAliases = async () => {
     try {
@@ -66,9 +58,6 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
 
   const saveModels = async (models) => {
     try {
-      const keyToUse = (selectedApiKey && selectedApiKey.trim())
-        ? selectedApiKey
-        : (!cloudEnabled ? "sk_9router" : selectedApiKey);
       await fetch("/api/cli-tools/copilot-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,7 +68,7 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
     }
   };
 
-  const currentBaseUrl = status?.currentUrl || "";
+  const currentBaseUrl = status?.currentUrl?.replace(/\/chat\/completions#models\.ai\.azure\.com$/, "") || "";
 
   const getConfigStatus = () => {
     if (!status) return null;
@@ -116,10 +105,6 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
     setApplying(true);
     setMessage(null);
     try {
-      const keyToUse = (selectedApiKey && selectedApiKey.trim())
-        ? selectedApiKey
-        : (!cloudEnabled ? "sk_9router" : selectedApiKey);
-
       const res = await fetch("/api/cli-tools/copilot-settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -148,6 +133,7 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
       const res = await fetch("/api/cli-tools/copilot-settings", { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
+        resetKey();
         setMessage({ type: "success", text: "Settings reset successfully!" });
         setSelectedModels([]);
         checkStatus();
@@ -162,9 +148,6 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
   };
 
   const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
-      ? selectedApiKey
-      : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
     const effectiveBaseUrl = getEffectiveBaseUrl();
     const modelsToShow = selectedModels.length > 0 ? selectedModels : ["provider/model-id"];
 
@@ -173,7 +156,7 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
       content: JSON.stringify([{
         name: "9Router",
         vendor: "azure",
-        apiKey: keyToUse,
+        apiKey: manualKey,
         models: modelsToShow.map((id) => ({
           id, name: id,
           url: `${effectiveBaseUrl}/chat/completions#models.ai.azure.com`,
@@ -244,7 +227,7 @@ export default function CopilotToolCard({ tool, isExpanded, onToggle, baseUrl, a
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
                   <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
-                  <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
+                  <ApiKeySelect {...picker} />
                 </div>
 
                 {/* Models */}

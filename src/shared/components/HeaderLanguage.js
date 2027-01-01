@@ -23,7 +23,6 @@ export default function HeaderLanguage() {
         aria-label="Change language"
         aria-haspopup="dialog"
         aria-expanded={open}
-        data-i18n-skip="true"
       >
         <LocaleFlag locale={locale} size={22} />
       </button>

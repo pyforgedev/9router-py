@@ -6,8 +6,29 @@ import { readKeyPresets, upsertKeyPreset, deleteKeyPreset, subscribeKeyPresets }
 
 const CUSTOM_VALUE = "__custom__";
 const SAVE_VALUE = "__save_key__";
+const STORED_VALUE = "__stored__";
 
-export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabled = false, className = "" }) {
+// A user choice wins over the configured key, even when the status arrives late.
+export function useCliApiKey(apiKeys, configured, cloudEnabled) {
+  const [choice, setChoice] = useState("");
+  const stored = typeof configured === "string" ? configured.trim() : "";
+  const current = stored === "sk_9router" || stored === "your_api_key" ? "" : stored;
+  const known = configured?.id && apiKeys?.find((item) => item.id === configured.id)?.key;
+  const fallback = apiKeys?.find((item) => item.isActive !== false)?.key || "";
+  const value = choice || current || known || (configured?.masked ? "" : fallback);
+  // A masked key stays on the server. Never submit its label or substitute a default.
+  const keepStored = !value && !!configured?.masked;
+  const keyToUse = keepStored ? undefined : value || (cloudEnabled ? "" : "sk_9router");
+  const canPreview = choice || apiKeys?.some((item) => item.key === value);
+  return {
+    picker: { value, onChange: setChoice, apiKeys, storedLabel: keepStored ? configured.masked : "" },
+    keyToUse,
+    manualKey: keepStored || (current && !canPreview) ? "<EXISTING_API_KEY>" : keyToUse || "<API_KEY_FROM_DASHBOARD>",
+    resetKey: () => setChoice(""),
+  };
+}
+
+export default function ApiKeySelect({ value, onChange, apiKeys = [], storedLabel = "", cloudEnabled = false, className = "" }) {
   const [savedKeys, setSavedKeys] = useState([]);
   // Custom mode is sticky once the user types, so an emptied input doesn't jump back to a dropdown option
   const [customMode, setCustomMode] = useState(false);
@@ -21,26 +42,35 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
 
   const options = useMemo(
     () => [
+      ...(storedLabel ? [{ value: STORED_VALUE, label: `Configured · ${storedLabel}`, url: "" }] : []),
       ...apiKeys.map((k) => ({ value: k.key, label: k.key })),
       ...savedKeys.map((p) => ({ value: `saved:${p.name}`, label: p.key, url: p.key, saved: true })),
       { value: CUSTOM_VALUE, label: "Custom...", url: "" },
     ],
-    [apiKeys, savedKeys]
+    [apiKeys, savedKeys, storedLabel]
   );
 
   // Derive the active option from value — no sync effects needed when the parent updates it
-  const matched = value ? options.find((o) => o.value === value || o.url === value) : null;
+  const matched = value
+    ? options.find((o) => o.value === value || o.url === value)
+    : (!customMode && storedLabel ? options.find((o) => o.value === STORED_VALUE) : null);
   const mode = matched ? matched.value : (customMode || value ? CUSTOM_VALUE : (options[0]?.value ?? CUSTOM_VALUE));
   const inputValue = customMode ? customInput : (value || "");
   const isSaved = typeof mode === "string" && mode.startsWith("saved:");
   const isCustom = mode === CUSTOM_VALUE;
   const canSave = isCustom && (value || "").trim().length > 0 && !apiKeys.some((k) => k.key === value);
-  const noKeys = apiKeys.length === 0 && savedKeys.length === 0 && !customMode && !value;
+  const noKeys = apiKeys.length === 0 && savedKeys.length === 0 && !customMode && !value && !storedLabel;
 
   const handleSelect = (e) => {
     const next = e.target.value;
     if (next === SAVE_VALUE) {
       upsertKeyPreset((value || "").trim());
+      return;
+    }
+    if (next === STORED_VALUE) {
+      setCustomMode(false);
+      setCustomInput("");
+      onChange("");
       return;
     }
     if (next === CUSTOM_VALUE) {
@@ -67,7 +97,7 @@ export default function ApiKeySelect({ value, onChange, apiKeys = [], cloudEnabl
     deleteKeyPreset(mode.slice(6));
     setCustomMode(false);
     setCustomInput("");
-    const fallback = options.find((o) => o.value !== CUSTOM_VALUE && o.value !== mode);
+    const fallback = options.find((o) => o.value !== CUSTOM_VALUE && o.value !== mode && o.value !== STORED_VALUE);
     onChange(fallback ? (fallback.url ?? fallback.value) : "");
   };
 

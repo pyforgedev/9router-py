@@ -151,15 +151,15 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
       setCustomBaseUrl(baseUrl);
       setSelectedApiKey(apiKey);
 
-      const modelMatch = config.match(/^model\s*=\s*"([^"]+)"/m);
-      if (modelMatch) setSelectedModel(modelMatch[1]);
-
-      // Parse subagent settings
-      const subagentModelMatch = config.match(/^default_subagent_model\s*=\s*"([^"]+)"/m);
-      if (subagentModelMatch) setSubagentModel(subagentModelMatch[1]);
+      const model = config.match(/^\s*model\s*=\s*(["'])(.*?)\1/m)?.[2]?.trim() || "";
+      const subagent = config.match(/^\s*default_subagent_model\s*=\s*(["'])(.*?)\1/m)?.[2]?.trim() || "";
+      setSelectedModel(model);
+      setSubagentModel(subagent === model ? "" : subagent);
     }
   }, [codexStatus?.config]);
 
+  const mainModel = selectedModel.trim();
+  const subagentOverride = subagentModel.trim() === mainModel ? "" : subagentModel.trim();
   const currentBaseUrl = getCurrentCodexProviderSettings(codexStatus?.config).baseUrl;
 
   const getConfigStatus = () => {
@@ -206,8 +206,8 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
         body: JSON.stringify({
           baseUrl: getEffectiveBaseUrl(),
           apiKey: keyToUse,
-          model: selectedModel,
-          subagentModel: subagentModel || selectedModel
+          model: mainModel,
+          subagentModel: subagentOverride,
         }),
       });
       const data = await res.json();
@@ -215,6 +215,7 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
         // Remember the endpoint so it stays selectable next time
         rememberEndpoint(getEffectiveBaseUrl(), { tunnelPublicUrl, tailscaleUrl });
         setMessage({ type: "success", text: "Settings applied successfully!" });
+        setSubagentModel(subagentOverride);
         checkCodexStatus();
       } else {
         setMessage({ type: "error", text: data.error || "Failed to apply settings" });
@@ -249,10 +250,6 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
 
   const handleModelSelect = (model) => {
     setSelectedModel(model.value);
-    // Auto-set subagent model if not set
-    if (!subagentModel) {
-      setSubagentModel(model.value);
-    }
     setModalOpen(false);
   };
 
@@ -261,10 +258,8 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
       ? selectedApiKey
       : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
 
-    const effectiveSubagentModel = subagentModel || selectedModel;
-
-    const configContent = `# 9Router Configuration for Codex CLI
-model = "${selectedModel}"
+    let configContent = `# 9Router Configuration for Codex CLI
+model = "${mainModel}"
 model_provider = "9router"
 
 [model_providers.9router]
@@ -274,10 +269,13 @@ wire_api = "responses"
 
 [model_providers.9router.http_headers]
 Authorization = "Bearer ${keyToUse}"
-
-[agents]
-default_subagent_model = "${effectiveSubagentModel}"
 `;
+    if (subagentOverride) {
+      configContent += `
+[agents]
+default_subagent_model = ${JSON.stringify(subagentOverride)}
+`;
+    }
 
     return [
       {
@@ -377,19 +375,6 @@ default_subagent_model = "${effectiveSubagentModel}"
                   />
                 </div>
 
-                {/* Current configured */}
-                {codexStatus?.config && (() => {
-                  return currentBaseUrl ? (
-                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
-                      <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">Current</span>
-                      <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
-                      <span className="flex h-9 min-w-0 items-center truncate rounded-full px-3 text-xs text-text-muted lg-inset">
-                        {currentBaseUrl}
-                      </span>
-                    </div>
-                  ) : null;
-                })()}
-
                 {/* API Key */}
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
@@ -438,6 +423,11 @@ default_subagent_model = "${effectiveSubagentModel}"
                     Select Model
                   </button>
                 </div>
+                {subagentOverride.includes("/") && (
+                  <p className="text-xs text-yellow-600 dark:text-yellow-400 sm:pl-[10rem]" role="status">
+                    Codex may reject a prefixed subagent model. Clear this field to use the main model.
+                  </p>
+                )}
               </div>
 
               {message && (
@@ -448,7 +438,7 @@ default_subagent_model = "${effectiveSubagentModel}"
               )}
 
               <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
-                <Button variant="primary" size="sm" onClick={handleApplySettings} disabled={(!selectedApiKey && (cloudEnabled && apiKeys.length > 0)) || !selectedModel} loading={applying}>
+                <Button variant="primary" size="sm" onClick={handleApplySettings} disabled={(!selectedApiKey && (cloudEnabled && apiKeys.length > 0)) || !mainModel} loading={applying}>
                   <MaterialIcon name="save" size={14} className="text-[14px] mr-1" />Apply
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleResetSettings} disabled={restoring} loading={restoring}>

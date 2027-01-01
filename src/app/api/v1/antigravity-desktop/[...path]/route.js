@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { scryptSync, timingSafeEqual } from "node:crypto";
 import { fetch as directFetch } from "undici";
 import { isLocalRequest } from "@/dashboardGuard";
 import { desktopMitmActive, readDesktop } from "@/lib/antigravityDesktop.js";
@@ -25,9 +25,19 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const error = (code, message) => Response.json({ error: { code, message } }, { status: code, headers: NO_STORE });
 const wireId = model => `9r-${createHash("sha256").update(model).digest("hex").slice(0, 24)}`;
 
+const DESKTOP_SALT = "9router-antigravity-desktop-integrity-v1";
+const desktopKeyCache = new Map();
+function desktopKeyDigest(token) {
+  if (desktopKeyCache.has(token)) return desktopKeyCache.get(token);
+  const derived = scryptSync(token, DESKTOP_SALT, 32);
+  if (desktopKeyCache.size >= 16) desktopKeyCache.clear();
+  desktopKeyCache.set(token, derived);
+  return derived;
+}
+
 function isDesktopKey(token, config) {
   if (!token || !config.tokenHash) return false;
-  const hash = createHmac("sha256", "9router-antigravity-desktop-integrity-v1").update(token).digest();
+  const hash = desktopKeyDigest(token);
   const expected = Buffer.from(config.tokenHash, "hex");
   return hash.length === expected.length && timingSafeEqual(hash, expected);
 }

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { createHmac, randomBytes } from "node:crypto";
+import { scryptSync, randomBytes } from "node:crypto";
 import { makeKv } from "@/lib/db/helpers/kvStore.js";
 import { UPDATER_CONFIG } from "@/shared/constants/config.js";
 import { TOOL_HOSTS } from "@/shared/constants/mitmToolHosts.js";
@@ -14,7 +14,7 @@ const BASH_PROFILES = [".bash_profile", ".bash_login", ".profile"];
 const PROFILES = [...BASH_PROFILES, ".zlogin"];
 const TOKEN_PATH = ".9router/antigravity-desktop.key";
 const tokenFile = () => path.join(os.homedir(), TOKEN_PATH);
-const digest = text => createHmac("sha256", "9router-antigravity-desktop-integrity-v1").update(text).digest("hex");
+const digest = text => scryptSync(text, "9router-antigravity-desktop-integrity-v1", 32).toString("hex");
 const localPort = () => Number(process.env.PORT || UPDATER_CONFIG.appPort);
 const desktopEndpoint = (port = localPort()) => `http://127.0.0.1:${port}/api/v1/antigravity-desktop`;
 export const readDesktop = () => store.get(CONFIG);

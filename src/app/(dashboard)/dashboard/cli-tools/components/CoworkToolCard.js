@@ -6,7 +6,7 @@ import { Card, Button, ManualConfigModal, ComboFormModal, McpMarketplaceModal, M
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
-import ApiKeySelect from "./ApiKeySelect";
+import ApiKeySelect, { useCliApiKey } from "./ApiKeySelect";
 
 const ENDPOINT = "/api/cli-tools/cowork-settings";
 
@@ -38,7 +38,7 @@ export default function CoworkToolCard({
   const [applying, setApplying] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
-  const [selectedApiKey, setSelectedApiKey] = useState("");
+  const { picker, keyToUse, manualKey, resetKey } = useCliApiKey(apiKeys, status?.config?.inferenceGatewayApiKey, cloudEnabled);
   const [selectedModels, setSelectedModels] = useState([]);
   const [showManualConfigModal, setShowManualConfigModal] = useState(false);
   const [customBaseUrl, setCustomBaseUrl] = useState("");
@@ -51,12 +51,6 @@ export default function CoworkToolCard({
   const [marketplaceOpen, setMarketplaceOpen] = useState(false);
   const [addMcpOpen, setAddMcpOpen] = useState(false);
   const [addMcpForm, setAddMcpForm] = useState({ name: "", url: "" });
-
-  useEffect(() => {
-    if (apiKeys?.length > 0 && !selectedApiKey) {
-      setSelectedApiKey(apiKeys[0].key);
-    }
-  }, [apiKeys, selectedApiKey]);
 
   useEffect(() => {
     if (initialStatus) setStatus(initialStatus);
@@ -134,10 +128,6 @@ export default function CoworkToolCard({
 
     setApplying(true);
     try {
-      const keyToUse = selectedApiKey?.trim()
-        || (apiKeys?.length > 0 ? apiKeys[0].key : null)
-        || (!cloudEnabled ? "sk_9router" : null);
-
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -206,6 +196,7 @@ export default function CoworkToolCard({
       const res = await fetch(ENDPOINT, { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
+        resetKey();
         setMessage({ type: "success", text: "Settings reset successfully" });
         setSelectedModels([]);
         setPlugins(status?.defaultPlugins || []);
@@ -232,15 +223,11 @@ export default function CoworkToolCard({
   };
 
   const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
-      ? selectedApiKey
-      : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
-
     const modelsToShow = selectedModels.length > 0 ? selectedModels : ["provider/model-id"];
     const cfg = {
       inferenceProvider: "gateway",
       inferenceGatewayBaseUrl: getEffectiveBaseUrl() || "https://your-public-host/v1",
-      inferenceGatewayApiKey: keyToUse,
+      inferenceGatewayApiKey: manualKey,
       inferenceModels: modelsToShow.map((name) => ({ name })),
     };
 
@@ -329,7 +316,7 @@ export default function CoworkToolCard({
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
                   <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
-                  <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
+                  <ApiKeySelect {...picker} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">

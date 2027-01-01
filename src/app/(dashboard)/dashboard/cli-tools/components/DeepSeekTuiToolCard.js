@@ -6,7 +6,7 @@ import { Card, Button, ModelSelectModal, ManualConfigModal } from "@/shared/comp
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
-import ApiKeySelect from "./ApiKeySelect";
+import ApiKeySelect, { useCliApiKey } from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 
 const ENDPOINT = "/api/cli-tools/deepseek-tui-settings";
@@ -31,7 +31,7 @@ export default function DeepSeekTuiToolCard({
   const [applying, setApplying] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [message, setMessage] = useState(null);
-  const [selectedApiKey, setSelectedApiKey] = useState("");
+  const { picker, keyToUse, manualKey, resetKey } = useCliApiKey(apiKeys, deepseekStatus?.settings?.["providers.openai"]?.api_key, cloudEnabled);
   const [selectedModel, setSelectedModel] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [modelAliases, setModelAliases] = useState({});
@@ -50,12 +50,6 @@ export default function DeepSeekTuiToolCard({
   };
 
   const configStatus = getConfigStatus();
-
-  useEffect(() => {
-    if (apiKeys?.length > 0 && !selectedApiKey) {
-      setSelectedApiKey(apiKeys[0].key);
-    }
-  }, [apiKeys, selectedApiKey]);
 
   useEffect(() => {
     if (initialStatus) setDeepseekStatus(initialStatus);
@@ -117,10 +111,6 @@ export default function DeepSeekTuiToolCard({
     setApplying(true);
     setMessage(null);
     try {
-      const keyToUse = selectedApiKey?.trim()
-        || (apiKeys?.length > 0 ? apiKeys[0].key : null)
-        || (!cloudEnabled ? "sk_9router" : null);
-
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -153,6 +143,7 @@ export default function DeepSeekTuiToolCard({
       const res = await fetch(ENDPOINT, { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
+        resetKey();
         setMessage({ type: "success", text: "Settings reset successfully!" });
         setSelectedModel("");
         checkStatus();
@@ -172,14 +163,10 @@ export default function DeepSeekTuiToolCard({
   };
 
   const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
-      ? selectedApiKey
-      : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
-
     const tomlContent = `[providers.openai]
-base_url = "${getEffectiveBaseUrl()}"
-api_key = "${keyToUse}"
-model = "${selectedModel || "provider/model-id"}"
+base_url = ${JSON.stringify(getEffectiveBaseUrl())}
+api_key = ${JSON.stringify(manualKey)}
+model = ${JSON.stringify(selectedModel || "provider/model-id")}
 `;
 
     return [
@@ -284,7 +271,7 @@ model = "${selectedModel || "provider/model-id"}"
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
                   <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
-                  <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
+                  <ApiKeySelect {...picker} />
                 </div>
 
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">

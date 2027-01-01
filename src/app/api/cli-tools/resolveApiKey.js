@@ -16,7 +16,26 @@
  * The placeholder "sk_9router" is NEVER written; it was never a real key.
  */
 
-import { getApiKeys } from "@/lib/db";
+import { getApiKeys, getApiKeyByKey } from "@/lib/db/index.js";
+
+// Match dashboard keys by ID, never by a potentially ambiguous masked suffix.
+export async function describeCliKey(key) {
+  if (typeof key !== "string" || !key.trim() || key === "sk_9router" || key === "your_api_key") return null;
+  const entry = await getApiKeyByKey(key);
+  return { id: entry?.id ?? null, masked: key.length > 12 ? `••••${key.slice(-4)}` : "••••" };
+}
+
+// A key kept on the server must not be redirected to a different endpoint.
+export function sameCliEndpoint(current, next) {
+  const normalize = (url) => {
+    if (typeof url !== "string") return "";
+    let end = url.length;
+    while (end > 0 && url[end - 1] === "/") end -= 1;
+    const trimmed = url.slice(0, end);
+    return trimmed.endsWith("/v1") ? trimmed.slice(0, -3) : trimmed;
+  };
+  return !!normalize(current) && normalize(current) === normalize(next);
+}
 
 /**
  * @param {string|null|undefined} callerKey  Key sent by the frontend.

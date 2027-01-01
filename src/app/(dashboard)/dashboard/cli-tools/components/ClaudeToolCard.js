@@ -6,7 +6,7 @@ import { Card, Button, ModelSelectModal, ManualConfigModal, Tooltip } from "@/sh
 import Image from "next/image";
 import BaseUrlSelect from "./BaseUrlSelect";
 import { rememberEndpoint } from "./cliEndpointPresets";
-import ApiKeySelect from "./ApiKeySelect";
+import ApiKeySelect, { useCliApiKey } from "./ApiKeySelect";
 import { matchKnownEndpoint } from "./cliEndpointMatch";
 import { stripModelContextMarker } from "open-sse/utils/modelMarkers.js";
 import { claudeCompactConfig, isValidClaudeCompactModel } from "@/shared/constants/cliTools";
@@ -54,7 +54,7 @@ export default function ClaudeToolCard({
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [currentEditingAlias, setCurrentEditingAlias] = useState(null);
-  const [selectedApiKey, setSelectedApiKey] = useState("");
+  const { picker, keyToUse, manualKey, resetKey } = useCliApiKey(apiKeys, claudeStatus?.settings?.env?.ANTHROPIC_AUTH_TOKEN, cloudEnabled);
   const [modelAliases, setModelAliases] = useState({});
   const [showManualConfigModal, setShowManualConfigModal] = useState(false);
   const [customBaseUrl, setCustomBaseUrl] = useState("");
@@ -93,12 +93,6 @@ export default function ClaudeToolCard({
   };
 
   const configStatus = getConfigStatus();
-
-  useEffect(() => {
-    if (apiKeys?.length > 0 && !selectedApiKey) {
-      setSelectedApiKey(apiKeys[0].key);
-    }
-  }, [apiKeys, selectedApiKey]);
 
   useEffect(() => {
     if (initialStatus) {
@@ -168,13 +162,8 @@ export default function ClaudeToolCard({
         }
       });
       onModelMappingChange(COMPACT_MODEL.alias, claudeStatus.compactModel || "");
-      // Restore key from settings.json; ApiKeySelect matches it against saved presets
-      const tokenFromFile = env.ANTHROPIC_AUTH_TOKEN;
-      if (tokenFromFile) {
-        setSelectedApiKey(tokenFromFile);
-      }
     }
-  }, [claudeStatus, apiKeys, tool.defaultModels, onModelMappingChange]);
+  }, [claudeStatus, tool.defaultModels, onModelMappingChange]);
 
   const checkClaudeStatus = async () => {
     setCheckingClaude(true);
@@ -218,9 +207,6 @@ export default function ClaudeToolCard({
     setApplying(true);
     setMessage(null);
     try {
-      const keyToUse = selectedApiKey?.trim()
-        || (apiKeys?.length > 0 ? apiKeys[0].key : null)
-        || (!cloudEnabled ? "sk_9router" : null);
       const env = buildEnv(keyToUse);
       const res = await fetch("/api/cli-tools/claude-settings", {
         method: "POST",
@@ -250,11 +236,11 @@ export default function ClaudeToolCard({
       const res = await fetch("/api/cli-tools/claude-settings", { method: "DELETE" });
       const data = await res.json();
       if (res.ok) {
+        resetKey();
         setMessage({ type: "success", text: "Settings reset successfully!" });
         tool.defaultModels.forEach((model) => onModelMappingChange(model.alias, model.defaultValue || ""));
         onModelMappingChange(COMPACT_MODEL.alias, "");
         await checkClaudeStatus();
-        setSelectedApiKey("");
         setExaMcpEnabled(false);
         setAutoCompactWindow("");
         setOneMContext(false);
@@ -279,13 +265,10 @@ export default function ClaudeToolCard({
 
   // Generate settings.json content for manual copy
   const getManualConfigs = () => {
-    const keyToUse = (selectedApiKey && selectedApiKey.trim())
-      ? selectedApiKey
-      : (!cloudEnabled ? "sk_9router" : "<API_KEY_FROM_DASHBOARD>");
     const compact = compactModel && !invalidCompactModel
       ? claudeCompactConfig(compactModel, claudeStatus?.settings || {})
       : {};
-    const env = { ...buildEnv(keyToUse), ...compact.env };
+    const env = { ...buildEnv(manualKey), ...compact.env };
 
     return [
       {
@@ -394,7 +377,7 @@ export default function ClaudeToolCard({
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[8rem_auto_1fr] sm:items-center sm:gap-2">
                   <span className="text-xs font-semibold text-text-main sm:text-right sm:text-sm">API Key</span>
                   <MaterialIcon name="arrow_forward" size={14} className="hidden text-text-muted text-[14px] sm:inline" />
-                  <ApiKeySelect value={selectedApiKey} onChange={setSelectedApiKey} apiKeys={apiKeys} cloudEnabled={cloudEnabled} />
+                  <ApiKeySelect {...picker} />
                 </div>
 
                 {/* Model Mappings */}

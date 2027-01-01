@@ -28,6 +28,9 @@ vi.mock("@/lib/providerConnectionResponse", () => ({
   toProviderConnectionResponse: (connection) => connection,
   usesAwsCredentialForm: () => false,
 }));
+vi.mock("@/dashboardGuard", () => ({
+  requireDashboardApiAccess: async () => null,
+}));
 
 const { GET: getDisabled } = await import("@/app/api/models/disabled/route.js");
 const { PUT: updateConnection } = await import("@/app/api/providers/[id]/route.js");

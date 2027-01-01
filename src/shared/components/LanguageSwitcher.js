@@ -73,10 +73,6 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
     setLocale(getPreferredLocale());
   }, []);
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-
   // Close modal when clicking outside
   useEffect(() => {
     function handleClickOutside(event) {
@@ -121,17 +117,16 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
           aria-label="Change language"
           aria-haspopup="dialog"
           aria-expanded={isOpen}
-          data-i18n-skip="true"
         >
           <MaterialIcon name="language" size={20} className="text-[20px]" />
-          <span className="text-sm font-medium">{getLocaleInfo(locale).name}</span>
+          <span data-i18n-skip="true" lang={locale} className="text-sm font-medium">{getLocaleInfo(locale).name}</span>
           <LocaleFlag locale={locale} size={20} />
         </button>
       )}
 
       {/* Portal modal - renders at document.body to avoid parent layout constraints */}
       {isOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" data-i18n-skip="true">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Overlay */}
           <div
             className="absolute inset-0 bg-black/30 backdrop-blur-sm"
@@ -162,13 +157,15 @@ export default function LanguageSwitcher({ className = "", isOpen: controlledOpe
 
             {/* Modal body - fixed grid columns, equal sizing */}
             <div className="p-6 overflow-y-auto flex-1">
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">
+              <div data-i18n-skip="true" className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-2">
                 {LOCALES.map((item) => {
                   const active = locale === item;
                   const info = getLocaleInfo(item);
                   return (
                     <button
                       key={item}
+                      lang={item}
+                      dir="auto"
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleSetLocale(item)}

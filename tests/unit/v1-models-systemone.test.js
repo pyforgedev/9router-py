@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   getProviderConnections: vi.fn(),
@@ -12,9 +12,13 @@ vi.mock("@/lib/disabledModelsDb", () => ({
   getDisabledModels: vi.fn(async () => ({})),
 }));
 
-const { buildModelsList } = await import("../../src/app/api/v1/models/route.js");
+const { buildModelsList, resetOpencodeModelsCache } = await import("../../src/app/api/v1/models/route.js");
 
 describe("/v1/models systemone kind", () => {
+  beforeEach(() => {
+    resetOpencodeModelsCache();
+  });
+
   it("hides decision-only models from the LLM list", async () => {
     db.getProviderConnections.mockResolvedValue([{
       id: 1,

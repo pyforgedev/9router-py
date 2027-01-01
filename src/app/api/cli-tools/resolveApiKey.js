@@ -27,7 +27,13 @@ export async function describeCliKey(key) {
 
 // A key kept on the server must not be redirected to a different endpoint.
 export function sameCliEndpoint(current, next) {
-  const normalize = (url) => typeof url === "string" ? url.replace(/\/+$/, "").replace(/\/v1$/, "") : "";
+  const normalize = (url) => {
+    if (typeof url !== "string") return "";
+    let end = url.length;
+    while (end > 0 && url[end - 1] === "/") end -= 1;
+    const trimmed = url.slice(0, end);
+    return trimmed.endsWith("/v1") ? trimmed.slice(0, -3) : trimmed;
+  };
   return !!normalize(current) && normalize(current) === normalize(next);
 }
 

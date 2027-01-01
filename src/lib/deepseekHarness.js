@@ -1,7 +1,7 @@
 import { inspect, snapshotCliFile, writeCliFiles, CliFileConflict as HarnessConflict } from "./cliSettingsFiles.js";
 import os from "node:os";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { parseEnv } from "node:util";
 import { parseYAML, stringifyYAML } from "confbox";
 
@@ -14,7 +14,7 @@ const KEY_NAME = "NINEROUTER_HARNESS_API_KEY";
 const START = "# >>> 9Router DeepSeek Harness";
 const END = "# <<< 9Router DeepSeek Harness";
 const MAX_BYTES = 16 * 1024 * 1024;
-const hash = text => createHash("sha256").update(text).digest("hex");
+const hash = text => createHmac("sha256", "9router-deepseek-harness-integrity-v1").update(text).digest("hex");
 const home = () => path.resolve(process.env.DSH_HOME || path.join(os.homedir(), ".dsh"));
 const conflict = "Harness settings changed. Refresh before trying again.";
 

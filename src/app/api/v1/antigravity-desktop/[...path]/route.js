@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { fetch as directFetch } from "undici";
 import { isLocalRequest } from "@/dashboardGuard";
 import { desktopMitmActive, readDesktop } from "@/lib/antigravityDesktop.js";
@@ -27,7 +27,7 @@ const wireId = model => `9r-${createHash("sha256").update(model).digest("hex").s
 
 function isDesktopKey(token, config) {
   if (!token || !config.tokenHash) return false;
-  const hash = createHash("sha256").update(token).digest();
+  const hash = createHmac("sha256", "9router-antigravity-desktop-integrity-v1").update(token).digest();
   const expected = Buffer.from(config.tokenHash, "hex");
   return hash.length === expected.length && timingSafeEqual(hash, expected);
 }

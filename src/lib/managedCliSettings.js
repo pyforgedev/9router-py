@@ -1,6 +1,6 @@
 import os from "node:os";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { parseEnv } from "node:util";
 import jsonc from "next/dist/compiled/comment-json/index.js";
 import { parseTOML, parseYAML, stringifyTOML, stringifyYAML } from "confbox";
@@ -14,7 +14,7 @@ const AIDER_KEY = "AIDER_OPENAI_API_KEY";
 const GOOSE_PROVIDER = "custom_9router";
 const ZED_PROVIDER = "9Router";
 const CURSOR = "cursor-cli";
-const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const hash = value => createHmac("sha256", "9router-cli-settings-integrity-v1").update(JSON.stringify(value)).digest("hex");
 const json = value => JSON.stringify(value, null, 2) + "\n";
 const conflict = message => { throw new CliFileConflict(message); };
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);

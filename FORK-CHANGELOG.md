@@ -3,6 +3,28 @@
 Changes that exist only in this fork. Upstream release notes live at the bottom of the Change Log
 dialog and are read from the origin repository's `CHANGELOG.md` (`decolua/9router`).
 
+## v0.6.13-py.1 (2027-01-01)
+
+### Upstream base
+
+Synced to upstream `decolua/9router` **v0.6.13** (`42a5751f`) with a merge commit, keeping fork ancestry; fork base version is now `0.6.13` and the fork suffix resets to `-py.1`.
+
+### Upstream v0.6.13
+
+- **CLI Tools:** added Mistral Vibe, Aider, Goose, Cursor Agent CLI and Zed setup/restore; DeepSeek Harness Web/Headless configuration; Antigravity Desktop reversible setup; selected key/model restore and Codex subagent model fixes.
+- **Providers:** Upstage Solar chat, Voyage 4 embeddings, Deepgram Flux batch TTS, Kimi K3.2 Flash, Qwen4 vision, NVIDIA prefix routing, Ollama OpenAI JSON/SSE handling, OpenCode 2.7 lanes and Muse Ember fixes.
+- **Dashboard/core:** security and OIDC/session hardening, model picker disabled-provider/custom-model handling, quota card narrow-width fix, usage stale-period guard, video create no-retry, STT probe validation, Headroom proxy/package controls.
+- **Removed:** GitLab Duo, Devin CLI and retired Stability AI image endpoints.
+
+### Fork behavior preserved
+
+- Fork README, changelog, compact dashboard palette and MaterialIcon UI conventions.
+- Provider detail bulk Enable/Disable/Clear/Remove, model disable/restore actions and collapsed disabled-model grid.
+- Quota tracker status badges, Clear action, compact one-row mobile toolbar and Token Harbor queue/free-tier cooldown handling.
+- Fork-specific provider metadata, custom model declared context windows and immediate custom-caps refresh.
+
+Verification before release: unit suite **515 files passed, 4 skipped; 5071 tests passed, 23 skipped, 1 todo**; `npm run build && npm run postbuild` passed. CI on sync PR #77 green after clearing 4 CodeQL findings with linear URL normalization and scrypt integrity digests.
+
 ## v0.6.5-py.4 (2026-12-28)
 
 - **Mobile shell:** lock `html` / `body` scrolling and overscroll, contain overscroll inside the dashboard scroll region, and reset outer / visual-viewport scroll on navigation and focus loss so the header cannot be dragged offscreen.
